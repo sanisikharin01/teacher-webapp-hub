@@ -39,6 +39,32 @@ export interface PreviewSlide {
   caption: string;
 }
 
+export type QaGateStatus = 'passed' | 'failed' | 'pending';
+
+export interface QaGateResult {
+  gate: number;
+  id?: string;
+  name: string;
+  status: QaGateStatus;
+  summary?: string;
+  passed?: boolean;
+  errorCount?: number;
+  warningCount?: number;
+}
+
+export interface AppQaSummary {
+  codeQaStatus: QaGateStatus;
+  gatesPassed: number;
+  gatesTotal: number;
+  codeGatesPassed?: number;
+  codeGatesTotal?: number;
+  lastCheckedAt: string;
+  boundScriptInstalled: boolean;
+  driveSharedPublicly: boolean;
+  releaseState: string;
+  gates: QaGateResult[];
+}
+
 export interface WebAppItem {
   id: string;
   week: string;
@@ -65,6 +91,7 @@ export interface WebAppItem {
   previewImage?: string;
   previewGallery?: PreviewSlide[];
   demoUrl?: string;
+  qa?: AppQaSummary;
 }
 
 export interface CatalogData {

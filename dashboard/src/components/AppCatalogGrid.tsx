@@ -432,12 +432,50 @@ export function AppCatalogGrid({ apps, months, onSelectApp }: AppCatalogGridProp
                     </span>
                   </div>
 
-                  {/* Category */}
-                  <div className="mt-3">
+                  {/* Category & QA Status Badge */}
+                  <div className="mt-3 flex flex-wrap items-center gap-1.5">
                     <span className="inline-flex items-center gap-1 rounded-md bg-blue-50/90 px-2 py-0.5 text-[11px] font-semibold text-blue-700">
                       <Tag className="h-3 w-3" />
                       {app.category}
                     </span>
+
+                    {app.qa && (
+                      app.qa.codeQaStatus === 'passed' &&
+                      app.qa.boundScriptInstalled &&
+                      app.qa.driveSharedPublicly ? (
+                        <button
+                          type="button"
+                          onClick={() => onSelectApp(app)}
+                          title="คลิกดูรายงาน QA 6 ด่านฉบับเต็ม"
+                          className="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 transition-colors hover:bg-emerald-100 cursor-pointer"
+                        >
+                          <span>
+                            ✅ ผ่าน QA {app.qa.gatesPassed}/{app.qa.gatesTotal} • พร้อม Deploy 100%
+                          </span>
+                        </button>
+                      ) : app.qa.codeQaStatus === 'passed' ? (
+                        <button
+                          type="button"
+                          onClick={() => onSelectApp(app)}
+                          title="ผ่านการตรวจโค้ดและ Browser E2E ครบแล้ว — คลิกดูรายละเอียดด่านที่ 6"
+                          className="inline-flex items-center gap-1 rounded-md border border-teal-200 bg-gradient-to-r from-teal-50 to-amber-50 px-2 py-0.5 text-[11px] font-semibold text-teal-800 transition-colors hover:border-teal-300 cursor-pointer"
+                        >
+                          <span>
+                            🧪 ผ่าน QA โค้ด &amp; E2E {app.qa.codeGatesPassed ?? app.qa.gatesPassed}/
+                            {app.qa.codeGatesTotal ?? 5} • รอติดสคริปต์ใน Drive
+                          </span>
+                        </button>
+                      ) : app.qa.codeQaStatus === 'failed' ? (
+                        <button
+                          type="button"
+                          onClick={() => onSelectApp(app)}
+                          title="คลิกดูรายละเอียดด่าน QA ที่ต้องแก้ไข"
+                          className="inline-flex items-center gap-1 rounded-md border border-rose-200 bg-rose-50 px-2 py-0.5 text-[11px] font-semibold text-rose-700 transition-colors hover:bg-rose-100 cursor-pointer"
+                        >
+                          <span>⚠️ ไม่ผ่าน QA</span>
+                        </button>
+                      ) : null
+                    )}
                   </div>
 
                   {/* Title & Description */}

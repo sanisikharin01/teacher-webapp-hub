@@ -1,0 +1,322 @@
+#!/usr/bin/env python3
+"""
+Gate 5 — Full Browser E2E GAS Bridge Verification (Playwright Chromium).
+
+Launches the live Node GAS Bridge Server (`qa_gas_deployability.mjs --bridge-server`),
+which injects a real `window.google.script.run` RPC proxy wired straight into real
+`Code.gs` running inside Node `vm` + in-memory `SpreadsheetApp` (NOT local demo mode!),
+and drives real browser interactions end-to-end with zero console/page/serialization errors.
+
+Usage:
+  python3 scripts/qa_e2e_bridge.py --app APP-2027-01
+  python3 scripts/qa_e2e_bridge.py --app APP-2027-01 --json
+"""
+
+import argparse
+import json
+import socket
+import subprocess
+import sys
+import time
+import urllib.request
+from pathlib import Path
+
+from playwright.sync_api import sync_playwright
+
+ROOT_DIR = Path(__file__).resolve().parent.parent
+QA_ENGINE_SCRIPT = ROOT_DIR / "scripts" / "qa_gas_deployability.mjs"
+
+
+def pick_free_port() -> int:
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+def http_get_json(url: str, timeout: float = 5.0) -> dict:
+    with urllib.request.urlopen(url, timeout=timeout) as resp:
+        return json.loads(resp.read().decode("utf-8"))
+
+
+def wait_for_bridge(base_url: str, proc: subprocess.Popen, timeout_sec: float = 12.0):
+    deadline = time.time() + timeout_sec
+    last_err = None
+    while time.time() < deadline:
+        if proc.poll() is not None:
+            stderr_text = proc.stderr.read() if proc.stderr else ""
+            raise RuntimeError(f"Bridge server exited prematurely (code {proc.returncode}): {stderr_text}")
+        try:
+            health = http_get_json(f"{base_url}/__health", timeout=1.0)
+            if health.get("ok"):
+                return
+        except Exception as exc:
+            last_err = exc
+        time.sleep(0.15)
+    raise TimeoutError(f"GAS Bridge Server did not become ready within {timeout_sec}s: {last_err}")
+
+
+def run_w01_e2e(page, base_url: str, steps: list, errors: list):
+    def check(condition: bool, ok_msg: str, err_msg: str):
+        if condition:
+            steps.append(ok_msg)
+        else:
+            errors.append(err_msg)
+
+    # Open Index.html served through live GAS bridge
+    page.goto(f"{base_url}/Index.html", wait_until="networkidle", timeout=30000)
+    page.wait_for_selector("#appMain:not(.hidden)", timeout=10000)
+
+    # (a) Confirm window.appState.isGasEnv === true (REAL GAS bridge, NOT demo mode)
+    env_info = page.evaluate(
+        """() => ({
+            hasWindowAppState: typeof window.appState === 'object' && window.appState !== null,
+            isGasEnvStrictTrue: !!(window.appState && window.appState.isGasEnv === true),
+            isGasEnvType: window.appState ? typeof window.appState.isGasEnv : 'undefined',
+            hasGoogleScriptRun: !!(window.google && window.google.script && window.google.script.run)
+        })"""
+    )
+    check(
+        env_info["hasWindowAppState"] and env_info["isGasEnvStrictTrue"],
+        "Step (a): Confirmed window.appState.isGasEnv === true (real GAS RPC bridge active, NOT demo mode)",
+        f"Step (a) FAILED: Expected window.appState.isGasEnv === true, got {env_info}",
+    )
+
+    # (c) Confirm initial 6 students loaded via real apiGetBootstrapData()
+    student_cards = page.locator("#checkinList > div").count()
+    state_init = http_get_json(f"{base_url}/__qa_state")
+    rpc_fns_init = [c["fn"] for c in state_init.get("rpcCalls", [])]
+    check(
+        student_cards == 6 and "apiGetBootstrapData" in rpc_fns_init,
+        f"Step (c): Loaded {student_cards} initial students from mock Google Sheets via real apiGetBootstrapData()",
+        f"Step (c) FAILED: Expected 6 student cards & apiGetBootstrapData RPC, got cards={student_cards}, rpcs={rpc_fns_init}",
+    )
+
+    # Verify LATE_CUTOFF_TIME rendered cleanly as HH:MM (not corrupted Date string)
+    footer_meta = page.locator("#footerMeta").inner_text()
+    check(
+        "08:15" in footer_meta and "1899" not in footer_meta,
+        f"Step (c+): Footer metadata clean ({footer_meta})",
+        f"Step (c+) FAILED: Footer metadata corrupted: {footer_meta}",
+    )
+
+    # (d) Click "มาเรียนทั้งหมด" and "บันทึกการเช็คชื่อ" -> verify toast & 6 rows persisted in "บันทึกเช็คชื่อ"
+    page.get_by_role("button", name="มาเรียนทั้งหมด").click()
+    page.wait_for_timeout(150)
+    page.locator("#btnSaveAttendance").click()
+    page.wait_for_function(
+        """() => {
+            const t = document.getElementById('toast');
+            return t && !t.classList.contains('hidden') && t.textContent.includes('บันทึกการเช็คชื่อ');
+        }""",
+        timeout=10000,
+    )
+    toast_text = page.locator("#toast").inner_text()
+    state_after_save = http_get_json(f"{base_url}/__qa_state")
+    att_rows = state_after_save.get("sheets", {}).get("บันทึกเช็คชื่อ", {}).get("rows", [])
+    all_present = len(att_rows) == 6 and all(len(r) >= 6 and r[5] == "มาเรียน" for r in att_rows)
+    check(
+        all_present,
+        f"Step (d): Saved attendance batch via real Code.gs (toast: \"{toast_text}\") -> verified 6 rows written to \"บันทึกเช็คชื่อ\"",
+        f"Step (d) FAILED: Expected 6 'มาเรียน' rows in 'บันทึกเช็คชื่อ', got {len(att_rows)} rows: {att_rows}",
+    )
+
+    # (e) Switch to "สถิติและรายงาน" -> verify 100% attendance rate renders from real Code.gs
+    page.locator("#tabBtn-stats").click()
+    page.wait_for_selector("#panel-stats:not(.hidden)", timeout=5000)
+    page.wait_for_timeout(200)
+    kpi_rate = page.locator("#kpiRate").inner_text().strip()
+    kpi_students = page.locator("#kpiStudents").inner_text().strip()
+    check(
+        kpi_rate == "100%" and kpi_students == "6",
+        f"Step (e): Stats tab displays 100% attendance rate (kpiRate={kpi_rate}, kpiStudents={kpi_students}) from real Code.gs",
+        f"Step (e) FAILED: Expected kpiRate='100%' & kpiStudents='6', got rate='{kpi_rate}', students='{kpi_students}'",
+    )
+
+    # (f) Switch to "จัดการรายชื่อนักเรียน" -> Add 7th student -> verify DOM + row 7 in "รายชื่อนักเรียน"
+    page.locator("#tabBtn-students").click()
+    page.wait_for_selector("#panel-students:not(.hidden)", timeout=5000)
+    page.get_by_role("button", name="เพิ่มนักเรียนใหม่").click()
+    page.wait_for_selector("#addStudentModal:not(.hidden)", timeout=5000)
+
+    page.fill("#newStudentId", "67007")
+    page.select_option("#newStudentPrefix", "ด.ช.")
+    page.fill("#newStudentName", "ทดสอบ คิวเอ")
+    page.fill("#newStudentClass", "ม.1/1")
+    page.locator("#btnSubmitStudent").click()
+
+    page.wait_for_selector("#addStudentModal.hidden", state="attached", timeout=10000)
+    page.wait_for_function(
+        """() => {
+            const tbody = document.getElementById('studentsTbody');
+            return tbody && tbody.textContent.includes('67007') && tbody.textContent.includes('ทดสอบ คิวเอ');
+        }""",
+        timeout=10000,
+    )
+    state_after_add = http_get_json(f"{base_url}/__qa_state")
+    student_rows = state_after_add.get("sheets", {}).get("รายชื่อนักเรียน", {}).get("rows", [])
+    row7_ok = (
+        len(student_rows) == 7
+        and str(student_rows[6][0]) == "67007"
+        and str(student_rows[6][1]) == "ด.ช."
+        and str(student_rows[6][2]) == "ทดสอบ คิวเอ"
+        and str(student_rows[6][3]) == "ม.1/1"
+    )
+    check(
+        row7_ok,
+        "Step (f): Added 7th student (67007 ด.ช.ทดสอบ คิวเอ ม.1/1) -> verified in DOM and persisted as row 7 in \"รายชื่อนักเรียน\"",
+        f"Step (f) FAILED: Expected 7 rows with 67007 at row 7, got {len(student_rows)} rows: {student_rows[-1] if student_rows else []}",
+    )
+
+    # (g) Switch to "ตั้งค่าระบบ" -> change SCHOOL_NAME -> Save -> Reload -> verify persistence in headerSubtitle
+    page.locator("#tabBtn-settings").click()
+    page.wait_for_selector("#panel-settings:not(.hidden)", timeout=5000)
+    school_input = page.locator('input[data-setting-key="SCHOOL_NAME"]')
+    school_input.wait_for(state="visible", timeout=5000)
+    new_school_name = "โรงเรียนทดสอบ QA วิทยาคม"
+    school_input.fill(new_school_name)
+    page.locator("#btnSaveSettings").click()
+
+    page.wait_for_function(
+        f"""() => {{
+            const sub = document.getElementById('headerSubtitle');
+            return sub && sub.textContent.includes({json.dumps(new_school_name)});
+        }}""",
+        timeout=10000,
+    )
+
+    # Full page reload to prove persistence from mock Google Sheets "ตั้งค่า"
+    page.reload(wait_until="networkidle", timeout=30000)
+    page.wait_for_selector("#appMain:not(.hidden)", timeout=10000)
+    subtitle_after_reload = page.locator("#headerSubtitle").inner_text().strip()
+    state_final = http_get_json(f"{base_url}/__qa_state")
+    settings_rows = state_final.get("sheets", {}).get("ตั้งค่า", {}).get("rows", [])
+    school_row = next((r for r in settings_rows if len(r) >= 3 and r[0] == "SCHOOL_NAME"), None)
+
+    check(
+        new_school_name in subtitle_after_reload and school_row is not None and school_row[2] == new_school_name,
+        f"Step (g): Updated SCHOOL_NAME -> persisted in \"ตั้งค่า\" sheet & verified after full page reload (\"{subtitle_after_reload}\")",
+        f"Step (g) FAILED: After reload headerSubtitle=\"{subtitle_after_reload}\", sheet row={school_row}",
+    )
+
+    # Verify GAS bridge recorded zero serialization violations across all RPCs
+    ser_violations = state_final.get("serializationViolations", [])
+    rpc_count = len(state_final.get("rpcCalls", []))
+    check(
+        len(ser_violations) == 0 and rpc_count >= 5,
+        f"Step (h): Verified {rpc_count} live GAS RPC call(s) with 0 serialization violations",
+        f"Step (h) FAILED: Found {len(ser_violations)} GAS serialization violation(s): {ser_violations}",
+    )
+
+
+def run_generic_e2e(page, base_url: str, steps: list, errors: list):
+    page.goto(f"{base_url}/Index.html", wait_until="networkidle", timeout=30000)
+    page.wait_for_timeout(1200)
+    has_google = page.evaluate("() => !!(window.google && window.google.script && window.google.script.run)")
+    state = http_get_json(f"{base_url}/__qa_state")
+    ser_violations = state.get("serializationViolations", [])
+    if has_google and len(ser_violations) == 0:
+        steps.append(f"Generic E2E loaded cleanly via GAS bridge ({len(state.get('rpcCalls', []))} RPC calls, 0 violations)")
+    else:
+        errors.append(f"Generic E2E failed: has_google={has_google}, violations={ser_violations}")
+
+
+def run_gate5(app_id: str, port: int = 0) -> dict:
+    chosen_port = port if port > 0 else pick_free_port()
+    base_url = f"http://127.0.0.1:{chosen_port}"
+
+    proc = subprocess.Popen(
+        ["node", str(QA_ENGINE_SCRIPT), "--bridge-server", app_id, str(chosen_port)],
+        cwd=str(ROOT_DIR),
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+    )
+
+    steps = []
+    errors = []
+    console_errors = []
+    page_errors = []
+
+    try:
+        wait_for_bridge(base_url, proc)
+
+        with sync_playwright() as p:
+            browser = p.chromium.launch(headless=True)
+            try:
+                context = browser.new_context(
+                    viewport={"width": 1280, "height": 800},
+                    locale="th-TH",
+                )
+                page = context.new_page()
+                page.on(
+                    "console",
+                    lambda msg: console_errors.append(msg.text) if msg.type == "error" else None,
+                )
+                page.on("pageerror", lambda exc: page_errors.append(str(exc)))
+
+                if app_id == "APP-2027-01":
+                    run_w01_e2e(page, base_url, steps, errors)
+                else:
+                    run_generic_e2e(page, base_url, steps, errors)
+
+                context.close()
+            finally:
+                browser.close()
+
+        # (b) Verify zero console errors & zero uncaught page errors
+        if console_errors:
+            errors.append(f"Step (b) FAILED: {len(console_errors)} console error(s): {console_errors}")
+        else:
+            steps.append("Step (b1): Zero browser console errors across entire E2E flow")
+
+        if page_errors:
+            errors.append(f"Step (b) FAILED: {len(page_errors)} uncaught page error(s): {page_errors}")
+        else:
+            steps.append("Step (b2): Zero uncaught page errors across entire E2E flow")
+
+    except Exception as exc:
+        errors.append(f"Gate 5 E2E crashed: {exc}")
+    finally:
+        proc.terminate()
+        try:
+            proc.wait(timeout=4)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+
+    return {
+        "gate": 5,
+        "id": "gate_5_browser_e2e_gas_bridge",
+        "name": "Full Browser E2E GAS Bridge (Playwright Chromium ↔ Live Code.gs VM)",
+        "appId": app_id,
+        "passed": len(errors) == 0,
+        "details": steps,
+        "errors": errors,
+        "consoleErrors": console_errors,
+        "pageErrors": page_errors,
+    }
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Gate 5 — Full Browser E2E GAS Bridge QA")
+    parser.add_argument("--app", default="APP-2027-01", help="Target app ID (default: APP-2027-01)")
+    parser.add_argument("--port", type=int, default=0, help="Local bridge port (0 = ephemeral)")
+    parser.add_argument("--json", action="store_true", help="Output JSON report")
+    args = parser.parse_args()
+
+    result = run_gate5(args.app, args.port)
+
+    if args.json:
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+    else:
+        icon = "✅ PASS" if result["passed"] else "❌ FAIL"
+        print(f"\n[Gate 5] {icon} — {result['name']} ({args.app})")
+        for d in result["details"]:
+            print(f"    • {d}")
+        for e in result["errors"]:
+            print(f"    ❌ {e}")
+
+    sys.exit(0 if result["passed"] else 1)
+
+
+if __name__ == "__main__":
+    main()

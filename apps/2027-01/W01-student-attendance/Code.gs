@@ -354,9 +354,40 @@ function checkDatabaseHealth() {
  * PART 2: SETTINGS SERVICE (CACHED)
  * ============================================================================ */
 
+function _isDateObject_(val) {
+  return val instanceof Date || Object.prototype.toString.call(val) === '[object Date]';
+}
+
+function _formatSheetDateSetting_(dateVal) {
+  if (!_isDateObject_(dateVal) || isNaN(dateVal.getTime())) return '';
+  const tz =
+    typeof Session !== 'undefined' && Session && typeof Session.getScriptTimeZone === 'function'
+      ? Session.getScriptTimeZone()
+      : 'Asia/Bangkok';
+  const y = dateVal.getFullYear();
+  // Google Sheets parses time-only cells like "08:15" using epoch year 1899/1900
+  if (y <= 1900) {
+    if (typeof Utilities !== 'undefined' && Utilities && typeof Utilities.formatDate === 'function') {
+      return Utilities.formatDate(dateVal, tz, 'HH:mm');
+    }
+    const hh = String(dateVal.getHours()).padStart(2, '0');
+    const mm = String(dateVal.getMinutes()).padStart(2, '0');
+    return hh + ':' + mm;
+  }
+  if (typeof Utilities !== 'undefined' && Utilities && typeof Utilities.formatDate === 'function') {
+    const hasTime = dateVal.getHours() !== 0 || dateVal.getMinutes() !== 0 || dateVal.getSeconds() !== 0;
+    return Utilities.formatDate(dateVal, tz, hasTime ? 'yyyy-MM-dd HH:mm' : 'yyyy-MM-dd');
+  }
+  const yyyy = String(y);
+  const mo = String(dateVal.getMonth() + 1).padStart(2, '0');
+  const dd = String(dateVal.getDate()).padStart(2, '0');
+  return yyyy + '-' + mo + '-' + dd;
+}
+
 function _parseSettingValue_(raw) {
   if (typeof raw === 'boolean') return raw;
   if (raw === null || raw === undefined) return '';
+  if (_isDateObject_(raw)) return _formatSheetDateSetting_(raw);
   const str = String(raw).trim();
   const upper = str.toUpperCase();
   if (upper === 'TRUE') return true;
@@ -367,6 +398,7 @@ function _parseSettingValue_(raw) {
 function _serializeSettingValue_(val) {
   if (typeof val === 'boolean') return val ? 'TRUE' : 'FALSE';
   if (val === null || val === undefined) return '';
+  if (_isDateObject_(val)) return _formatSheetDateSetting_(val);
   return String(val).trim();
 }
 
@@ -543,13 +575,36 @@ function _formatDateISO_(dateVal) {
     const bkk = new Date(now.getTime() + tzOffsetMs);
     return bkk.toISOString().slice(0, 10);
   }
-  if (dateVal instanceof Date) {
+  if (_isDateObject_(dateVal) && !isNaN(dateVal.getTime())) {
+    if (typeof Utilities !== 'undefined' && Utilities && typeof Utilities.formatDate === 'function') {
+      const tz =
+        typeof Session !== 'undefined' && Session && typeof Session.getScriptTimeZone === 'function'
+          ? Session.getScriptTimeZone()
+          : 'Asia/Bangkok';
+      return Utilities.formatDate(dateVal, tz, 'yyyy-MM-dd');
+    }
     const y = dateVal.getFullYear();
     const m = String(dateVal.getMonth() + 1).padStart(2, '0');
     const d = String(dateVal.getDate()).padStart(2, '0');
     return y + '-' + m + '-' + d;
   }
   return String(dateVal).trim().slice(0, 10);
+}
+
+function _formatTimestampISO_(val) {
+  if (val === null || val === undefined || val === '') return '';
+  if (_isDateObject_(val) && !isNaN(val.getTime())) {
+    return val.toISOString();
+  }
+  return String(val).trim();
+}
+
+function _formatMonthKey_(val) {
+  if (val === null || val === undefined || val === '') return '';
+  if (_isDateObject_(val) && !isNaN(val.getTime())) {
+    return _formatDateISO_(val).slice(0, 7);
+  }
+  return String(val).trim().slice(0, 7);
 }
 
 function _ensureSheetsReady_() {
@@ -611,7 +666,7 @@ function _readAttendanceRecords_() {
         full_name: String(r[4] || '').trim(),
         status: String(r[5] || '').trim(),
         note: String(r[6] || '').trim(),
-        recorded_at: String(r[7] || '').trim(),
+        recorded_at: _formatTimestampISO_(r[7]),
         recorded_by: String(r[8] || '').trim()
       };
     })
@@ -1119,8 +1174,11 @@ function apiRecalculateMonthlySummary(targetMonthKey) {
   if (monthFilter && summarySheet.getLastRow() >= 2) {
     const existing = summarySheet.getRange(2, 1, summarySheet.getLastRow() - 1, 9).getValues();
     existing.forEach(function (r) {
-      if (String(r[0] || '').trim() !== monthFilter && String(r[0] || '').trim() !== '') {
-        preservedRows.push(r);
+      const existingMonthKey = _formatMonthKey_(r[0]);
+      if (existingMonthKey !== monthFilter && existingMonthKey !== '') {
+        const normalizedRow = r.slice();
+        normalizedRow[0] = existingMonthKey;
+        preservedRows.push(normalizedRow);
       }
     });
   }

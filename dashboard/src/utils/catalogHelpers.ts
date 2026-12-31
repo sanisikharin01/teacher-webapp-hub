@@ -171,6 +171,13 @@ export function validateCatalogPayload(raw: unknown): CatalogData {
       previewImage: typeof app.previewImage === 'string' ? app.previewImage : '',
       previewGallery: Array.isArray(app.previewGallery) ? app.previewGallery : [],
       demoUrl: typeof app.demoUrl === 'string' ? app.demoUrl : '',
+      qa:
+        app.qa && typeof app.qa === 'object'
+          ? {
+              ...app.qa,
+              gates: Array.isArray(app.qa.gates) ? app.qa.gates : [],
+            }
+          : undefined,
     };
   });
 

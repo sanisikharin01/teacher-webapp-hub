@@ -361,6 +361,36 @@
           "demoUrl": {
             "type": "string",
             "description": "เส้นทางไฟล์ตัวอย่างแบบโต้ตอบได้ (Interactive Demo HTML)"
+          },
+          "qa": {
+            "type": "object",
+            "description": "สรุปผลการตรวจรับความพร้อม Deploy 6 ด่านโดย SubAgent gas-qa-auditor",
+            "properties": {
+              "codeQaStatus": { "type": "string", "enum": ["passed", "failed", "pending"] },
+              "gatesPassed": { "type": "integer", "minimum": 0 },
+              "gatesTotal": { "type": "integer", "minimum": 1 },
+              "codeGatesPassed": { "type": "integer", "minimum": 0 },
+              "codeGatesTotal": { "type": "integer", "minimum": 1 },
+              "lastCheckedAt": { "type": "string" },
+              "boundScriptInstalled": { "type": "boolean" },
+              "driveSharedPublicly": { "type": "boolean" },
+              "releaseState": { "type": "string" },
+              "gates": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "gate": { "type": "integer" },
+                    "id": { "type": "string" },
+                    "name": { "type": "string" },
+                    "status": { "type": "string" },
+                    "passed": { "type": "boolean" },
+                    "errorCount": { "type": "integer" },
+                    "warningCount": { "type": "integer" }
+                  }
+                }
+              }
+            }
           }
         }
       }

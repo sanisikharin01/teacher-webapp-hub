@@ -22,6 +22,36 @@ const STANDARD_CONFIG_KEYS = [
 
 const SENSITIVE_KEY_PATTERN = /(SECRET|TOKEN|PASSWORD|PASSCODE|PIN|PRIVATE|API_KEY)/i;
 
+function _isDateObject_(val) {
+  return val instanceof Date || Object.prototype.toString.call(val) === '[object Date]';
+}
+
+function _formatSheetDateSetting_(dateVal) {
+  if (!_isDateObject_(dateVal) || isNaN(dateVal.getTime())) return '';
+  const tz =
+    typeof Session !== 'undefined' && Session && typeof Session.getScriptTimeZone === 'function'
+      ? Session.getScriptTimeZone()
+      : 'Asia/Bangkok';
+  const y = dateVal.getFullYear();
+  if (y <= 1900) {
+    if (typeof Utilities !== 'undefined' && Utilities && typeof Utilities.formatDate === 'function') {
+      return Utilities.formatDate(dateVal, tz, 'HH:mm');
+    }
+    return String(dateVal.getHours()).padStart(2, '0') + ':' + String(dateVal.getMinutes()).padStart(2, '0');
+  }
+  if (typeof Utilities !== 'undefined' && Utilities && typeof Utilities.formatDate === 'function') {
+    const hasTime = dateVal.getHours() !== 0 || dateVal.getMinutes() !== 0 || dateVal.getSeconds() !== 0;
+    return Utilities.formatDate(dateVal, tz, hasTime ? 'yyyy-MM-dd HH:mm' : 'yyyy-MM-dd');
+  }
+  return (
+    String(y) +
+    '-' +
+    String(dateVal.getMonth() + 1).padStart(2, '0') +
+    '-' +
+    String(dateVal.getDate()).padStart(2, '0')
+  );
+}
+
 /**
  * แปลงค่าจากชีตให้เป็นชนิดข้อมูลที่เหมาะสม (boolean / string)
  * @param {*} rawValue
@@ -30,6 +60,7 @@ const SENSITIVE_KEY_PATTERN = /(SECRET|TOKEN|PASSWORD|PASSCODE|PIN|PRIVATE|API_K
 function _parseSettingValue_(rawValue) {
   if (typeof rawValue === 'boolean') return rawValue;
   if (rawValue === null || rawValue === undefined) return '';
+  if (_isDateObject_(rawValue)) return _formatSheetDateSetting_(rawValue);
 
   const str = String(rawValue).trim();
   const upper = str.toUpperCase();
@@ -46,6 +77,7 @@ function _parseSettingValue_(rawValue) {
 function _serializeSettingValue_(value) {
   if (typeof value === 'boolean') return value ? 'TRUE' : 'FALSE';
   if (value === null || value === undefined) return '';
+  if (_isDateObject_(value)) return _formatSheetDateSetting_(value);
   return String(value).trim();
 }
 

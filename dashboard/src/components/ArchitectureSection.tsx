@@ -72,6 +72,19 @@ const SUBAGENTS = [
       'อัปเดต Master Sheet และ catalog.json ให้อัตโนมัติทุกสัปดาห์',
     ],
   },
+  {
+    id: 'gas-qa-auditor',
+    name: 'SubAgent 5: GAS Deployability QA Auditor',
+    role: 'ทีม QA ตรวจสอบความพร้อม Deploy 6 ด่าน',
+    color: 'from-teal-600 to-cyan-600',
+    badgeBg: 'bg-teal-50 text-teal-800 ring-teal-200',
+    icon: ShieldCheck,
+    responsibilities: [
+      'ด่าน 1–3: Contract Audit (HTML ↔ Code.gs), Date Serialization Trap Check และ V8 Manifest',
+      'ด่าน 4–5: Cold-Start Copy Test (ชีตว่าง) และ Full Browser E2E GAS Bridge (Playwright Chromium)',
+      'ด่าน 6: Drive & Bound-Script Release Readiness Gate ก่อนปล่อยลิงก์ /copy ให้คุณครู',
+    ],
+  },
 ];
 
 const PIPELINE_STEPS = [
@@ -89,9 +102,9 @@ const PIPELINE_STEPS = [
   },
   {
     step: '03',
-    title: 'ตรวจสอบอัตโนมัติ (QA)',
-    cmd: 'npm test',
-    desc: 'ตรวจความถูกต้องของ catalog.json และทดสอบ Core Logic ของ Google Apps Script',
+    title: 'ตรวจสอบ QA 6 ด่านอัตโนมัติ',
+    cmd: 'npm test && npm run qa:gas',
+    desc: 'ตรวจ Contract, Date Serialization, V8 Manifest, Cold-Start Copy และ Browser E2E ก่อนปล่อย',
   },
   {
     step: '04',
@@ -251,25 +264,28 @@ export function ArchitectureSection({ settingsStandard }: ArchitectureSectionPro
         </div>
       </div>
 
-      {/* 4 SubAgents Grid */}
+      {/* 5 SubAgents Grid */}
       <div className="mt-10">
         <div className="flex items-center gap-2">
           <Bot className="h-5 w-5 text-blue-700" />
           <h3 className="font-display text-xl font-bold text-slate-900">
-            ทีม SubAgents อัตโนมัติ 4 บทบาท
+            ทีม SubAgents อัตโนมัติ 5 บทบาท
           </h3>
         </div>
         <p className="mt-1 text-sm text-slate-600">
-          แบ่งหน้าที่ชัดเจนตั้งแต่การวางแผนปฏิทิน การเขียนโค้ด Apps Script การสร้างหน้าเว็บหลัก ไปจนถึงการซิงค์ขึ้น Google Drive
+          แบ่งหน้าที่ชัดเจนตั้งแต่การวางแผนปฏิทิน การเขียนโค้ด Apps Script การสร้างหน้าเว็บหลัก การตรวจสอบ QA 6 ด่าน ไปจนถึงการซิงค์ขึ้น Google Drive
         </p>
 
         <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2">
-          {SUBAGENTS.map((agent) => {
+          {SUBAGENTS.map((agent, agentIdx) => {
             const Icon = agent.icon;
+            const isFullWidthLast = SUBAGENTS.length % 2 === 1 && agentIdx === SUBAGENTS.length - 1;
             return (
               <div
                 key={agent.id}
-                className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm transition-all hover:border-blue-200 hover:shadow-md"
+                className={`rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm transition-all hover:border-blue-200 hover:shadow-md ${
+                  isFullWidthLast ? 'md:col-span-2' : ''
+                }`}
               >
                 <div className="flex items-start gap-3.5">
                   <div

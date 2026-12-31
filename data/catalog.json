@@ -134,7 +134,74 @@
           "caption": "หน้าตั้งค่าระบบ — แก้ไขชื่อโรงเรียน สีธีม ปีการศึกษา เชื่อมตรงกับชีต 'ตั้งค่า'"
         }
       ],
-      "demoUrl": "./demos/APP-2027-01.html"
+      "demoUrl": "./demos/APP-2027-01.html",
+      "qa": {
+        "codeQaStatus": "passed",
+        "gatesPassed": 5,
+        "gatesTotal": 6,
+        "codeGatesPassed": 5,
+        "codeGatesTotal": 5,
+        "lastCheckedAt": "2026-12-31T04:10:58.413Z",
+        "boundScriptInstalled": false,
+        "driveSharedPublicly": false,
+        "releaseState": "code_verified_pending_script_bind",
+        "gates": [
+          {
+            "gate": 1,
+            "id": "gate_1_contract_audit",
+            "name": "Contract Audit (Index.html ↔ Code.gs & onOpen Menu)",
+            "status": "passed",
+            "passed": true,
+            "errorCount": 0,
+            "warningCount": 0
+          },
+          {
+            "gate": 2,
+            "id": "gate_2_serialization_trap",
+            "name": "GAS Serialization Trap Check (Real Date Cells → API Payloads)",
+            "status": "passed",
+            "passed": true,
+            "errorCount": 0,
+            "warningCount": 0
+          },
+          {
+            "gate": 3,
+            "id": "gate_3_v8_runtime_manifest",
+            "name": "V8 Runtime, Zero Node Globals & WebApp Manifest",
+            "status": "passed",
+            "passed": true,
+            "errorCount": 0,
+            "warningCount": 0
+          },
+          {
+            "gate": 4,
+            "id": "gate_4_cold_start_simulation",
+            "name": "Cold-Start Copy Simulation (Blank \"ชีต1\" → Setup → Edit → Re-Setup)",
+            "status": "passed",
+            "passed": true,
+            "errorCount": 0,
+            "warningCount": 0
+          },
+          {
+            "gate": 5,
+            "id": "gate_5_browser_e2e_gas_bridge",
+            "name": "Full Browser E2E GAS Bridge (Playwright Chromium ↔ Live Code.gs VM)",
+            "status": "passed",
+            "passed": true,
+            "errorCount": 0,
+            "warningCount": 0
+          },
+          {
+            "gate": 6,
+            "id": "gate_6_release_readiness",
+            "name": "Drive & Bound-Script Release Readiness Gate",
+            "status": "pending",
+            "passed": false,
+            "errorCount": 0,
+            "warningCount": 2
+          }
+        ]
+      }
     },
     {
       "id": "APP-2027-02",

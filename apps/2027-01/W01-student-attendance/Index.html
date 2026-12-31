@@ -385,8 +385,9 @@
       checkinClassroom: '',
       hasSavedRecords: false,
       summary: null,
-      isGasEnv: typeof google !== 'undefined' && google.script && google.script.run
+      isGasEnv: Boolean(typeof google !== 'undefined' && google.script && google.script.run)
     };
+    window.appState = appState;
 
     function escapeHtml(str) {
       return String(str === null || str === undefined ? '' : str)
@@ -1066,6 +1067,13 @@
 
     /* ======================== BOOTSTRAP ======================== */
     function handleBootstrapData(res) {
+      if (!res || typeof res !== 'object') {
+        document.getElementById('loadingBanner').innerHTML =
+          '<div class="bg-rose-50 border border-rose-200 rounded-2xl p-6 text-center text-rose-700 text-sm">' +
+          '❌ ไม่ได้รับข้อมูลจาก Google Apps Script (กรุณาตรวจสอบการ Deploy Web App หรือสิทธิ์การเข้าถึงชีต)' +
+          '</div>';
+        return;
+      }
       document.getElementById('loadingBanner').classList.add('hidden');
       document.getElementById('appMain').classList.remove('hidden');
 

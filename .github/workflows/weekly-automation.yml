@@ -50,6 +50,9 @@ jobs:
       - name: Run Google Apps Script core unit tests
         run: npm run test:gas
 
+      - name: Run GAS Deployability QA Gates (Contract, Serialization, V8, Cold-Start)
+        run: node scripts/qa_gas_deployability.mjs
+
       - name: Verify XLSX generation for Master, Settings Standard & all app schemas
         run: |
           python3 scripts/generate_xlsx.py --verify data/settings-standard.json
