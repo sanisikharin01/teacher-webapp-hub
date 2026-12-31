@@ -7,6 +7,7 @@
     "validate": "node scripts/validate_catalog.mjs",
     "test:gas": "node tests/test_gas_core.mjs",
     "scaffold": "node scripts/scaffold_weekly_app.mjs",
+    "capture:previews": "sh -c 'if python3 -c \"import playwright\" 2>/dev/null; then python3 scripts/capture_previews.py \"$@\"; else /opt/pyenv/shims/python scripts/capture_previews.py \"$@\"; fi' --",
     "sync:drive": "node scripts/sync_to_gdrive.mjs",
     "dashboard:install": "npm --prefix dashboard install",
     "dashboard:dev": "npm --prefix dashboard run dev",

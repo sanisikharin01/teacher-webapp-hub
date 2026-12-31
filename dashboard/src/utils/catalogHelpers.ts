@@ -168,6 +168,9 @@ export function validateCatalogPayload(raw: unknown): CatalogData {
       sheets: Array.isArray(app.sheets) ? app.sheets : ['ตั้งค่า'],
       customSettingsKeys: Array.isArray(app.customSettingsKeys) ? app.customSettingsKeys : [],
       setupSteps: Array.isArray(app.setupSteps) ? app.setupSteps : [],
+      previewImage: typeof app.previewImage === 'string' ? app.previewImage : '',
+      previewGallery: Array.isArray(app.previewGallery) ? app.previewGallery : [],
+      demoUrl: typeof app.demoUrl === 'string' ? app.demoUrl : '',
     };
   });
 

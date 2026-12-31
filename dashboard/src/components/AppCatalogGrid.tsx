@@ -2,11 +2,16 @@ import { useMemo, useState } from 'react';
 import {
   BookOpen,
   Calendar,
+  CalendarClock,
   Copy,
+  Eye,
   FileSpreadsheet,
   Filter,
   FolderOpen,
+  Hammer,
+  Images,
   LayoutGrid,
+  Play,
   RotateCcw,
   Search,
   Tag,
@@ -251,21 +256,161 @@ export function AppCatalogGrid({ apps, months, onSelectApp }: AppCatalogGridProp
         <div className="mt-6 grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
           {filteredApps.map((app) => {
             const meta = STATUS_META[app.status];
+            const galleryCount =
+              app.previewGallery && app.previewGallery.length > 0
+                ? app.previewGallery.length
+                : app.previewImage
+                  ? 1
+                  : 0;
+            const isInProgress = app.status === 'in_progress';
+
             return (
               <article
                 key={app.id}
                 className="group flex flex-col overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-md"
               >
-                {/* Top Accent Strip */}
-                <div
-                  className={`h-1.5 w-full ${
-                    app.status === 'completed'
-                      ? 'bg-emerald-500'
-                      : app.status === 'in_progress'
-                        ? 'bg-amber-500'
-                        : 'bg-sky-400'
-                  }`}
-                />
+                {/* 16:10 Visual Preview Header */}
+                <button
+                  type="button"
+                  onClick={() => onSelectApp(app)}
+                  aria-label={`ดูรายละเอียดและภาพตัวอย่างของ ${app.title}`}
+                  className="group/thumb relative block w-full overflow-hidden border-b border-slate-200/80 text-left cursor-pointer focus:outline-none focus:ring-2 focus:ring-inset focus:ring-blue-500/40"
+                >
+                  {app.previewImage ? (
+                    /* REAL Screenshot Preview inside clean mini browser frame */
+                    <div className="bg-slate-100">
+                      <div className="flex items-center justify-between border-b border-slate-200/80 bg-slate-50 px-3 py-1.5">
+                        <div className="flex items-center gap-1.5">
+                          <span className="h-2 w-2 rounded-full bg-rose-400" />
+                          <span className="h-2 w-2 rounded-full bg-amber-400" />
+                          <span className="h-2 w-2 rounded-full bg-emerald-400" />
+                        </div>
+                        <span className="truncate font-mono text-[10px] text-slate-400">
+                          {app.slug}
+                        </span>
+                      </div>
+
+                      <div className="relative aspect-[16/10] w-full overflow-hidden bg-slate-100">
+                        <img
+                          src={app.previewImage}
+                          alt={`ภาพตัวอย่างจริงของ ${app.title}`}
+                          loading="lazy"
+                          className="h-full w-full object-cover object-top transition-transform duration-500 group-hover/thumb:scale-[1.04]"
+                        />
+
+                        {/* Top-left emerald real preview badge */}
+                        <span className="absolute top-2.5 left-2.5 inline-flex items-center gap-1 rounded-full bg-emerald-600/95 px-2.5 py-1 text-[10px] font-bold text-white shadow-sm backdrop-blur-xs">
+                          <Images className="h-3 w-3" />
+                          ภาพตัวอย่างจริง • {galleryCount} หน้าจอ
+                        </span>
+
+                        {/* Hover overlay */}
+                        <div className="absolute inset-0 flex items-center justify-center bg-slate-900/40 opacity-0 backdrop-blur-[1px] transition-opacity duration-200 group-hover/thumb:opacity-100">
+                          <span className="inline-flex items-center gap-1.5 rounded-xl bg-white/95 px-3 py-2 text-xs font-semibold text-slate-900 shadow-md">
+                            <Eye className="h-3.5 w-3.5 text-blue-600" />
+                            คลิกดูภาพตัวอย่างครบทุกหน้าจอ
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  ) : (
+                    /* Tasteful Authentic UI Blueprint Preview for in_progress / planned */
+                    <div
+                      className={
+                        isInProgress
+                          ? 'bg-gradient-to-br from-amber-50/90 via-white to-orange-50/60'
+                          : 'bg-gradient-to-br from-sky-50/80 via-slate-50 to-indigo-50/50'
+                      }
+                    >
+                      {/* Mini browser chrome */}
+                      <div
+                        className={`flex items-center justify-between border-b px-3 py-1.5 ${
+                          isInProgress
+                            ? 'border-amber-200/70 bg-amber-50/90'
+                            : 'border-slate-200/70 bg-slate-100/80'
+                        }`}
+                      >
+                        <div className="flex items-center gap-1.5">
+                          <span
+                            className={`h-2 w-2 rounded-full ${
+                              isInProgress ? 'bg-amber-400' : 'bg-sky-400'
+                            }`}
+                          />
+                          <span className="h-2 w-2 rounded-full bg-slate-300" />
+                          <span className="h-2 w-2 rounded-full bg-slate-200" />
+                        </div>
+                        <span className="truncate font-mono text-[10px] text-slate-400">
+                          apps-script/{app.slug}
+                        </span>
+                      </div>
+
+                      <div className="relative flex aspect-[16/10] flex-col justify-between p-3.5">
+                        {/* Blueprint top row */}
+                        <div className="flex items-center justify-between gap-2">
+                          <span
+                            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
+                              isInProgress
+                                ? 'bg-amber-500 text-white shadow-2xs'
+                                : 'bg-sky-100 text-sky-800 ring-1 ring-sky-200/80'
+                            }`}
+                          >
+                            {isInProgress ? (
+                              <>
+                                <Hammer className="h-3 w-3" />
+                                กำลังสร้าง — ภาพจริงอัปเดตอัตโนมัติ
+                              </>
+                            ) : (
+                              <>
+                                <CalendarClock className="h-3 w-3" />
+                                แผนรอพัฒนา • ปล่อย {app.releaseDateTh}
+                              </>
+                            )}
+                          </span>
+                          <span className="font-display rounded-md bg-white/90 px-2 py-0.5 text-[11px] font-bold text-slate-700 ring-1 ring-slate-200/80">
+                            {app.week}
+                          </span>
+                        </div>
+
+                        {/* Blueprint UI wireframe preview */}
+                        <div className="my-auto rounded-xl border border-dashed border-slate-300/80 bg-white/75 p-2.5 backdrop-blur-2xs">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="truncate text-[11px] font-bold text-slate-700">
+                              {app.shortTitle}
+                            </span>
+                            <span className="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-[9px] font-semibold text-slate-500">
+                              {app.category}
+                            </span>
+                          </div>
+                          <div className="mt-2 grid grid-cols-3 gap-1.5">
+                            <div
+                              className={`h-6 rounded-md ${
+                                isInProgress ? 'bg-amber-100/80' : 'bg-sky-100/70'
+                              }`}
+                            />
+                            <div className="h-6 rounded-md bg-slate-100" />
+                            <div className="h-6 rounded-md bg-slate-100" />
+                          </div>
+                        </div>
+
+                        {/* Planned Google Sheets pills */}
+                        <div className="flex flex-wrap items-center gap-1">
+                          {app.sheets.slice(0, 4).map((sheet) => (
+                            <span
+                              key={sheet}
+                              className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${
+                                sheet === 'ตั้งค่า'
+                                  ? 'bg-indigo-50 text-indigo-700 ring-1 ring-indigo-200/80'
+                                  : 'bg-white/90 text-slate-600 ring-1 ring-slate-200/80'
+                              }`}
+                            >
+                              {sheet === 'ตั้งค่า' ? '⚙️ ตั้งค่า' : sheet}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </button>
 
                 <div className="flex flex-1 flex-col p-5">
                   {/* Top Metadata Row */}
@@ -401,7 +546,19 @@ export function AppCatalogGrid({ apps, months, onSelectApp }: AppCatalogGridProp
                         </button>
                       )}
 
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {app.demoUrl && (
+                          <a
+                            href={app.demoUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-blue-600 px-3 py-2 text-xs font-semibold text-white shadow-2xs transition-colors hover:bg-blue-700"
+                          >
+                            <Play className="h-3.5 w-3.5 fill-current" />
+                            <span>ทดลองเว็บ</span>
+                          </a>
+                        )}
+
                         {app.driveFolderUrl && (
                           <a
                             href={app.driveFolderUrl}
@@ -410,7 +567,7 @@ export function AppCatalogGrid({ apps, months, onSelectApp }: AppCatalogGridProp
                             className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition-colors hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700"
                           >
                             <FolderOpen className="h-3.5 w-3.5" />
-                            <span>โฟลเดอร์ Drive</span>
+                            <span>Drive</span>
                           </a>
                         )}
 
@@ -420,7 +577,7 @@ export function AppCatalogGrid({ apps, months, onSelectApp }: AppCatalogGridProp
                           className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50/60 px-3 py-2 text-xs font-semibold text-blue-700 transition-colors hover:bg-blue-100/80 cursor-pointer"
                         >
                           <BookOpen className="h-3.5 w-3.5" />
-                          <span>รายละเอียด / คู่มือ</span>
+                          <span>{app.demoUrl ? 'คู่มือ' : 'รายละเอียด / คู่มือ'}</span>
                         </button>
                       </div>
                     </div>

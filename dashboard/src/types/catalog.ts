@@ -29,6 +29,12 @@ export interface MonthPlan {
   driveFolderUrl?: string;
 }
 
+export interface PreviewSlide {
+  url: string;
+  label: string;
+  caption: string;
+}
+
 export interface WebAppItem {
   id: string;
   week: string;
@@ -52,6 +58,9 @@ export interface WebAppItem {
   sheetFileId?: string;
   copyUrl?: string;
   setupSteps: string[];
+  previewImage?: string;
+  previewGallery?: PreviewSlide[];
+  demoUrl?: string;
 }
 
 export interface CatalogData {

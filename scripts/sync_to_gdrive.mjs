@@ -390,6 +390,19 @@ function main() {
         }
       }
 
+      // Upload real app preview screenshots (previews/*.png) if present
+      const previewsDir = path.join(appLocalDir, 'previews');
+      if (fs.existsSync(previewsDir)) {
+        const pngFiles = fs.readdirSync(previewsDir).filter((f) => f.toLowerCase().endsWith('.png')).sort();
+        if (pngFiles.length > 0) {
+          const previewsDriveFolderId = ensureFolder(appFolderId, 'previews');
+          for (const png of pngFiles) {
+            const uploadedId = upsertFile(previewsDriveFolderId, path.join(previewsDir, png), png, null, stagingDir);
+            uploadedFiles.push({ name: `previews/${png}`, id: uploadedId });
+          }
+        }
+      }
+
       // Update catalog entry with live IDs & URLs
       app.driveFolderId = appFolderId;
       app.driveFolderUrl = appFolderUrl;
