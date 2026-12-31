@@ -148,7 +148,9 @@ function runGdrive(args, { retries = 4, baseDelayMs = 3000 } = {}) {
   throw lastErr;
 }
 
-async function runRestWithRetry(fn, { retries = 4, baseDelayMs = 3000 } = {}) {
+const SHEETS_ONLY = process.argv.includes('--sheets-only');
+
+async function runRestWithRetry(fn, { retries = 4, baseDelayMs = 4000 } = {}) {
   let lastErr = null;
   for (let attempt = 1; attempt <= retries; attempt++) {
     try {
@@ -157,9 +159,10 @@ async function runRestWithRetry(fn, { retries = 4, baseDelayMs = 3000 } = {}) {
     } catch (err) {
       lastErr = err;
       if (attempt < retries && isTransientDriveError(err.message)) {
-        const waitMs = baseDelayMs * attempt;
+        const isMinuteQuota = /total query cost|units per minute|per minute/i.test(err.message);
+        const waitMs = isMinuteQuota ? [15000, 35000, 65000][attempt - 1] || 65000 : baseDelayMs * attempt;
         console.warn(
-          `  ⚠️  Transient Drive REST error (attempt ${attempt}/${retries}), retrying in ${waitMs}ms...`
+          `  ⚠️  Transient Drive REST error (attempt ${attempt}/${retries}), retrying in ${Math.round(waitMs / 1000)}s...`
         );
         sleepSync(waitMs);
         continue;
@@ -277,7 +280,7 @@ async function upsertFile(
   stagingDir,
   syncCache,
   hashSourcePath = null,
-  { useRest = false } = {}
+  { useRest = false, knownFileId = '' } = {}
 ) {
   if (!fs.existsSync(localPath)) {
     throw new Error(`Local file not found for upload: ${localPath}`);
@@ -289,18 +292,23 @@ async function upsertFile(
     candidateNames.add(`${targetName}.xlsx`);
   }
 
-  const items = await listFolder(parentId, { useRest });
   const contentHash = sha256File(hashSourcePath || localPath);
   const cacheKey = `${parentId}/${targetName}`;
   const cached = syncCache.files[cacheKey];
 
-  const matchingItems = items.filter(
-    (item) => item.mimeType !== GOOGLE_FOLDER_MIME && candidateNames.has(item.name)
-  );
-  const existing =
-    (cached && matchingItems.find((item) => item.id === cached.fileId)) ||
-    matchingItems[matchingItems.length - 1] ||
-    null;
+  let existing = null;
+  if (useRest && knownFileId) {
+    existing = { id: knownFileId, name: targetName, mimeType: mimeType || '' };
+  } else {
+    const items = await listFolder(parentId, { useRest });
+    const matchingItems = items.filter(
+      (item) => item.mimeType !== GOOGLE_FOLDER_MIME && candidateNames.has(item.name)
+    );
+    existing =
+      (cached && matchingItems.find((item) => item.id === cached.fileId)) ||
+      matchingItems[matchingItems.length - 1] ||
+      null;
+  }
 
   if (
     !FORCE_SYNC &&
@@ -613,22 +621,32 @@ async function main() {
       stagingDir,
       syncCache,
       SETTINGS_PATH,
-      { useRest }
+      { useRest, knownFileId: catalog.project.templateSheetId || '' }
     );
     catalog.project.templateSheetId = templateSheetId;
     summary.templateSheetId = templateSheetId;
     summary.templateCopyUrl = `https://docs.google.com/spreadsheets/d/${templateSheetId}/copy`;
 
-    for (const fileName of ['MasterAutomation.gs', 'appsscript.json', 'README.md']) {
-      const src = path.join(MASTER_DIR, fileName);
-      if (fs.existsSync(src)) {
-        await upsertFile(masterFolderId, src, fileName, null, stagingDir, syncCache, null, { useRest });
+    if (!SHEETS_ONLY) {
+      for (const fileName of ['MasterAutomation.gs', 'appsscript.json', 'README.md']) {
+        const src = path.join(MASTER_DIR, fileName);
+        if (fs.existsSync(src)) {
+          await upsertFile(masterFolderId, src, fileName, null, stagingDir, syncCache, null, { useRest });
+        }
       }
     }
 
     // Step 2: Sync 01_Monthly_Apps -> <YYYY-MM> -> <AppFolder> for every app whose localPath exists
     console.log('\n📂 [2/3] Syncing 01_Monthly_Apps...');
-    const monthlyRootId = await ensureFolder(rootFolderId, '01_Monthly_Apps', { useRest });
+    const anyMissingMonthFolder = catalog.apps.some((app) => {
+      const appLocalDir = app.localPath ? path.join(ROOT_DIR, app.localPath) : '';
+      if (!appLocalDir || !fs.existsSync(appLocalDir)) return false;
+      const monthObj = (catalog.months || []).find((m) => m.id === app.month);
+      return !(monthObj && monthObj.driveFolderId);
+    });
+    const monthlyRootId = anyMissingMonthFolder
+      ? await ensureFolder(rootFolderId, '01_Monthly_Apps', { useRest })
+      : '';
     summary.monthlyRootFolderId = monthlyRootId;
 
     const monthFolderCache = new Map();
@@ -693,56 +711,58 @@ async function main() {
           stagingDir,
           syncCache,
           schemaPath,
-          { useRest }
+          { useRest, knownFileId: app.sheetFileId || '' }
         );
         copyUrl = `https://docs.google.com/spreadsheets/d/${sheetFileId}/copy`;
       }
 
       const uploadedFiles = [];
-      for (const fileName of [
-        'Code.gs',
-        'CoreSetup.gs',
-        'SettingsService.gs',
-        'Index.html',
-        'appsscript.json',
-        'README.md',
-      ]) {
-        const src = path.join(appLocalDir, fileName);
-        if (fs.existsSync(src)) {
-          const uploadedId = await upsertFile(
-            appFolderId,
-            src,
-            fileName,
-            null,
-            stagingDir,
-            syncCache,
-            null,
-            { useRest }
-          );
-          uploadedFiles.push({ name: fileName, id: uploadedId });
-        }
-      }
-
-      const previewsDir = path.join(appLocalDir, 'previews');
-      if (fs.existsSync(previewsDir)) {
-        const pngFiles = fs
-          .readdirSync(previewsDir)
-          .filter((f) => f.toLowerCase().endsWith('.png'))
-          .sort();
-        if (pngFiles.length > 0) {
-          const previewsDriveFolderId = await ensureFolder(appFolderId, 'previews', { useRest });
-          for (const png of pngFiles) {
+      if (!SHEETS_ONLY) {
+        for (const fileName of [
+          'Code.gs',
+          'CoreSetup.gs',
+          'SettingsService.gs',
+          'Index.html',
+          'appsscript.json',
+          'README.md',
+        ]) {
+          const src = path.join(appLocalDir, fileName);
+          if (fs.existsSync(src)) {
             const uploadedId = await upsertFile(
-              previewsDriveFolderId,
-              path.join(previewsDir, png),
-              png,
+              appFolderId,
+              src,
+              fileName,
               null,
               stagingDir,
               syncCache,
               null,
               { useRest }
             );
-            uploadedFiles.push({ name: `previews/${png}`, id: uploadedId });
+            uploadedFiles.push({ name: fileName, id: uploadedId });
+          }
+        }
+
+        const previewsDir = path.join(appLocalDir, 'previews');
+        if (fs.existsSync(previewsDir)) {
+          const pngFiles = fs
+            .readdirSync(previewsDir)
+            .filter((f) => f.toLowerCase().endsWith('.png'))
+            .sort();
+          if (pngFiles.length > 0) {
+            const previewsDriveFolderId = await ensureFolder(appFolderId, 'previews', { useRest });
+            for (const png of pngFiles) {
+              const uploadedId = await upsertFile(
+                previewsDriveFolderId,
+                path.join(previewsDir, png),
+                png,
+                null,
+                stagingDir,
+                syncCache,
+                null,
+                { useRest }
+              );
+              uploadedFiles.push({ name: `previews/${png}`, id: uploadedId });
+            }
           }
         }
       }
@@ -784,7 +804,7 @@ async function main() {
       stagingDir,
       syncCache,
       hydratedMasterSchemaPath,
-      { useRest }
+      { useRest, knownFileId: catalog.project.masterSheetId || '' }
     );
     const masterCopyUrl = `https://docs.google.com/spreadsheets/d/${masterSheetId}/copy`;
 

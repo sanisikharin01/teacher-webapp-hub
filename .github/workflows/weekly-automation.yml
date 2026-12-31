@@ -148,7 +148,7 @@ jobs:
         if: steps.mode.outputs.run_mode != 'qa-only'
         run: |
           if [ -n "$CLASPRC_JSON" ] || { [ -n "$GOOGLE_OAUTH_CLIENT_ID" ] && [ -n "$GOOGLE_OAUTH_CLIENT_SECRET" ] && [ -n "$GOOGLE_OAUTH_REFRESH_TOKEN" ]; }; then
-            node scripts/sync_to_gdrive.mjs
+            node scripts/sync_to_gdrive.mjs --sheets-only
           else
             echo "ℹ️ Google OAuth / CLASPRC_JSON secret not configured — skipping Drive sync in CI."
           fi
