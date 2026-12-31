@@ -233,20 +233,28 @@ export async function driveListFolder(folderId, { accessToken, env = process.env
   return files;
 }
 
+export function isCrossAppOwnership403(err) {
+  const msg = String(err?.message || err || '');
+  return /HTTP\s*403/i.test(msg) && /has not granted the app|write access to the file/i.test(msg);
+}
+
 export async function driveCreateFolder(parentId, name, { accessToken, env = process.env } = {}) {
   const token = await resolveToken(accessToken, env);
   const base = getDriveBase(env);
+  const metadata = {
+    name,
+    mimeType: GOOGLE_FOLDER_MIME,
+  };
+  if (parentId && parentId !== 'root') {
+    metadata.parents = [parentId];
+  }
   const resp = await fetch(`${base}/drive/v3/files?fields=id,name,mimeType`, {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${token}`,
       'Content-Type': 'application/json; charset=utf-8',
     },
-    body: JSON.stringify({
-      name,
-      mimeType: GOOGLE_FOLDER_MIME,
-      parents: [parentId],
-    }),
+    body: JSON.stringify(metadata),
   });
   return parseJsonResponse(resp, `driveCreateFolder(${name})`);
 }

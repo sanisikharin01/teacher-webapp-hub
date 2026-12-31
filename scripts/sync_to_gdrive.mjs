@@ -31,6 +31,7 @@ import {
   GOOGLE_FOLDER_MIME,
   GOOGLE_SHEET_MIME,
   hasGoogleOAuthEnv,
+  isCrossAppOwnership403,
 } from './google_oauth.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -289,14 +290,17 @@ async function upsertFile(
   }
 
   const items = await listFolder(parentId, { useRest });
-  const existing = items.find(
-    (item) => item.mimeType !== GOOGLE_FOLDER_MIME && candidateNames.has(item.name)
-  );
-
-  // Compute deterministic SHA-256 hash
   const contentHash = sha256File(hashSourcePath || localPath);
   const cacheKey = `${parentId}/${targetName}`;
   const cached = syncCache.files[cacheKey];
+
+  const matchingItems = items.filter(
+    (item) => item.mimeType !== GOOGLE_FOLDER_MIME && candidateNames.has(item.name)
+  );
+  const existing =
+    (cached && matchingItems.find((item) => item.id === cached.fileId)) ||
+    matchingItems[matchingItems.length - 1] ||
+    null;
 
   if (
     !FORCE_SYNC &&
@@ -314,18 +318,40 @@ async function upsertFile(
   let returnedName = targetName;
 
   if (useRest) {
-    const res = await runRestWithRetry(() =>
-      driveUploadOrUpdateFile({
-        parentId,
-        existingFileId: existing ? existing.id : '',
-        localPath,
-        targetName,
-        targetMimeType: mimeType || null,
-      })
-    );
+    let res;
+    let wasUpdated = Boolean(existing);
+    try {
+      res = await runRestWithRetry(() =>
+        driveUploadOrUpdateFile({
+          parentId,
+          existingFileId: existing ? existing.id : '',
+          localPath,
+          targetName,
+          targetMimeType: mimeType || null,
+        })
+      );
+    } catch (err) {
+      if (existing && isCrossAppOwnership403(err)) {
+        console.log(
+          `  ℹ️  "${targetName}" (${existing.id}) belongs to another OAuth app (drive.file scope) — creating OAuth-owned copy...`
+        );
+        wasUpdated = false;
+        res = await runRestWithRetry(() =>
+          driveUploadOrUpdateFile({
+            parentId,
+            existingFileId: '',
+            localPath,
+            targetName,
+            targetMimeType: mimeType || null,
+          })
+        );
+      } else {
+        throw err;
+      }
+    }
     fileId = res.id || (existing ? existing.id : '');
     returnedName = res.name || targetName;
-    if (existing) {
+    if (wasUpdated) {
       syncStats.updated += 1;
       console.log(`  🔄 Updated "${targetName}" via Drive REST (${fileId})`);
     } else {
@@ -791,7 +817,56 @@ async function main() {
   }
 }
 
-main().catch((err) => {
+async function bootstrapOAuthOwnedRoot(catalog) {
+  console.log('\n🔄 Detected cross-app Drive folder ownership under drive.file scope — switching to OAuth-owned Drive root...');
+  folderListCache.clear();
+  const rootName = 'คลังเว็บแอพ - KruHub';
+  const rootItems = await listFolder('root', { forceRefresh: true, useRest: true });
+  const existingRoot = rootItems.find(
+    (item) => item.mimeType === GOOGLE_FOLDER_MIME && item.name === rootName
+  );
+  let newRootId = existingRoot ? existingRoot.id : '';
+  if (!newRootId) {
+    const created = await runRestWithRetry(() => driveCreateFolder('root', rootName));
+    newRootId = created?.id || '';
+  }
+  if (!newRootId) {
+    throw new Error('Failed to create or locate OAuth-owned Drive root folder');
+  }
+  console.log(`  📁 Using OAuth-owned root folder "${rootName}" (${newRootId})`);
+  catalog.project.driveRootFolderId = newRootId;
+  catalog.project.driveRootUrl = `https://drive.google.com/drive/folders/${newRootId}`;
+  catalog.project.masterFolderId = '';
+  catalog.project.masterSheetId = '';
+  catalog.project.masterCopyUrl = '';
+  catalog.project.templateSheetId = '';
+  for (const m of catalog.months || []) {
+    m.driveFolderId = '';
+    m.driveFolderUrl = '';
+  }
+  for (const app of catalog.apps || []) {
+    app.driveFolderId = '';
+    app.driveFolderUrl = '';
+    app.sheetFileId = '';
+    app.copyUrl = '';
+    app.scriptProjectId = '';
+  }
+  fs.writeFileSync(CATALOG_PATH, `${JSON.stringify(catalog, null, 2)}\n`, 'utf8');
+}
+
+main().catch(async (err) => {
+  if (!hasGdriveCli() && isCrossAppOwnership403(err) && !process.env.__KRUHUB_OAUTH_ROOT_RETRIED) {
+    try {
+      const catalog = JSON.parse(fs.readFileSync(CATALOG_PATH, 'utf8'));
+      await bootstrapOAuthOwnedRoot(catalog);
+      process.env.__KRUHUB_OAUTH_ROOT_RETRIED = '1';
+      await main();
+      return;
+    } catch (retryErr) {
+      console.error(`❌ sync_to_gdrive failed after OAuth-owned root fallback: ${retryErr.message}`);
+      process.exit(1);
+    }
+  }
   console.error(`❌ sync_to_gdrive failed: ${err.message}`);
   process.exit(1);
 });
