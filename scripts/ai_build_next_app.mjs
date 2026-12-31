@@ -47,7 +47,7 @@ function parseArgs(argv) {
     appId: '',
     maxRetries: 3,
     dryRun: false,
-    model: process.env.GEMINI_MODEL || 'gemini-3.8-flash',
+    model: process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite',
   };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
@@ -137,9 +137,9 @@ Mandatory Footer Default:
    - Implement a helper \`_formatSheetDateSetting_(val, key)\` and \`_serializeValue_(val)\` so NO \`Date\` instance EVER escapes any \`api*()\` function returned to \`google.script.run\`! Convert Dates to \`YYYY-MM-DD\`, \`HH:MM\`, or ISO string.
 2. **Contract Audit (Gate 1)**:
    - Every \`google.script.run...apiXxx()\` call in \`Index.html\` MUST exist as a top-level public function (NOT ending with \`_\`) in \`Code.gs\`.
-   - Every menu item callback registered in \`onOpen()\` MUST exist as a top-level public function in \`Code.gs\`.
-   - Must expose at minimum: \`onOpen\`, \`doGet\`, \`setupAllSheets\`, \`syncMissingSettings\`, \`checkDatabaseHealth\`, \`getAppConfig\`, \`apiGetBootstrapData\`, \`apiRunSetup\`, \`apiUpdateSettings\`, plus domain CRUD APIs for this app.
-   - \`setupAllSheets()\` MUST return \`{ ok: true, createdSheets: [...] }\` containing ONLY newly created sheet names (empty array \`[]\` on second run!).
+    - Every menu item callback registered in \`onOpen()\` MUST exist as a top-level public function in \`Code.gs\`. Always use \`SpreadsheetApp.getUi().createMenu('⚙️ ตั้งค่าระบบเว็บแอพ').addItem(...).addToUi()\`.
+    - Must expose at minimum: \`onOpen\`, \`doGet\`, \`setupAllSheets\`, \`syncMissingSettings\`, \`checkDatabaseHealth\`, \`getAppConfig\`, \`apiGetBootstrapData\`, \`apiRunSetup\`, \`apiUpdateSettings\`, plus domain CRUD APIs for this app.
+    - \`setupAllSheets()\` MUST return \`{ ok: true, createdSheets: [...] }\` containing ONLY newly created sheet names (empty array \`[]\` on second run!).
 3. **V8 Runtime & Manifest (Gate 3)**:
    - Zero unguarded Node.js globals (\`require\`, \`process\`, \`Buffer\`, \`fs\`) in \`Code.gs\`. (Optional \`if (typeof module !== 'undefined' && module.exports)\` guard at bottom is allowed.)
    - \`doGet(e)\` MUST use \`HtmlService.createTemplateFromFile('Index').evaluate().setTitle(...).addMetaTag('viewport', 'width=device-width, initial-scale=1, maximum-scale=1').setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL)\`.
@@ -147,12 +147,23 @@ Mandatory Footer Default:
 4. **Cold-Start & Idempotency (Gate 4)**:
    - Starting from a blank spreadsheet containing only "ชีต1", \`setupAllSheets()\` creates "ตั้งค่า" + all app sheets with styled headers, frozen row 1, and realistic Thai sample data.
    - Re-running \`setupAllSheets()\` NEVER overwrites teacher edits in "ตั้งค่า" (e.g. modified \`SCHOOL_NAME\`) or existing data rows.
-5. **Browser E2E Bridge & Demo Mode (Gate 5)**:
-   - \`Index.html\` MUST initialize \`window.appState\` with strict boolean \`isGasEnv: Boolean(window.google && window.google.script && window.google.script.run)\`.
-   - When \`isGasEnv === true\`, call \`google.script.run.withSuccessHandler(...).withFailureHandler(...).apiGetBootstrapData()\` on load and render immediately with ZERO console errors and ZERO uncaught page errors.
-   - When \`isGasEnv === false\`, gracefully run an interactive demo mode with realistic Thai sample data.
-    - Include clean Thai UI (Prompt/Sarabun font fallback, responsive layout, 4 tabs matching \`previewTabs\`, KruHub credit footer).
-    - **GAS Sandbox Compatibility**: NEVER call \`DriveApp\`, \`SlidesApp\`, \`DocumentApp\`, or \`GmailApp\` inside \`setupAllSheets()\`, \`apiGetBootstrapData()\`, or \`apiUpdateSettings()\`. If an action optionally exports PDF/Drive files, guard it with \`typeof DriveApp !== 'undefined'\` and provide a complete browser-ready print/SVG/PDF fallback so it works smoothly both inside Google Sheets and in QA verification.
+5. **Browser E2E Bridge & Demo Mode (Gate 5 — CRITICAL)**:
+   - **NEVER put GAS template scriptlets** (\`<?= ... ?>\` or \`<?!= ... ?>\`) inside \`<script>\` or anywhere in \`Index.html\`! Load all config & data asynchronously via \`apiGetBootstrapData()\` so \`Index.html\` works identically in BOTH live Google Apps Script Web App AND standalone Demo HTML with ZERO SyntaxErrors or console errors!
+   - At the very top of \`<script>\` in \`Index.html\`, ALWAYS initialize \`window.appState\` using this exact pattern:
+     \`\`\`js
+     window.appState = {
+       isGasEnv: Boolean(window.google && window.google.script && window.google.script.run),
+       config: {},
+       data: {}
+     };
+     \`\`\`
+   - On \`DOMContentLoaded\`, if \`window.appState.isGasEnv === true\`, immediately call:
+     \`google.script.run.withSuccessHandler(handleBootstrap).withFailureHandler(handleError).apiGetBootstrapData();\`
+     and render \`#appMain\` (removing \`hidden\` class if any) with ZERO console errors and ZERO uncaught page errors.
+   - When \`window.appState.isGasEnv === false\`, gracefully run an interactive demo mode with realistic Thai sample data.
+   - Settings tab MUST have button \`id="tabBtn-settings"\`, input \`data-setting-key="SCHOOL_NAME"\` (or \`id="settingInput-SCHOOL_NAME"\`), and save button \`id="btnSaveSettings"\` that calls \`apiUpdateSettings(...)\` and updates the displayed school name in the UI.
+   - Include clean Thai UI (Prompt/Sarabun font fallback, responsive layout, 4 tabs matching \`previewTabs\`, KruHub credit footer).
+   - **GAS Sandbox Compatibility**: NEVER call \`DriveApp\`, \`SlidesApp\`, \`DocumentApp\`, or \`GmailApp\` inside \`setupAllSheets()\`, \`apiGetBootstrapData()\`, or \`apiUpdateSettings()\`. If an action optionally exports PDF/Drive files, guard it with \`typeof DriveApp !== 'undefined'\` and provide a complete browser-ready print/SVG/PDF fallback so it works smoothly both inside Google Sheets and in QA verification.
 6. **schema.json Format (STRICT — follow this exact structure)**:
    - \`sheets\` MUST be an array of OBJECTS (NEVER strings).
    - \`validations\` inside each sheet MUST be an array of OBJECTS \`[{ "column": 5, "values": ["ตัวเลือก1", "ตัวเลือก2"] }]\` or \`[]\` (NEVER plain strings).
@@ -244,7 +255,7 @@ function parseGeminiResponseJson(apiResponse) {
 
 async function callGemini(contents, { model, apiKey, apiBase }) {
   const candidates = Array.from(
-    new Set([model, 'gemini-3.8-flash', 'gemini-2.5-flash', 'gemini-2.0-flash'].filter(Boolean))
+    new Set([model, 'gemini-3.5-flash-lite', 'gemini-3.8-flash'].filter(Boolean))
   );
   let lastErr = null;
 

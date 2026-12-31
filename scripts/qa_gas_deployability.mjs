@@ -417,6 +417,13 @@ export function createGasSandbox(appDir, options = {}) {
   const menus = [];
   const htmlCalls = [];
 
+  activeSpreadsheet.addMenu = (title, entries) => {
+    const items = (Array.isArray(entries) ? entries : [])
+      .filter((e) => e && e.name && e.functionName)
+      .map((e) => ({ label: String(e.name), fnName: String(e.functionName) }));
+    menus.push({ title: String(title || ''), items });
+  };
+
   const SpreadsheetApp = {
     getActiveSpreadsheet: () => activeSpreadsheet,
     getUi: () => ({
