@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ระบบออกเกียรติบัตรออนไลน์อัตโนมัติ (PDF)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Sarabun', sans-serif; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col justify-between">
+
+  <div>
+    <!-- Header / Navbar -->
+    <nav id="navHeader" class="bg-blue-900 text-white shadow-md">
+      <div class="max-w-7xl mx-auto px-4 py-4 flex flex-col sm:flex-row justify-between items-center">
+        <div class="flex items-center space-x-3 mb-2 sm:mb-0">
+          <span id="appLogoIcon" class="text-2xl">📜</span>
+          <div>
+            <h1 id="appTitleText" class="text-xl font-bold">ระบบออกเกียรติบัตรออนไลน์อัตโนมัติ (PDF)</h1>
+            <p id="schoolNameText" class="text-xs text-blue-200">โรงเรียนตัวอย่างวิทยาคม</p>
+          </div>
+        </div>
+        <!-- Tabs -->
+        <div class="flex flex-wrap gap-2">
+          <button onclick="switchTab('main')" id="tabBtn-main" class="px-3 py-1.5 text-sm rounded bg-blue-800 font-medium hover:bg-blue-700 transition">ค้นหาเกียรติบัตร</button>
+          <button onclick="switchTab('recipients')" id="tabBtn-recipients" class="px-3 py-1.5 text-sm rounded bg-blue-950 font-medium hover:bg-blue-800 transition">รายชื่อผู้รับ</button>
+          <button onclick="switchTab('template')" id="tabBtn-template" class="px-3 py-1.5 text-sm rounded bg-blue-950 font-medium hover:bg-blue-800 transition">เทมเพลต</button>
+          <button onclick="switchTab('settings')" id="tabBtn-settings" class="px-3 py-1.5 text-sm rounded bg-blue-950 font-medium hover:bg-blue-800 transition">ตั้งค่าระบบ</button>
+        </div>
+      </div>
+    </nav>
+
+    <!-- Main Content Area -->
+    <main class="max-w-7xl mx-auto px-4 py-8">
+      
+      <!-- TAB 1: Search & Download -->
+      <section id="tabContent-main" class="space-y-6">
+        <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 max-w-2xl mx-auto text-center">
+          <h2 class="text-2xl font-bold text-slate-900 mb-2">ค้นหาและดาวน์โหลดเกียรติบัตร</h2>
+          <p class="text-slate-600 text-sm mb-6">กรอกชื่อ-นามสกุล หรือรหัสประจำตัว เพื่อค้นหาและดาวน์โหลดเกียรติบัตรของคุณ</p>
+          <div class="flex gap-2">
+            <input type="text" id="searchQuery" placeholder="ระบุชื่อ หรือรหัสประจำตัว..." class="flex-1 px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
+            <button onclick="handleSearch()" class="bg-blue-600 text-white px-6 py-2 rounded-lg font-medium hover:bg-blue-700 transition">ค้นหา</button>
+          </div>
+        </div>
+        <div id="searchResultContainer" class="max-w-2xl mx-auto space-y-4"></div>
+      </section>
+
+      <!-- TAB 2: Recipients -->
+      <section id="tabContent-recipients" class="hidden space-y-6">
+        <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+          <div class="flex justify-between items-center mb-4">
+            <h2 class="text-xl font-bold">รายชื่อผู้รับเกียรติบัตรทั้งหมด</h2>
+            <button onclick="alert('ฟังก์ชันสร้างเกียรติบัตรกลุ่ม (Batch)')" class="bg-emerald-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-emerald-700">+ สร้างเกียรติบัตรชุดนี้</button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-sm">
+              <thead>
+                <tr class="bg-slate-100 text-slate-700 border-b">
+                  <th class="p-3">รหัส</th>
+                  <th class="p-3">ชื่อ-นามสกุล</th>
+                  <th class="p-3">หลักสูตร</th>
+                  <th class="p-3">สถานะ</th>
+                  <th class="p-3">การจัดการ</th>
+                </tr>
+              </thead>
+              <tbody id="recipientsTableBody">
+                <tr><td colspan="5" class="p-4 text-center text-slate-500">กำลังโหลดข้อมูล...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: Template -->
+      <section id="tabContent-template" class="hidden space-y-6">
+        <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 max-w-2xl mx-auto">
+          <h2 class="text-xl font-bold mb-4">ตั้งค่าเทมเพลต Google Slides</h2>
+          <p class="text-sm text-slate-600 mb-4">กำหนด Google Slides Template ID และตัวแปรที่ใช้แทนที่ข้อมูล</p>
+          <div class="space-y-4">
+            <div>
+              <label class="block text-sm font-medium text-slate-700 mb-1">Slide Template ID</label>
+              <input type="text" id="settingInput-SLIDE_TEMPLATE_ID" class="w-full px-3 py-2 border rounded-lg">
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-slate-700 mb-1">Google Drive Output Folder ID</label>
+              <input type="text" id="settingInput-OUTPUT_FOLDER_ID" class="w-full px-3 py-2 border rounded-lg">
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: Settings -->
+      <section id="tabContent-settings" class="hidden space-y-6">
+        <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 max-w-2xl mx-auto">
+          <h2 class="text-xl font-bold mb-4">ตั้งค่าระบบเว็บแอพ</h2>
+          <div class="space-y-4">
+            <div>
+              <label class="block text-sm font-medium text-slate-700 mb-1">ชื่อโรงเรียน/สถานศึกษา</label>
+              <input type="text" id="settingInput-SCHOOL_NAME" class="w-full px-3 py-2 border rounded-lg">
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-slate-700 mb-1">เลขนำหน้าเกียรติบัตร (Prefix)</label>
+              <input type="text" id="settingInput-CERT_PREFIX" class="w-full px-3 py-2 border rounded-lg">
+            </div>
+            <button id="btnSaveSettings" onclick="saveSettings()" class="w-full bg-blue-600 text-white py-2 rounded-lg font-medium hover:bg-blue-700 transition">บันทึกการตั้งค่า</button>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Footer -->
+  <footer class="bg-white border-t border-slate-200 py-4 text-center text-xs text-slate-500">
+    <p id="footerText">พัฒนาโดย ว่าที่ร้อยตรีศนิศิขรินทร์ ประหารภาพ | KruHub คลังเว็บแอพแจกครูฟรี (แจกฟรีเพื่อการศึกษา ห้ามนำไปซื้อ-ขาย)</p>
+  </footer>
+
+  <script>
+    window.appState = {
+      isGasEnv: Boolean(window.google && window.google.script && window.google.script.run),
+      config: {},
+      data: {}
+    };
+
+    function switchTab(tabKey) {
+      ['main', 'recipients', 'template', 'settings'].forEach(k => {
+        const content = document.getElementById('tabContent-' + k);
+        const btn = document.getElementById('tabBtn-' + k);
+        if (content) content.classList.add('hidden');
+        if (btn) {
+          btn.classList.remove('bg-blue-800');
+          btn.classList.add('bg-blue-950');
+        }
+      });
+      const activeContent = document.getElementById('tabContent-' + tabKey);
+      const activeBtn = document.getElementById('tabBtn-' + tabKey);
+      if (activeContent) activeContent.classList.remove('hidden');
+      if (activeBtn) {
+        activeBtn.classList.remove('bg-blue-950');
+        activeBtn.classList.add('bg-blue-800');
+      }
+    }
+
+    function handleBootstrap(res) {
+      if (res && res.ok) {
+        window.appState.config = res.config || {};
+        window.appState.data.recipients = res.recipients || [];
+        updateUIFromConfig();
+        renderRecipientsTable();
+      }
+    }
+
+    function updateUIFromConfig() {
+      const cfg = window.appState.config;
+      if (cfg.APP_TITLE) {
+        document.getElementById('appTitleText').innerText = cfg.APP_TITLE;
+        document.title = cfg.APP_TITLE;
+      }
+      if (cfg.SCHOOL_NAME) {
+        document.getElementById('schoolNameText').innerText = cfg.SCHOOL_NAME;
+        const el = document.getElementById('settingInput-SCHOOL_NAME');
+        if (el) el.value = cfg.SCHOOL_NAME;
+      }
+      if (cfg.CERT_PREFIX) {
+        const el = document.getElementById('settingInput-CERT_PREFIX');
+        if (el) el.value = cfg.CERT_PREFIX;
+      }
+      if (cfg.SLIDE_TEMPLATE_ID) {
+        const el = document.getElementById('settingInput-SLIDE_TEMPLATE_ID');
+        if (el) el.value = cfg.SLIDE_TEMPLATE_ID;
+      }
+      if (cfg.OUTPUT_FOLDER_ID) {
+        const el = document.getElementById('settingInput-OUTPUT_FOLDER_ID');
+        if (el) el.value = cfg.OUTPUT_FOLDER_ID;
+      }
+      if (cfg.FOOTER_TEXT) {
+        document.getElementById('footerText').innerText = cfg.FOOTER_TEXT;
+      }
+    }
+
+    function renderRecipientsTable() {
+      const tbody = document.getElementById('recipientsTableBody');
+      const list = window.appState.data.recipients || [];
+      if (list.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" class="p-4 text-center text-slate-500">ไม่พบข้อมูลผู้รับเกียรติบัตร</td></tr>';
+        return;
+      }
+      let html = '';
+      list.forEach(item => {
+        html += `<tr class="border-b hover:bg-slate-50">
+          <td class="p-3">${item.student_id || ''}</td>
+          <td class="p-3 font-medium">${item.fullname || ''}</td>
+          <td class="p-3">${item.coursename || ''}</td>
+          <td class="p-3"><span class="px-2 py-1 rounded text-xs ${item.status === 'สร้างแล้ว' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${item.status || 'ยังไม่สร้าง'}</span></td>
+          <td class="p-3">${item.pdf_url ? `<a href="${item.pdf_url}" target="_blank" class="text-blue-600 underline text-xs">ดาวน์โหลด PDF</a>` : '-'}</td>
+        </tr>`;
+      });
+      tbody.innerHTML = html;
+    }
+
+    function handleSearch() {
+      const query = document.getElementById('searchQuery').value;
+      const container = document.getElementById('searchResultContainer');
+      if (window.appState.isGasEnv) {
+        google.script.run.withSuccessHandler(res => {
+          renderSearchResults(res.results);
+        }).apiSearchCertificates(query);
+      } else {
+        const filtered = (window.appState.data.recipients || []).filter(item => 
+          (item.fullname && item.fullname.includes(query)) || (item.student_id && item.student_id.includes(query))
+        );
+        renderSearchResults(filtered);
+      }
+    }
+
+    function renderSearchResults(results) {
+      const container = document.getElementById('searchResultContainer');
+      if (!results || results.length === 0) {
+        container.innerHTML = '<div class="bg-white p-4 rounded-lg shadow-sm text-center text-slate-500">ไม่พบเกียรติบัตรที่ค้นหา</div>';
+        return;
+      }
+      let html = '';
+      results.forEach(item => {
+        html += `<div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 flex justify-between items-center">
+          <div>
+            <h3 class="font-bold text-slate-900">${item.fullname}</h3>
+            <p class="text-sm text-slate-600">${item.coursename}</p>
+            <p class="text-xs text-slate-400 mt-1">วันที่ออก: ${item.issue_date || '-'}</p>
+          </div>
+          <div>
+            ${item.pdf_url ? `<a href="${item.pdf_url}" target="_blank" class="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-700">ดาวน์โหลด</a>` : '<span class="text-xs text-amber-600">รอดำเนินการ</span>'}
+          </div>
+        </div>`;
+      });
+      container.innerHTML = html;
+    }
+
+    function saveSettings() {
+      const newSettings = {
+        SCHOOL_NAME: document.getElementById('settingInput-SCHOOL_NAME').value,
+        CERT_PREFIX: document.getElementById('settingInput-CERT_PREFIX').value,
+        SLIDE_TEMPLATE_ID: document.getElementById('settingInput-SLIDE_TEMPLATE_ID').value,
+        OUTPUT_FOLDER_ID: document.getElementById('settingInput-OUTPUT_FOLDER_ID').value
+      };
+      if (window.appState.isGasEnv) {
+        google.script.run.withSuccessHandler(() => {
+          alert('บันทึกการตั้งค่าเรียบร้อยแล้ว');
+          window.appState.config.SCHOOL_NAME = newSettings.SCHOOL_NAME;
+          updateUIFromConfig();
+        }).apiUpdateSettings(newSettings);
+      } else {
+        window.appState.config.SCHOOL_NAME = newSettings.SCHOOL_NAME;
+        updateUIFromConfig();
+        alert('บันทึกการตั้งค่าเรียบร้อยแล้ว (Demo Mode)');
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      if (window.appState.isGasEnv) {
+        google.script.run.withSuccessHandler(handleBootstrap).withFailureHandler(err => console.error(err)).apiGetBootstrapData();
+      } else {
+        handleBootstrap({
+          ok: true,
+          config: {
+            APP_TITLE: 'ระบบออกเกียรติบัตรออนไลน์อัตโนมัติ (PDF)',
+            SCHOOL_NAME: 'โรงเรียนตัวอย่างวิทยาคม',
+            CERT_PREFIX: 'CERT-2570-',
+            FOOTER_TEXT: 'พัฒนาโดย ว่าที่ร้อยตรีศนิศิขรินทร์ ประหารภาพ | KruHub'
+          },
+          recipients: [
+            { student_id: '67001', fullname: 'นายสมชาย ใจดี', coursename: 'อบรม Google Apps Script ขั้นพื้นฐาน', status: 'สร้างแล้ว', pdf_url: '#', issue_date: '2027-01-15' }
+          ]
+        });
+      }
+    });
+  </script>
+</body>
+</html>

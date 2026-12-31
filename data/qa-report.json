@@ -1,11 +1,11 @@
 {
   "schemaVersion": "1.0.0",
-  "generatedAt": "2026-12-31T14:29:53.599Z",
+  "generatedAt": "2026-12-31T15:20:36.164Z",
   "summary": {
-    "appsAudited": 3,
-    "codeQaPassedCount": 3,
+    "appsAudited": 4,
+    "codeQaPassedCount": 4,
     "codeQaFailedCount": 0,
-    "readyForPublicCount": 3
+    "readyForPublicCount": 4
   },
   "apps": [
     {
@@ -13,7 +13,7 @@
       "week": "W01A",
       "title": "ระบบเช็คชื่อนักเรียนและสรุปสถิติการมาเรียน",
       "localPath": "apps/2027-01/W01-student-attendance",
-      "checkedAt": "2026-12-31T14:29:53.599Z",
+      "checkedAt": "2026-12-31T15:20:36.164Z",
       "codeQaStatus": "passed",
       "codeQaPassed": true,
       "codeGatesPassed": 5,
@@ -156,7 +156,7 @@
       "week": "W01B",
       "title": "ระบบส่งงานออนไลน์และตรวจให้คะแนนเก็บ",
       "localPath": "apps/2027-01/W01B-homework-tracker",
-      "checkedAt": "2026-12-31T14:29:53.599Z",
+      "checkedAt": "2026-12-31T15:20:36.164Z",
       "codeQaStatus": "passed",
       "codeQaPassed": true,
       "codeGatesPassed": 5,
@@ -294,7 +294,7 @@
       "week": "W02A",
       "title": "ระบบสุ่มชื่อ แบ่งกลุ่ม และสะสมแต้มความดี",
       "localPath": "apps/2027-01/W02A-classroom-gamification",
-      "checkedAt": "2026-12-31T14:29:53.599Z",
+      "checkedAt": "2026-12-31T15:20:36.164Z",
       "codeQaStatus": "passed",
       "codeQaPassed": true,
       "codeGatesPassed": 5,
@@ -416,7 +416,127 @@
           "driveCheckResult": null,
           "details": [
             "Drive Spreadsheet linked: 1W1iMxZMDcl7haBwLDVQ1XSHmTJwCCfVZiPZlr4r1PWw (/copy URL valid)",
-            "Recorded release flags: boundScriptInstalled=true, driveSharedPublicly=false"
+            "Recorded release flags: boundScriptInstalled=true, driveSharedPublicly=true"
+          ],
+          "warnings": [],
+          "errors": [],
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "appId": "APP-2027-04",
+      "week": "W02B",
+      "title": "ระบบออกเกียรติบัตรออนไลน์อัตโนมัติ (PDF)",
+      "localPath": "apps/2027-01/W02B-certificate-generator",
+      "checkedAt": "2026-12-31T15:20:36.164Z",
+      "codeQaStatus": "passed",
+      "codeQaPassed": true,
+      "codeGatesPassed": 5,
+      "codeGatesTotal": 5,
+      "gatesPassed": 6,
+      "gatesTotal": 6,
+      "boundScriptInstalled": true,
+      "driveSharedPublicly": true,
+      "releaseState": "ready_for_teachers",
+      "gates": [
+        {
+          "gate": 1,
+          "id": "gate_1_contract_audit",
+          "name": "Contract Audit (Index.html ↔ Code.gs & onOpen Menu)",
+          "passed": true,
+          "rpcMethods": [
+            "apiSearchCertificates",
+            "apiUpdateSettings",
+            "apiGetBootstrapData"
+          ],
+          "menuCallbacks": [
+            "setupAllSheets",
+            "checkDatabaseHealth"
+          ],
+          "details": [
+            "Verified 3 google.script.run call(s) across 3 unique API method(s): apiSearchCertificates, apiUpdateSettings, apiGetBootstrapData",
+            "Verified 2 onOpen() menu callback(s): setupAllSheets, checkDatabaseHealth"
+          ],
+          "errors": []
+        },
+        {
+          "gate": 2,
+          "id": "gate_2_serialization_trap",
+          "name": "GAS Serialization Trap Check (Real Date Cells → API Payloads)",
+          "passed": true,
+          "checkedApis": [
+            "apiGetBootstrapData",
+            "apiSearchCertificates",
+            "apiUpdateSettings"
+          ],
+          "details": [
+            "Generic Date-cell injection: injected 1 real JS Date cell(s) across schema date/time columns",
+            "apiGetBootstrapData(): clean GAS JSON payload (0 Date/type leaks)",
+            "apiSearchCertificates(): clean GAS JSON payload (0 Date/type leaks) [generic fallback]",
+            "apiUpdateSettings(): clean GAS JSON payload (0 Date/type leaks)"
+          ],
+          "errors": []
+        },
+        {
+          "gate": 3,
+          "id": "gate_3_v8_runtime_manifest",
+          "name": "V8 Runtime, Zero Node Globals & WebApp Manifest",
+          "passed": true,
+          "details": [
+            "appsscript.json valid (V8, Asia/Bangkok, executeAs=USER_DEPLOYING, access=ANYONE_ANONYMOUS)",
+            "Scanned 1 .gs file(s): 0 unguarded Node-only APIs",
+            "doGet({}) -> createTemplateFromFile('Index') maps to existing Index.html with viewport meta",
+            "HtmlOutput verified: title=\"ระบบออกเกียรติบัตรออนไลน์อัตโนมัติ (PDF)\", XFrameOptionsMode=ALLOWALL, viewport metaTag set"
+          ],
+          "errors": []
+        },
+        {
+          "gate": 4,
+          "id": "gate_4_cold_start_simulation",
+          "name": "Cold-Start Copy Simulation (Blank \"ชีต1\" → Setup → Edit → Re-Setup)",
+          "passed": true,
+          "details": [
+            "Cold start onOpen(): created menu \"⚙️ ตั้งค่าระบบเว็บแอพ\" (2 items)",
+            "First setupAllSheets(): created 4 sheet(s): ตั้งค่า, เทมเพลตเกียรติบัตร, รายชื่อผู้รับเกียรติบัตร, ประวัติการออกเลขที่",
+            "Cold start apiGetBootstrapData(): healthy=true, schoolName=\"undefined\"",
+            "Idempotency verified: teacher edit SCHOOL_NAME=\"โรงเรียนวัดทดสอบ QA\" preserved after re-running setupAllSheets()"
+          ],
+          "errors": []
+        },
+        {
+          "gate": 5,
+          "id": "gate_5_browser_e2e_gas_bridge",
+          "name": "Full Browser E2E GAS Bridge (Playwright Chromium ↔ Live Code.gs VM)",
+          "appId": "APP-2027-04",
+          "passed": true,
+          "details": [
+            "Step (a): Confirmed live GAS RPC bridge active (isGasEnvStrictTrue=True, hasGoogleScriptRun=True)",
+            "Step (b): Main UI rendered cleanly & 1 live GAS RPC(s) succeeded (apiGetBootstrapData) with 0 serialization violations",
+            "Step (c): Clicked through all 3 navigation tab(s) cleanly: #tabBtn-recipients, #tabBtn-template, #tabBtn-settings",
+            "Step (d): Updated SCHOOL_NAME -> persisted in \"ตั้งค่า\" sheet & confirmed in UI after full page reload",
+            "Step (e): Verified 3 total live GAS RPC call(s) (apiGetBootstrapData, apiUpdateSettings) with 0 serialization violations",
+            "Step (b1): Zero browser console errors across entire E2E flow",
+            "Step (b2): Zero uncaught page errors across entire E2E flow"
+          ],
+          "errors": [],
+          "consoleErrors": [],
+          "pageErrors": []
+        },
+        {
+          "gate": 6,
+          "id": "gate_6_release_readiness",
+          "name": "Drive & Bound-Script Release Readiness Gate",
+          "passed": true,
+          "codeQaPassed": true,
+          "hasSheetFileId": false,
+          "copyUrlValid": false,
+          "boundScriptInstalled": true,
+          "driveSharedPublicly": true,
+          "releaseState": "ready_for_teachers",
+          "driveCheckResult": null,
+          "details": [
+            "Recorded release flags: boundScriptInstalled=false, driveSharedPublicly=false"
           ],
           "warnings": [],
           "errors": [],

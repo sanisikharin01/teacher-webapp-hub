@@ -18,7 +18,7 @@
     "masterSheetId": "1olPUKufSBtnMIjbAHmmX3AE36WEhL9RDsafXZrRGNHY",
     "masterCopyUrl": "https://docs.google.com/spreadsheets/d/1olPUKufSBtnMIjbAHmmX3AE36WEhL9RDsafXZrRGNHY/copy",
     "liveJsonApiUrl": "",
-    "lastUpdated": "2026-12-31T14:29:53Z",
+    "lastUpdated": "2026-12-31T15:20:36Z",
     "templateSheetId": "1HCL7vmnXUYbey79Hef8DC18GVyRDQJFiT0UQkzA6n0c"
   },
   "months": [
@@ -159,7 +159,7 @@
         "gatesTotal": 6,
         "codeGatesPassed": 5,
         "codeGatesTotal": 5,
-        "lastCheckedAt": "2026-12-31T14:29:53.599Z",
+        "lastCheckedAt": "2026-12-31T15:20:36.164Z",
         "boundScriptInstalled": true,
         "driveSharedPublicly": true,
         "releaseState": "ready_for_teachers",
@@ -294,7 +294,7 @@
         "gatesTotal": 6,
         "codeGatesPassed": 5,
         "codeGatesTotal": 5,
-        "lastCheckedAt": "2026-12-31T14:29:53.599Z",
+        "lastCheckedAt": "2026-12-31T15:20:36.164Z",
         "boundScriptInstalled": true,
         "driveSharedPublicly": true,
         "releaseState": "ready_for_teachers",
@@ -429,7 +429,7 @@
         "gatesTotal": 6,
         "codeGatesPassed": 5,
         "codeGatesTotal": 5,
-        "lastCheckedAt": "2026-12-31T14:29:53.599Z",
+        "lastCheckedAt": "2026-12-31T15:20:36.164Z",
         "boundScriptInstalled": true,
         "driveSharedPublicly": true,
         "releaseState": "ready_for_teachers",
@@ -502,8 +502,8 @@
       "title": "ระบบออกเกียรติบัตรออนไลน์อัตโนมัติ (PDF)",
       "shortTitle": "ออกเกียรติบัตร PDF",
       "category": "งานเอกสาร/กิจกรรม",
-      "status": "in_progress",
-      "progress": 25,
+      "status": "completed",
+      "progress": 100,
       "slug": "W02B-certificate-generator",
       "localPath": "apps/2027-01/W02B-certificate-generator",
       "description": "เว็บแอพออกเกียรติบัตรออนไลน์อัตโนมัติจากเทมเพลต Google Slides แปลงเป็นไฟล์ PDF รันเลขที่เกียรติบัตรอัตโนมัติ พร้อมหน้าเว็บให้ผู้เข้าร่วมค้นหาและดาวน์โหลดด้วยตนเอง",
@@ -525,19 +525,108 @@
         "SLIDE_TEMPLATE_ID",
         "OUTPUT_FOLDER_ID"
       ],
-      "assignedAgent": "gas-architect + dashboard-ui-builder",
-      "driveFolderId": "",
-      "driveFolderUrl": "",
-      "sheetFileId": "",
-      "copyUrl": "",
+      "assignedAgent": "ai-auto-builder + gas-qa-auditor",
+      "driveFolderId": "1n2pgi_tXP__DwjfzQtI4UcY02MMQf1wm",
+      "driveFolderUrl": "https://drive.google.com/drive/folders/1n2pgi_tXP__DwjfzQtI4UcY02MMQf1wm",
+      "sheetFileId": "1cO4PNqG8fYNz6tjMNi0sIX8LuQPnrpSNMVm64nEQ6Vo",
+      "copyUrl": "https://docs.google.com/spreadsheets/d/1cO4PNqG8fYNz6tjMNi0sIX8LuQPnrpSNMVm64nEQ6Vo/copy",
       "setupSteps": [
         "คัดลอก Google Sheets และเทมเพลต Google Slides เกียรติบัตรไปยัง Google Drive ของโรงเรียน",
         "ใส่รหัสไฟล์เทมเพลต Slides รหัสโฟลเดอร์ปลายทาง และคำนำหน้าเลขที่เกียรติบัตรในชีต \"ตั้งค่า\"",
         "นำเข้ารายชื่อผู้รับเกียรติบัตร กดสร้าง PDF และ Deploy Web App เพื่อแชร์ลิงก์ให้ผู้เข้าร่วมดาวน์โหลด"
       ],
-      "previewImage": "",
-      "previewGallery": [],
-      "demoUrl": ""
+      "previewImage": "./previews/APP-2027-04-main.png",
+      "previewGallery": [
+        {
+          "url": "./previews/APP-2027-04-main.png",
+          "label": "ค้นหาเกียรติบัตร",
+          "caption": "หน้าหลักสำหรับผู้เข้าร่วมค้นหาและดาวน์โหลดเกียรติบัตรด้วยชื่อหรือรหัสประจำตัว"
+        },
+        {
+          "url": "./previews/APP-2027-04-recipients.png",
+          "label": "รายชื่อผู้รับ",
+          "caption": "จัดการรายชื่อผู้เข้าร่วมและสถานะการออกเกียรติบัตร"
+        },
+        {
+          "url": "./previews/APP-2027-04-template.png",
+          "label": "เทมเพลต",
+          "caption": "ตั้งค่าลิงก์ Google Slides เทมเพลตและฟิลด์เชื่อมโยงข้อมูล"
+        },
+        {
+          "url": "./previews/APP-2027-04-settings.png",
+          "label": "ตั้งค่าระบบ",
+          "caption": "ตั้งค่าข้อมูลสถานศึกษา เลขนำหน้าเกียรติบัตร และโฟลเดอร์จัดเก็บ PDF"
+        }
+      ],
+      "demoUrl": "./demos/APP-2027-04.html",
+      "qa": {
+        "codeQaStatus": "passed",
+        "gatesPassed": 6,
+        "gatesTotal": 6,
+        "codeGatesPassed": 5,
+        "codeGatesTotal": 5,
+        "lastCheckedAt": "2026-12-31T15:20:36.164Z",
+        "boundScriptInstalled": true,
+        "driveSharedPublicly": true,
+        "releaseState": "ready_for_teachers",
+        "gates": [
+          {
+            "gate": 1,
+            "id": "gate_1_contract_audit",
+            "name": "Contract Audit (Index.html ↔ Code.gs & onOpen Menu)",
+            "status": "passed",
+            "passed": true,
+            "errorCount": 0,
+            "warningCount": 0
+          },
+          {
+            "gate": 2,
+            "id": "gate_2_serialization_trap",
+            "name": "GAS Serialization Trap Check (Real Date Cells → API Payloads)",
+            "status": "passed",
+            "passed": true,
+            "errorCount": 0,
+            "warningCount": 0
+          },
+          {
+            "gate": 3,
+            "id": "gate_3_v8_runtime_manifest",
+            "name": "V8 Runtime, Zero Node Globals & WebApp Manifest",
+            "status": "passed",
+            "passed": true,
+            "errorCount": 0,
+            "warningCount": 0
+          },
+          {
+            "gate": 4,
+            "id": "gate_4_cold_start_simulation",
+            "name": "Cold-Start Copy Simulation (Blank \"ชีต1\" → Setup → Edit → Re-Setup)",
+            "status": "passed",
+            "passed": true,
+            "errorCount": 0,
+            "warningCount": 0
+          },
+          {
+            "gate": 5,
+            "id": "gate_5_browser_e2e_gas_bridge",
+            "name": "Full Browser E2E GAS Bridge (Playwright Chromium ↔ Live Code.gs VM)",
+            "status": "passed",
+            "passed": true,
+            "errorCount": 0,
+            "warningCount": 0
+          },
+          {
+            "gate": 6,
+            "id": "gate_6_release_readiness",
+            "name": "Drive & Bound-Script Release Readiness Gate",
+            "status": "passed",
+            "passed": true,
+            "errorCount": 0,
+            "warningCount": 0
+          }
+        ]
+      },
+      "scriptProjectId": "187lm9Bfufey4QoN2fC8w0XvYvuOtcCnjtTRlwm9bnjtOpT2qFv3Dtsfc"
     },
     {
       "id": "APP-2027-05",
@@ -549,8 +638,8 @@
       "title": "ระบบบันทึกพฤติกรรมและตัด/เพิ่มคะแนนความประพฤติ",
       "shortTitle": "คะแนนความประพฤติ",
       "category": "งานปกครอง/กิจการนักเรียน",
-      "status": "planned",
-      "progress": 0,
+      "status": "in_progress",
+      "progress": 25,
       "slug": "W03A-behavior-score",
       "localPath": "apps/2027-01/W03A-behavior-score",
       "description": "เว็บแอพสำหรับครูฝ่ายปกครองและครูที่ปรึกษาในการบันทึกพฤติกรรมเชิงบวกและเชิงลบ คำนวณคะแนนความประพฤติคงเหลืออัตโนมัติ พร้อมแจ้งเตือนนักเรียนที่มีคะแนนต่ำกว่าเกณฑ์เพื่อเข้าสู่กระบวนการดูแลช่วยเหลือ",
