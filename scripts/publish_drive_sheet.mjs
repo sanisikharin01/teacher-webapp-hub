@@ -86,15 +86,41 @@ function hasGdriveCli() {
   }
 }
 
+async function withQuotaRetry(fn, { retries = 4 } = {}) {
+  let lastErr = null;
+  for (let attempt = 1; attempt <= retries; attempt++) {
+    try {
+      return await fn();
+    } catch (err) {
+      lastErr = err;
+      const msg = String(err?.message || '').toLowerCase();
+      const isQuota =
+        msg.includes('quota') ||
+        msg.includes('429') ||
+        msg.includes('rate limit') ||
+        msg.includes('per minute') ||
+        msg.includes('503');
+      if (attempt < retries && isQuota) {
+        const waitMs = [15000, 35000, 65000][attempt - 1] || 65000;
+        console.warn(`  ⚠️  Drive quota hit (attempt ${attempt}/${retries}), waiting ${Math.round(waitMs / 1000)}s...`);
+        await new Promise((r) => setTimeout(r, waitMs));
+        continue;
+      }
+      throw err;
+    }
+  }
+  throw lastErr;
+}
+
 async function shareAndVerifyViewer(sheetFileId, env = process.env) {
   if (hasGoogleOAuthEnv(env)) {
-    const before = await driveCheckPublicViewer(sheetFileId, { env });
+    const before = await withQuotaRetry(() => driveCheckPublicViewer(sheetFileId, { env }));
     if (!before.isPublicViewer) {
-      await driveShareAnyoneViewer(sheetFileId, { env });
-    }
-    const after = await driveCheckPublicViewer(sheetFileId, { env });
-    if (!after.isPublicViewer) {
-      throw new Error(`Drive permission verification failed after sharing ${sheetFileId}`);
+      await withQuotaRetry(() => driveShareAnyoneViewer(sheetFileId, { env }));
+      const after = await withQuotaRetry(() => driveCheckPublicViewer(sheetFileId, { env }));
+      if (!after.isPublicViewer) {
+        throw new Error(`Drive permission verification failed after sharing ${sheetFileId}`);
+      }
     }
     return { method: 'drive_rest_api', verified: true };
   }

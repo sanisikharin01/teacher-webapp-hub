@@ -15,11 +15,11 @@
     "driveRootFolderId": "1bfm-3Av_DmQmlX58plwtCOU5iahgk5mq",
     "driveRootUrl": "https://drive.google.com/drive/folders/1bfm-3Av_DmQmlX58plwtCOU5iahgk5mq",
     "masterFolderId": "1Y_bcbs2KC_QrHSUW_QmHGmWcnO4Wb6FG",
-    "masterSheetId": "1XGfWUXqMFzMYPm6BY4ZG1ZF0-euzjZ1V40DnxJfVFio",
-    "masterCopyUrl": "https://docs.google.com/spreadsheets/d/1XGfWUXqMFzMYPm6BY4ZG1ZF0-euzjZ1V40DnxJfVFio/copy",
+    "masterSheetId": "1olPUKufSBtnMIjbAHmmX3AE36WEhL9RDsafXZrRGNHY",
+    "masterCopyUrl": "https://docs.google.com/spreadsheets/d/1olPUKufSBtnMIjbAHmmX3AE36WEhL9RDsafXZrRGNHY/copy",
     "liveJsonApiUrl": "",
     "lastUpdated": "2026-12-31T05:22:04Z",
-    "templateSheetId": "1BQcvuqCFnWNXgh84N0LtugrSbTVOcKEZ1fcZIbBAVcI"
+    "templateSheetId": "1HCL7vmnXUYbey79Hef8DC18GVyRDQJFiT0UQkzA6n0c"
   },
   "months": [
     {
@@ -122,8 +122,8 @@
       "assignedAgent": "gas-architect + dashboard-ui-builder",
       "driveFolderId": "1NqhCqjPDu7qXvN49mIevyihM-2KPQqao",
       "driveFolderUrl": "https://drive.google.com/drive/folders/1NqhCqjPDu7qXvN49mIevyihM-2KPQqao",
-      "sheetFileId": "1GGfNVYcVYqmcELj8Nd_s6aFi2SQJemh6Mp1Anh5lfMc",
-      "copyUrl": "https://docs.google.com/spreadsheets/d/1GGfNVYcVYqmcELj8Nd_s6aFi2SQJemh6Mp1Anh5lfMc/copy",
+      "sheetFileId": "1lFOsZu42y1ZPzROKxK4mqoFvx-65L75ClgIJ7VVybKY",
+      "copyUrl": "https://docs.google.com/spreadsheets/d/1lFOsZu42y1ZPzROKxK4mqoFvx-65L75ClgIJ7VVybKY/copy",
       "setupSteps": [
         "คลิกปุ่ม \"คัดลอกไฟล์\" เพื่อสร้างสำเนา Google Sheets และ Apps Script ไปยัง Google Drive ของคุณครู",
         "เปิดไฟล์ที่คัดลอก แล้วไปที่เมนู \"ตั้งค่าระบบ\" > \"สร้างชีตและหัวตารางอัตโนมัติ\" และกรอกข้อมูลโรงเรียนในชีต \"ตั้งค่า\"",
@@ -155,14 +155,14 @@
       "demoUrl": "./demos/APP-2027-01.html",
       "qa": {
         "codeQaStatus": "passed",
-        "gatesPassed": 5,
+        "gatesPassed": 6,
         "gatesTotal": 6,
         "codeGatesPassed": 5,
         "codeGatesTotal": 5,
         "lastCheckedAt": "2026-12-31T14:11:42.752Z",
-        "boundScriptInstalled": false,
-        "driveSharedPublicly": false,
-        "releaseState": "code_verified_pending_script_bind",
+        "boundScriptInstalled": true,
+        "driveSharedPublicly": true,
+        "releaseState": "ready_for_teachers",
         "gates": [
           {
             "gate": 1,
@@ -213,13 +213,14 @@
             "gate": 6,
             "id": "gate_6_release_readiness",
             "name": "Drive & Bound-Script Release Readiness Gate",
-            "status": "pending",
-            "passed": false,
+            "status": "passed",
+            "passed": true,
             "errorCount": 0,
-            "warningCount": 2
+            "warningCount": 0
           }
         ]
-      }
+      },
+      "scriptProjectId": "1RebVuRXug-1ZKGjr2nOG8YEbC1_CymYt_I13juesGl2YgORx9WvHAYoJ"
     },
     {
       "id": "APP-2027-02",
@@ -256,8 +257,8 @@
       "assignedAgent": "gas-architect + dashboard-ui-builder + gas-qa-auditor",
       "driveFolderId": "1tS4bGBwUfMDICa9B_uYM4szWFkHj91BP",
       "driveFolderUrl": "https://drive.google.com/drive/folders/1tS4bGBwUfMDICa9B_uYM4szWFkHj91BP",
-      "sheetFileId": "18wnkagSxxUGPfkQIq-8fLdYhv2HAOrU0fvw00vBvw8Y",
-      "copyUrl": "https://docs.google.com/spreadsheets/d/18wnkagSxxUGPfkQIq-8fLdYhv2HAOrU0fvw00vBvw8Y/copy",
+      "sheetFileId": "1E90F8xg_y8-RphVifFY06eHpprR18L_sbm517o1QqeY",
+      "copyUrl": "https://docs.google.com/spreadsheets/d/1E90F8xg_y8-RphVifFY06eHpprR18L_sbm517o1QqeY/copy",
       "setupSteps": [
         "คัดลอก Google Sheets ต้นฉบับไปยัง Google Drive ของคุณครู แล้วเปิดใช้งานเมนูสร้างชีตอัตโนมัติ",
         "กำหนดชื่อวิชา คะแนนเก็บรวม และข้อมูลครูในชีต \"ตั้งค่า\" พร้อมเพิ่มรายชื่อนักเรียนและชิ้นงาน",
@@ -289,14 +290,14 @@
       "demoUrl": "./demos/APP-2027-02.html",
       "qa": {
         "codeQaStatus": "passed",
-        "gatesPassed": 5,
+        "gatesPassed": 6,
         "gatesTotal": 6,
         "codeGatesPassed": 5,
         "codeGatesTotal": 5,
         "lastCheckedAt": "2026-12-31T14:11:42.752Z",
-        "boundScriptInstalled": false,
-        "driveSharedPublicly": false,
-        "releaseState": "code_verified_pending_script_bind",
+        "boundScriptInstalled": true,
+        "driveSharedPublicly": true,
+        "releaseState": "ready_for_teachers",
         "gates": [
           {
             "gate": 1,
@@ -347,13 +348,14 @@
             "gate": 6,
             "id": "gate_6_release_readiness",
             "name": "Drive & Bound-Script Release Readiness Gate",
-            "status": "pending",
-            "passed": false,
+            "status": "passed",
+            "passed": true,
             "errorCount": 0,
-            "warningCount": 2
+            "warningCount": 0
           }
         ]
-      }
+      },
+      "scriptProjectId": "1OisVE1mu6K32GnAcCebRA2Yrd6fF6fl_oDoGF2dxvGS8VPLBYykzf8C1"
     },
     {
       "id": "APP-2027-03",
@@ -390,8 +392,8 @@
       "assignedAgent": "gas-architect + dashboard-ui-builder + gas-qa-auditor",
       "driveFolderId": "1edCiROvOC-jO6aWsFanPZttr_vwvV8dd",
       "driveFolderUrl": "https://drive.google.com/drive/folders/1edCiROvOC-jO6aWsFanPZttr_vwvV8dd",
-      "sheetFileId": "1CTi-rZgYrLPpxa60C7UrU9QqViyyILivWdKL5eWyiU4",
-      "copyUrl": "https://docs.google.com/spreadsheets/d/1CTi-rZgYrLPpxa60C7UrU9QqViyyILivWdKL5eWyiU4/copy",
+      "sheetFileId": "1W1iMxZMDcl7haBwLDVQ1XSHmTJwCCfVZiPZlr4r1PWw",
+      "copyUrl": "https://docs.google.com/spreadsheets/d/1W1iMxZMDcl7haBwLDVQ1XSHmTJwCCfVZiPZlr4r1PWw/copy",
       "setupSteps": [
         "คัดลอกไฟล์ต้นฉบับเข้า Google Drive และรันคำสั่งสร้างโครงสร้างชีตอัตโนมัติ",
         "ปรับแต่งสีธีม ชื่อห้องเรียน และเกณฑ์แต้มรางวัลในชีต \"ตั้งค่า\" พร้อมวางรายชื่อนักเรียน",
@@ -428,7 +430,7 @@
         "codeGatesPassed": 5,
         "codeGatesTotal": 5,
         "lastCheckedAt": "2026-12-31T14:11:42.752Z",
-        "boundScriptInstalled": false,
+        "boundScriptInstalled": true,
         "driveSharedPublicly": false,
         "releaseState": "code_verified_pending_script_bind",
         "gates": [
@@ -487,7 +489,8 @@
             "warningCount": 2
           }
         ]
-      }
+      },
+      "scriptProjectId": "1-AAEVH5_Xw8sLygAWBO07wXGZgWztrw8ukrCEhaGkLjHbY-Hkwy67kqK"
     },
     {
       "id": "APP-2027-04",
