@@ -6,11 +6,17 @@ import {
   CalendarPlus,
   Check,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   ClipboardCopy,
+  Clock,
+  Cloud,
   Copy,
   Database,
   Download,
   ExternalLink,
+  Eye,
+  EyeOff,
   FolderOpen,
   KeyRound,
   LayoutGrid,
@@ -20,6 +26,7 @@ import {
   LogOut,
   Play,
   RefreshCw,
+  Rocket,
   RotateCcw,
   Save,
   Search,
@@ -31,6 +38,7 @@ import {
   Terminal,
   Trash2,
   Unlock,
+  Zap,
 } from 'lucide-react';
 import type {
   AppStatus,
@@ -42,9 +50,12 @@ import type {
   WebAppItem,
 } from '../types/catalog';
 import {
+  ADMIN_GH_PAT_STORAGE_KEY,
+  ADMIN_GH_REPO_STORAGE_KEY,
   ADMIN_PIN_STORAGE_KEY,
   ADMIN_SESSION_STORAGE_KEY,
   DEFAULT_ADMIN_PIN,
+  DEFAULT_GH_REPO,
   STATUS_META,
   applyGate6Toggle,
   computeNextReleaseSlot,
@@ -70,14 +81,41 @@ interface AdminConsolePageProps {
 
 type AdminTab = 'apps' | 'ideas' | 'automation' | 'settings';
 type AppFilterStatus = 'all' | AppStatus;
+type CloudWorkflowMode = 'full-auto' | 'sync-and-deploy' | 'qa-only';
+
+interface GitHubWorkflowRun {
+  id: number;
+  run_number: number;
+  name?: string;
+  display_title?: string;
+  status: string;
+  conclusion: string | null;
+  event: string;
+  created_at: string;
+  html_url: string;
+}
 
 const AUTOMATION_COMMANDS = [
+  {
+    id: 'auto-full',
+    title: 'รันโหมด Zero-Touch Full Auto เต็มระบบ (AI + ฝังสคริปต์ + Deploy)',
+    cmd: 'npm run auto:full',
+    badge: 'Zero-Touch 100%',
+    desc: 'AI สร้างแอพใหม่ + ซ่อม QA 6 ด่านอัตโนมัติ + ฝัง Bound Script เข้า Sheet + เปิดแชร์ + Deploy + แจ้งเตือน',
+  },
   {
     id: 'auto-run',
     title: 'รันสายพานอัตโนมัติครบ 8 ขั้นตอน + Deploy',
     cmd: 'npm run auto:run -- --deploy',
     badge: 'Full Auto Loop',
     desc: 'ตรวจสอบข้อมูล → คิด/ดันคิวไอเดีย → รัน QA 6 ด่าน → จับภาพจริง → ซิงค์ Drive → Build & Deploy',
+  },
+  {
+    id: 'test-automation',
+    title: 'ทดสอบระบบ Automation & Pipeline ครบชุด',
+    cmd: 'npm run test:automation',
+    badge: 'Self-Test',
+    desc: 'ตรวจสอบสคริปต์สายพาน Zero-Touch, Schema, QA Gate และเครื่องมือซิงค์ทั้งหมดก่อนสั่งรันจริง',
   },
   {
     id: 'qa-gas',
@@ -115,6 +153,79 @@ const AUTOMATION_COMMANDS = [
     desc: 'อัปโหลดไฟล์รายเดือน/รายสัปดาห์ สร้าง Master Sheet และอัปเดตลิงก์ /copy บน Google Drive',
   },
 ];
+
+const GITHUB_SECRETS_CHECKLIST = [
+  {
+    name: 'GEMINI_API_KEY',
+    required: true,
+    category: 'AI Code & Self-Healing',
+    purpose: 'ให้ SubAgent AI สร้างโค้ด Google Apps Script + UI ของแอพใหม่ และแก้บั๊ก QA อัตโนมัติ',
+  },
+  {
+    name: 'GOOGLE_OAUTH_CLIENT_ID',
+    required: true,
+    category: 'Google API Auth',
+    purpose: 'รหัส OAuth Client สำหรับเชื่อมต่อ Google Drive API และ Google Apps Script API',
+  },
+  {
+    name: 'GOOGLE_OAUTH_CLIENT_SECRET',
+    required: true,
+    category: 'Google API Auth',
+    purpose: 'รหัสลับ OAuth Client ใช้คู่กับ Client ID เพื่อขอ Access Token แบบอัตโนมัติบนคลาวด์',
+  },
+  {
+    name: 'GOOGLE_OAUTH_REFRESH_TOKEN',
+    required: true,
+    category: 'Drive & Gate 6 Auto-Bind',
+    purpose: 'Token ระยะยาวสำหรับสร้างไฟล์ Google Sheet, ฝัง Bound Script (Gate 6) และเปิดแชร์ Viewer อัตโนมัติ',
+  },
+  {
+    name: 'CLOUDFLARE_API_TOKEN',
+    required: true,
+    category: 'Cloudflare Pages',
+    purpose: 'สิทธิ์ Deploy หน้าแดชบอร์ด KruHub ขึ้น Cloudflare Pages อัตโนมัติทันทีหลังสร้างแอพ',
+  },
+  {
+    name: 'CLOUDFLARE_ACCOUNT_ID',
+    required: true,
+    category: 'Cloudflare Pages',
+    purpose: 'รหัสบัญชี Cloudflare เป้าหมายสำหรับอัปเดตโปรเจกต์ kruhub บนคลาวด์',
+  },
+  {
+    name: 'TELEGRAM_BOT_TOKEN',
+    required: false,
+    category: 'แจ้งเตือน (เสริม)',
+    purpose: 'ส่งสรุปผลการปล่อยแอพใหม่พร้อมลิงก์ /copy เข้ากลุ่มหรือแชต Telegram อัตโนมัติ',
+  },
+  {
+    name: 'LINE_CHANNEL_ACCESS_TOKEN',
+    required: false,
+    category: 'แจ้งเตือน (เสริม)',
+    purpose: 'ส่งข้อความแจ้งเตือนผ่าน LINE Messaging API ทันทีเมื่อเว็บแอพใหม่พร้อมแจกครู',
+  },
+  {
+    name: 'RELEASE_WEBHOOK_URL',
+    required: false,
+    category: 'Webhook (เสริม)',
+    purpose: 'ปลายทาง Webhook (Discord / Slack / n8n / Make) สำหรับรับแจ้งเตือน JSON หลังปล่อยแอพ',
+  },
+] as const;
+
+function getStoredGhRepo(): string {
+  try {
+    return window.localStorage.getItem(ADMIN_GH_REPO_STORAGE_KEY) || DEFAULT_GH_REPO;
+  } catch {
+    return DEFAULT_GH_REPO;
+  }
+}
+
+function getStoredGhPat(): string {
+  try {
+    return window.localStorage.getItem(ADMIN_GH_PAT_STORAGE_KEY) || '';
+  } catch {
+    return '';
+  }
+}
 
 function getStoredPin(): string {
   try {
@@ -172,6 +283,20 @@ export function AdminConsolePage({
   const [postBusy, setPostBusy] = useState(false);
   const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
   const [copiedCmdId, setCopiedCmdId] = useState<string | null>(null);
+
+  // Tab 3 Zero-Touch GitHub Actions Cloud Trigger states
+  const [ghRepo, setGhRepo] = useState<string>(() => getStoredGhRepo());
+  const [ghPat, setGhPat] = useState<string>(() => getStoredGhPat());
+  const [showPat, setShowPat] = useState(false);
+  const [cloudTriggerBusy, setCloudTriggerBusy] = useState<CloudWorkflowMode | null>(null);
+  const [cloudFeedback, setCloudFeedback] = useState<{
+    type: 'success' | 'error';
+    message: string;
+  } | null>(null);
+  const [workflowRuns, setWorkflowRuns] = useState<GitHubWorkflowRun[]>([]);
+  const [runsLoading, setRunsLoading] = useState(false);
+  const [runsError, setRunsError] = useState<string | null>(null);
+  const [secretsExpanded, setSecretsExpanded] = useState(true);
 
   // Tab 4 (Settings & PIN) states
   const [projectDraft, setProjectDraft] = useState<ProjectInfo>(catalog.project);
@@ -329,6 +454,130 @@ export function AdminConsolePage({
   };
 
   // --- Tab 3 Automation & Sync handlers ---
+  const handleGhRepoChange = (value: string) => {
+    setGhRepo(value);
+    try {
+      window.localStorage.setItem(ADMIN_GH_REPO_STORAGE_KEY, value.trim() || DEFAULT_GH_REPO);
+    } catch {
+      // Ignore storage errors
+    }
+  };
+
+  const handleGhPatChange = (value: string) => {
+    setGhPat(value);
+    try {
+      if (value.trim()) {
+        window.localStorage.setItem(ADMIN_GH_PAT_STORAGE_KEY, value.trim());
+      } else {
+        window.localStorage.removeItem(ADMIN_GH_PAT_STORAGE_KEY);
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  };
+
+  const handleFetchWorkflowRuns = async () => {
+    const repoClean = ghRepo.trim() || DEFAULT_GH_REPO;
+    setRunsLoading(true);
+    setRunsError(null);
+    try {
+      const headers: Record<string, string> = {
+        Accept: 'application/vnd.github+json',
+        'X-GitHub-Api-Version': '2022-11-28',
+      };
+      if (ghPat.trim()) {
+        headers.Authorization = `Bearer ${ghPat.trim()}`;
+      }
+      const res = await fetch(
+        `https://api.github.com/repos/${repoClean}/actions/workflows/weekly-automation.yml/runs?per_page=5`,
+        { headers, cache: 'no-store' },
+      );
+      if (!res.ok) {
+        const errBody = await res.text().catch(() => '');
+        throw new Error(
+          `HTTP ${res.status}${errBody ? `: ${errBody.slice(0, 120)}` : ''}`,
+        );
+      }
+      const data = (await res.json()) as { workflow_runs?: GitHubWorkflowRun[] };
+      const runs = Array.isArray(data.workflow_runs) ? data.workflow_runs : [];
+      setWorkflowRuns(runs);
+      showToast('success', `โหลดประวัติการรันล่าสุดสำเร็จ (${runs.length} รายการ)`);
+    } catch (err) {
+      const msg =
+        err instanceof Error
+          ? err.message
+          : 'ไม่สามารถดึงประวัติการรันจาก GitHub Actions ได้';
+      setRunsError(msg);
+      showToast('error', `ดึงประวัติการรันไม่สำเร็จ: ${msg}`);
+    } finally {
+      setRunsLoading(false);
+    }
+  };
+
+  const handleTriggerCloudWorkflow = async (mode: CloudWorkflowMode) => {
+    const repoClean = ghRepo.trim() || DEFAULT_GH_REPO;
+    const token = ghPat.trim();
+    if (!token) {
+      const msg =
+        'กรุณากรอก GitHub Fine-grained PAT (สิทธิ์ Actions: Read & Write) ก่อนกดสั่งรันบนคลาวด์';
+      setCloudFeedback({ type: 'error', message: msg });
+      showToast('error', msg);
+      return;
+    }
+
+    const modeLabels: Record<CloudWorkflowMode, string> = {
+      'full-auto': 'สร้างแอพใหม่เต็มระบบ (Zero-Touch Full Auto)',
+      'sync-and-deploy': 'ซิงค์ & Deploy แดชบอร์ดทันที',
+      'qa-only': 'รันทีม QA 6 ด่านบนคลาวด์',
+    };
+
+    setCloudTriggerBusy(mode);
+    setCloudFeedback(null);
+    try {
+      const res = await fetch(
+        `https://api.github.com/repos/${repoClean}/actions/workflows/weekly-automation.yml/dispatches`,
+        {
+          method: 'POST',
+          headers: {
+            Accept: 'application/vnd.github+json',
+            Authorization: `Bearer ${token}`,
+            'Content-Type': 'application/json',
+            'X-GitHub-Api-Version': '2022-11-28',
+          },
+          body: JSON.stringify({
+            ref: 'main',
+            inputs: { mode },
+          }),
+        },
+      );
+
+      if (!res.ok) {
+        const detail = await res.text().catch(() => '');
+        throw new Error(
+          `GitHub ตอบกลับ HTTP ${res.status}${detail ? ` — ${detail.slice(0, 140)}` : ''}`,
+        );
+      }
+
+      const successMsg = `ส่งคำสั่ง "${modeLabels[mode]}" ไปยัง GitHub Actions (${repoClean}) สำเร็จแล้ว! รอประมาณ 5–10 วินาทีแล้วกด "รีเฟรชประวัติการรันล่าสุด" เพื่อติดตามสถานะ`;
+      setCloudFeedback({ type: 'success', message: successMsg });
+      showToast('success', successMsg);
+
+      // Automatically refresh runs list after a brief moment
+      window.setTimeout(() => {
+        void handleFetchWorkflowRuns();
+      }, 3000);
+    } catch (err) {
+      const errMsg =
+        err instanceof Error
+          ? err.message
+          : 'ไม่สามารถส่งคำสั่งไปยัง GitHub Actions ได้';
+      setCloudFeedback({ type: 'error', message: errMsg });
+      showToast('error', errMsg);
+    } finally {
+      setCloudTriggerBusy(null);
+    }
+  };
+
   const handleCopyCommand = async (id: string, cmd: string) => {
     try {
       await navigator.clipboard.writeText(cmd);
@@ -1153,6 +1402,405 @@ export function AdminConsolePage({
         {/* =============================================================== */}
         {activeTab === 'automation' && (
           <div className="space-y-6">
+            {/* PANEL 1: ZERO-TOUCH CLOUD AUTOMATION TRIGGER (GITHUB ACTIONS) */}
+            <div className="overflow-hidden rounded-2xl border border-indigo-200/90 bg-white shadow-sm">
+              {/* Header Banner */}
+              <div className="bg-gradient-to-r from-[#0F172A] via-[#1E3A8A] to-indigo-700 px-6 py-5 text-white">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-400/20 px-3 py-0.5 text-[11px] font-bold text-amber-200 ring-1 ring-amber-300/40">
+                      <Zap className="h-3.5 w-3.5 text-amber-300" />
+                      Zero-Touch Cloud Automation • GitHub Actions
+                    </span>
+                    <h2 className="font-display mt-2 flex items-center gap-2 text-lg font-bold text-white sm:text-xl">
+                      <Cloud className="h-5 w-5 text-sky-300" />
+                      ศูนย์สั่งรันโรงงานอัตโนมัติบนคลาวด์ทันที
+                    </h2>
+                    <p className="mt-1 text-xs leading-relaxed text-blue-100">
+                      สั่งรัน Workflow <code className="rounded bg-white/15 px-1.5 py-0.5 font-mono text-[11px] text-amber-200">weekly-automation.yml</code>{' '}
+                      บน GitHub Actions ได้ทันทีโดยไม่ต้องเปิด Terminal ในเครื่อง
+                    </p>
+                  </div>
+
+                  <a
+                    href={`https://github.com/${ghRepo.trim() || DEFAULT_GH_REPO}/actions/workflows/weekly-automation.yml`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-white/12 px-3.5 py-2 text-xs font-semibold text-white ring-1 ring-white/25 transition-colors hover:bg-white/20"
+                  >
+                    <ExternalLink className="h-3.5 w-3.5" />
+                    <span>เปิดหน้า GitHub Actions</span>
+                  </a>
+                </div>
+              </div>
+
+              <div className="space-y-5 p-6">
+                {/* Repo & PAT Config Row */}
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-12">
+                  <div className="md:col-span-5">
+                    <label
+                      htmlFor="gh-repo-input"
+                      className="block text-xs font-bold text-slate-700"
+                    >
+                      GitHub Repository (owner/repo)
+                    </label>
+                    <input
+                      id="gh-repo-input"
+                      type="text"
+                      value={ghRepo}
+                      onChange={(e) => handleGhRepoChange(e.target.value)}
+                      placeholder="sanisikharin01/teacher-webapp-hub"
+                      className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 font-mono text-xs text-slate-900 focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:outline-none"
+                    />
+                  </div>
+
+                  <div className="md:col-span-7">
+                    <div className="flex items-center justify-between gap-2">
+                      <label
+                        htmlFor="gh-pat-input"
+                        className="block text-xs font-bold text-slate-700"
+                      >
+                        GitHub Fine-grained PAT (Actions: Read &amp; Write)
+                      </label>
+                      {ghPat && (
+                        <button
+                          type="button"
+                          onClick={() => handleGhPatChange('')}
+                          className="text-[11px] font-semibold text-rose-600 hover:underline cursor-pointer"
+                        >
+                          ล้าง Token
+                        </button>
+                      )}
+                    </div>
+                    <div className="relative mt-1.5">
+                      <KeyRound className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                      <input
+                        id="gh-pat-input"
+                        type={showPat ? 'text' : 'password'}
+                        value={ghPat}
+                        onChange={(e) => handleGhPatChange(e.target.value)}
+                        placeholder="github_pat_..."
+                        className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pr-10 pl-10 font-mono text-xs text-slate-900 focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:outline-none"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPat((prev) => !prev)}
+                        aria-label={showPat ? 'ซ่อน Token' : 'แสดง Token'}
+                        className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-lg p-1 text-slate-400 hover:bg-slate-200/70 hover:text-slate-700 cursor-pointer"
+                      >
+                        {showPat ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                      </button>
+                    </div>
+                    <p className="mt-1.5 text-[11px] text-slate-500">
+                      🔒 ใช้ Fine-grained PAT ที่มีสิทธิ์ <code className="font-mono font-semibold">Actions: Read &amp; Write</code> — เก็บเฉพาะในเบราว์เซอร์เครื่องนี้เท่านั้น
+                    </p>
+                  </div>
+                </div>
+
+                {/* 3 One-Click Cloud Trigger Buttons */}
+                <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
+                  <button
+                    type="button"
+                    disabled={cloudTriggerBusy !== null}
+                    onClick={() => void handleTriggerCloudWorkflow('full-auto')}
+                    className="group flex flex-col items-start justify-between rounded-2xl border border-emerald-300 bg-gradient-to-br from-emerald-600 to-teal-600 p-4 text-left text-white shadow-sm transition-all hover:from-emerald-700 hover:to-teal-700 hover:shadow-md disabled:opacity-60 cursor-pointer"
+                  >
+                    <div className="flex w-full items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 font-display text-sm font-bold">
+                        <Rocket
+                          className={`h-4 w-4 ${cloudTriggerBusy === 'full-auto' ? 'animate-bounce' : ''}`}
+                        />
+                        🚀 สั่งสร้างแอพใหม่เต็มระบบ (Zero-Touch Full Auto)
+                      </span>
+                    </div>
+                    <p className="mt-2 text-[11px] leading-relaxed text-emerald-50">
+                      AI สร้างแอพ + ซ่อม QA อัตโนมัติ + ฝังสคริปต์เข้า Sheet + เปิดแชร์ + Deploy + แจ้งเตือน
+                    </p>
+                    <span className="mt-3 inline-flex items-center rounded-md bg-white/15 px-2 py-0.5 font-mono text-[10px] font-bold text-white">
+                      {cloudTriggerBusy === 'full-auto'
+                        ? 'กำลังส่งคำสั่ง...'
+                        : 'mode: full-auto'}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={cloudTriggerBusy !== null}
+                    onClick={() => void handleTriggerCloudWorkflow('sync-and-deploy')}
+                    className="group flex flex-col items-start justify-between rounded-2xl border border-blue-200 bg-gradient-to-br from-[#1E3A8A] to-[#2563EB] p-4 text-left text-white shadow-sm transition-all hover:from-blue-900 hover:to-blue-700 hover:shadow-md disabled:opacity-60 cursor-pointer"
+                  >
+                    <div className="flex w-full items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 font-display text-sm font-bold">
+                        <RefreshCw
+                          className={`h-4 w-4 ${cloudTriggerBusy === 'sync-and-deploy' ? 'animate-spin' : ''}`}
+                        />
+                        🔄 ซิงค์ &amp; Deploy แดชบอร์ดทันที
+                      </span>
+                    </div>
+                    <p className="mt-2 text-[11px] leading-relaxed text-blue-100">
+                      ซิงค์ข้อมูลล่าสุดกับ Google Drive, จับภาพตัวอย่าง และ Deploy แดชบอร์ดขึ้น Cloudflare Pages ทันที
+                    </p>
+                    <span className="mt-3 inline-flex items-center rounded-md bg-white/15 px-2 py-0.5 font-mono text-[10px] font-bold text-white">
+                      {cloudTriggerBusy === 'sync-and-deploy'
+                        ? 'กำลังส่งคำสั่ง...'
+                        : 'mode: sync-and-deploy'}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={cloudTriggerBusy !== null}
+                    onClick={() => void handleTriggerCloudWorkflow('qa-only')}
+                    className="group flex flex-col items-start justify-between rounded-2xl border border-slate-200 bg-slate-900 p-4 text-left text-white shadow-sm transition-all hover:bg-slate-800 hover:shadow-md disabled:opacity-60 cursor-pointer"
+                  >
+                    <div className="flex w-full items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 font-display text-sm font-bold">
+                        <ShieldCheck
+                          className={`h-4 w-4 text-teal-400 ${cloudTriggerBusy === 'qa-only' ? 'animate-pulse' : ''}`}
+                        />
+                        🛡️ รันทีม QA 6 ด่านบนคลาวด์
+                      </span>
+                    </div>
+                    <p className="mt-2 text-[11px] leading-relaxed text-slate-300">
+                      ตรวจ Contract, Date Trap, V8 Manifest, Cold-Start Copy และ Playwright Chromium E2E บน GitHub Runner
+                    </p>
+                    <span className="mt-3 inline-flex items-center rounded-md bg-white/10 px-2 py-0.5 font-mono text-[10px] font-bold text-teal-300">
+                      {cloudTriggerBusy === 'qa-only'
+                        ? 'กำลังส่งคำสั่ง...'
+                        : 'mode: qa-only'}
+                    </span>
+                  </button>
+                </div>
+
+                {/* Live Trigger Feedback */}
+                {cloudFeedback && (
+                  <div
+                    className={`flex items-start gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-semibold leading-relaxed ${
+                      cloudFeedback.type === 'success'
+                        ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                        : 'border-rose-200 bg-rose-50 text-rose-800'
+                    }`}
+                  >
+                    {cloudFeedback.type === 'success' ? (
+                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                    ) : (
+                      <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+                    )}
+                    <span>{cloudFeedback.message}</span>
+                  </div>
+                )}
+
+                {/* Recent GitHub Actions Runs History */}
+                <div className="rounded-2xl border border-slate-200/90 bg-slate-50/70 p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <Clock className="h-4 w-4 text-indigo-600" />
+                      <h3 className="font-display text-sm font-bold text-slate-900">
+                        ประวัติการรันล่าสุดบน GitHub Actions (5 รายการล่าสุด)
+                      </h3>
+                    </div>
+
+                    <button
+                      type="button"
+                      disabled={runsLoading}
+                      onClick={() => void handleFetchWorkflowRuns()}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 shadow-2xs transition-colors hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700 disabled:opacity-60 cursor-pointer"
+                    >
+                      <RefreshCw className={`h-3.5 w-3.5 ${runsLoading ? 'animate-spin' : ''}`} />
+                      <span>{runsLoading ? 'กำลังโหลด...' : 'รีเฟรชประวัติการรันล่าสุด'}</span>
+                    </button>
+                  </div>
+
+                  {runsError && (
+                    <p className="mt-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">
+                      โหลดประวัติไม่สำเร็จ: {runsError}
+                    </p>
+                  )}
+
+                  {workflowRuns.length === 0 && !runsError ? (
+                    <p className="mt-3 text-xs text-slate-500">
+                      กดปุ่ม <span className="font-semibold text-slate-700">"รีเฟรชประวัติการรันล่าสุด"</span>{' '}
+                      เพื่อดึงสถานะ Workflow ล่าสุดจาก <code className="font-mono">{ghRepo.trim() || DEFAULT_GH_REPO}</code>
+                    </p>
+                  ) : workflowRuns.length > 0 ? (
+                    <div className="mt-3 divide-y divide-slate-200/70 overflow-hidden rounded-xl border border-slate-200 bg-white">
+                      {workflowRuns.map((run) => {
+                        const isSuccess = run.conclusion === 'success';
+                        const isFailure =
+                          run.conclusion === 'failure' || run.conclusion === 'timed_out';
+                        const isActive =
+                          run.status === 'in_progress' || run.status === 'queued';
+
+                        return (
+                          <div
+                            key={run.id}
+                            className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 text-xs"
+                          >
+                            <div className="min-w-0 flex-1">
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <span className="rounded bg-slate-900 px-1.5 py-0.5 font-mono text-[10px] font-bold text-white">
+                                  #{run.run_number}
+                                </span>
+                                <span className="truncate font-bold text-slate-800">
+                                  {run.display_title || run.name || 'Weekly Automation'}
+                                </span>
+                                <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] text-slate-500">
+                                  {run.event}
+                                </span>
+                              </div>
+                              <p className="mt-0.5 text-[11px] text-slate-500">
+                                เริ่มเมื่อ: {formatThaiDateTime(run.created_at)}
+                              </p>
+                            </div>
+
+                            <div className="flex items-center gap-2">
+                              {isActive ? (
+                                <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[11px] font-bold text-amber-800">
+                                  <span className="h-1.5 w-1.5 rounded-full bg-amber-500 animate-pulse" />
+                                  กำลังทำงาน ({run.status})
+                                </span>
+                              ) : isSuccess ? (
+                                <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700">
+                                  ✅ สำเร็จ
+                                </span>
+                              ) : isFailure ? (
+                                <span className="inline-flex items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-2.5 py-0.5 text-[11px] font-bold text-rose-700">
+                                  ❌ ล้มเหลว ({run.conclusion})
+                                </span>
+                              ) : (
+                                <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-600">
+                                  {run.conclusion || run.status}
+                                </span>
+                              )}
+
+                              <a
+                                href={run.html_url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-blue-700 hover:border-blue-300 hover:bg-blue-50"
+                              >
+                                <span>ดู Log</span>
+                                <ExternalLink className="h-3 w-3" />
+                              </a>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ) : null}
+                </div>
+              </div>
+            </div>
+
+            {/* PANEL 2: ONE-TIME GITHUB SECRETS CHECKLIST */}
+            <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xs">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 bg-slate-50/80 px-6 py-4">
+                <button
+                  type="button"
+                  onClick={() => setSecretsExpanded((prev) => !prev)}
+                  className="flex flex-1 items-center gap-2.5 text-left cursor-pointer focus:outline-none"
+                >
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700 ring-1 ring-amber-200">
+                    <KeyRound className="h-4 w-4" />
+                  </div>
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h2 className="font-display text-base font-bold text-slate-900">
+                        🔑 เช็กลิสต์ตั้งค่า GitHub Secrets 1 ครั้ง (สำหรับเปิดโหมด Zero-Touch 100%)
+                      </h2>
+                      <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-[11px] font-bold text-indigo-700 ring-1 ring-indigo-200">
+                        จำเป็น 6 • เสริม 3
+                      </span>
+                    </div>
+                    <p className="mt-0.5 text-xs text-slate-500">
+                      ตั้งค่าครั้งเดียวที่ GitHub Repo Settings → Secrets and variables → Actions เพื่อให้ระบบรันอัตโนมัติทุกวันจันทร์ &amp; พฤหัสบดี
+                    </p>
+                  </div>
+                  <span className="ml-auto rounded-lg p-1.5 text-slate-400 hover:bg-slate-200/70 hover:text-slate-700">
+                    {secretsExpanded ? (
+                      <ChevronUp className="h-4 w-4" />
+                    ) : (
+                      <ChevronDown className="h-4 w-4" />
+                    )}
+                  </span>
+                </button>
+              </div>
+
+              {secretsExpanded && (
+                <div className="space-y-4 p-6">
+                  {/* Direct Quick Links Bar */}
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200/90 bg-amber-50/70 px-4 py-3">
+                    <p className="text-xs leading-relaxed text-amber-950">
+                      <span className="font-bold">⚠️ ขั้นตอนสำคัญสำหรับ Gate 6 อัตโนมัติ:</span>{' '}
+                      อย่าลืมเปิดสวิตช์ <span className="font-bold">Google Apps Script API</span> ในบัญชี Google ของผู้ดูแล 1 ครั้ง เพื่อให้บอทฝังโค้ดเข้า Google Sheet ได้อัตโนมัติ
+                    </p>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <a
+                        href="https://script.google.com/home/usersettings"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-amber-600 px-3.5 py-2 text-xs font-bold text-white shadow-2xs transition-colors hover:bg-amber-700"
+                      >
+                        <ExternalLink className="h-3.5 w-3.5" />
+                        <span>เปิด Google Apps Script API</span>
+                      </a>
+                      <a
+                        href={`https://github.com/${ghRepo.trim() || DEFAULT_GH_REPO}/settings/secrets/actions`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 transition-colors hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700"
+                      >
+                        <ExternalLink className="h-3.5 w-3.5" />
+                        <span>ตั้งค่า GitHub Secrets</span>
+                      </a>
+                    </div>
+                  </div>
+
+                  {/* Secrets Checklist Table */}
+                  <div className="overflow-x-auto rounded-xl border border-slate-200">
+                    <table className="min-w-full divide-y divide-slate-200 text-left text-xs">
+                      <thead className="bg-slate-900 text-white">
+                        <tr>
+                          <th className="px-4 py-2.5 font-mono font-bold">Secret Name</th>
+                          <th className="px-4 py-2.5 font-bold">ระดับความสำคัญ</th>
+                          <th className="px-4 py-2.5 font-bold">ระบบที่ขับเคลื่อน</th>
+                          <th className="px-4 py-2.5 font-bold">หน้าที่ในการทำงาน Zero-Touch</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100 bg-white">
+                        {GITHUB_SECRETS_CHECKLIST.map((secret) => (
+                          <tr key={secret.name} className="hover:bg-blue-50/30">
+                            <td className="whitespace-nowrap px-4 py-2.5">
+                              <code className="rounded bg-slate-100 px-2 py-0.5 font-mono text-[11px] font-bold text-indigo-800">
+                                {secret.name}
+                              </code>
+                            </td>
+                            <td className="whitespace-nowrap px-4 py-2.5">
+                              {secret.required ? (
+                                <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
+                                  จำเป็น
+                                </span>
+                              ) : (
+                                <span className="inline-flex items-center rounded-full border border-slate-200 bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">
+                                  เสริม (Optional)
+                                </span>
+                              )}
+                            </td>
+                            <td className="whitespace-nowrap px-4 py-2.5 font-semibold text-slate-700">
+                              {secret.category}
+                            </td>
+                            <td className="px-4 py-2.5 leading-relaxed text-slate-600">
+                              {secret.purpose}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+            </div>
+
             {/* Master Sheet Live Sync Card */}
             <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-2xs">
               <div className="flex flex-wrap items-center justify-between gap-2">

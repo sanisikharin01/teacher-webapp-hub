@@ -1,59 +1,132 @@
-name: KruHub Twice-Weekly Automation (Mon & Thu)
+name: KruHub Zero-Touch Autonomous Factory (Mon & Thu)
 
 on:
   schedule:
-    # Every Monday & Thursday at 07:00 ICT (00:00 UTC) — 2 apps/week!
+    # Every Monday & Thursday at 07:00 ICT (00:00 UTC) — 2 apps/week Zero-Touch release!
     - cron: '0 0 * * 1,4'
   push:
     branches:
       - main
   workflow_dispatch:
     inputs:
-      deploy_target:
-        description: 'Optional deploy target (none, cloudflare-pages)'
+      mode:
+        description: 'Execution mode (full-auto | sync-and-deploy | qa-only)'
+        required: true
+        default: 'full-auto'
+        type: choice
+        options:
+          - full-auto
+          - sync-and-deploy
+          - qa-only
+      app_id:
+        description: 'Optional target App ID (e.g. APP-2027-04; blank = auto-select next)'
         required: false
-        default: 'cloudflare-pages'
+        default: ''
+      promote_ideas:
+        description: 'Number of approved ideas to promote before building (0 = auto if runway < 4)'
+        required: false
+        default: '0'
 
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 
 concurrency:
-  group: teacher-webapp-hub-${{ github.ref }}
+  group: kruhub-autonomous-factory-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
-  validate-and-test:
-    name: Validate Idea Bank, Catalog, GAS Core & XLSX Schemas
+  zero-touch-factory:
+    name: Zero-Touch Build, 6-Gate QA, Drive/GAS Bind & Direct Release
     runs-on: ubuntu-latest
+    # Skip bot auto-commits to prevent infinite loops
+    if: >-
+      github.event_name != 'push' ||
+      !contains(github.event.head_commit.message, '[skip ci]')
+    env:
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      GOOGLE_OAUTH_CLIENT_ID: ${{ secrets.GOOGLE_OAUTH_CLIENT_ID }}
+      GOOGLE_OAUTH_CLIENT_SECRET: ${{ secrets.GOOGLE_OAUTH_CLIENT_SECRET }}
+      GOOGLE_OAUTH_REFRESH_TOKEN: ${{ secrets.GOOGLE_OAUTH_REFRESH_TOKEN }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_PAGES_PROJECT: ${{ vars.CLOUDFLARE_PAGES_PROJECT || 'teacher-webapp-hub' }}
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      LINE_CHANNEL_ACCESS_TOKEN: ${{ secrets.LINE_CHANNEL_ACCESS_TOKEN }}
+      LINE_USER_ID: ${{ secrets.LINE_USER_ID }}
+      RELEASE_WEBHOOK_URL: ${{ secrets.RELEASE_WEBHOOK_URL }}
+      KRUHUB_DASHBOARD_URL: ${{ vars.KRUHUB_DASHBOARD_URL || 'https://teacher-webapp-hub.pages.dev' }}
     steps:
-      - name: Checkout repository
+      - name: Determine effective pipeline mode
+        id: mode
+        run: |
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            echo "run_mode=full-auto" >> "$GITHUB_OUTPUT"
+          elif [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "run_mode=${{ inputs.mode }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "run_mode=sync-and-deploy" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout repository (full write access for direct release to main)
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Setup Node.js 22
         uses: actions/setup-node@v4
         with:
           node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: dashboard/package-lock.json
 
       - name: Setup Python 3.12
         uses: actions/setup-python@v5
         with:
           python-version: '3.12'
 
-      - name: Install openpyxl for XLSX schema verification
-        run: python3 -m pip install --upgrade pip openpyxl
+      - name: Install Python dependencies (openpyxl + Playwright Chromium)
+        run: |
+          python3 -m pip install --upgrade pip openpyxl playwright
+          python3 -m playwright install chromium --with-deps
 
-      - name: Validate Idea Bank, check 2-apps/week runway & sync to dashboard/public
-        run: node scripts/ideate_and_promote.mjs --check --sync
+      - name: Install dashboard dependencies
+        run: npm --prefix dashboard ci
 
-      - name: Sync & validate catalog.json
-        run: node scripts/validate_catalog.mjs --sync
+      - name: Step 1 — Idea Bank Runway Check & Optional Promotion
+        run: |
+          PROMOTE_COUNT="${{ inputs.promote_ideas || '0' }}"
+          if [ "$PROMOTE_COUNT" != "0" ] && [ -n "$PROMOTE_COUNT" ]; then
+            node scripts/ideate_and_promote.mjs --check --promote "$PROMOTE_COUNT" --sync
+          elif [ "${{ steps.mode.outputs.run_mode }}" = "full-auto" ]; then
+            node scripts/ideate_and_promote.mjs --check --promote 2 --min-runway 4 --sync
+          else
+            node scripts/ideate_and_promote.mjs --check --sync
+          fi
 
-      - name: Run Google Apps Script core & app unit tests
-        run: npm run test:gas
+      - name: Step 2 — AI Auto-Builder + Self-Healing QA Loop (full-auto)
+        if: steps.mode.outputs.run_mode == 'full-auto'
+        run: |
+          if [ -z "$GEMINI_API_KEY" ]; then
+            echo "ℹ️ GEMINI_API_KEY secret not set — skipping AI Auto-Builder step."
+            exit 0
+          fi
+          if [ -n "${{ inputs.app_id }}" ]; then
+            node scripts/ai_build_next_app.mjs --app "${{ inputs.app_id }}" --max-retries 3
+          else
+            node scripts/ai_build_next_app.mjs --max-retries 3
+          fi
 
-      - name: Verify XLSX generation for Master, Settings Standard & all app schemas
+      - name: Step 3 — Catalog Validation & GAS Core Unit Tests
+        run: |
+          node scripts/validate_catalog.mjs --sync
+          npm run test:gas
+          npm run test:automation
+
+      - name: Step 4 — Verify XLSX Generation for All Schemas
         run: |
           python3 scripts/generate_xlsx.py --verify data/settings-standard.json
           python3 scripts/generate_xlsx.py --verify templates/master-control/schema.json
@@ -63,82 +136,94 @@ jobs:
             fi
           done
 
-  build-dashboard:
-    name: Sync Data & Build KruHub Dashboard
-    needs: validate-and-test
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - name: Step 5 — 6-Gate GAS Deployability & Playwright E2E Bridge QA
+        run: node scripts/run_qa_all.mjs
 
-      - name: Setup Node.js 22
-        uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-          cache: 'npm'
-          cache-dependency-path: dashboard/package-lock.json
+      - name: Step 6 — Capture Real App Previews & Live Demos
+        if: steps.mode.outputs.run_mode != 'qa-only'
+        run: npm run capture:previews
 
-      - name: Sync idea-bank.json, catalog.json & settings-standard.json to dashboard/public/
+      - name: Step 7 — Smart Incremental Google Drive Sync (REST API in CI)
+        if: steps.mode.outputs.run_mode != 'qa-only'
         run: |
-          node scripts/ideate_and_promote.mjs --check --sync
+          if [ -n "$GOOGLE_OAUTH_CLIENT_ID" ] && [ -n "$GOOGLE_OAUTH_CLIENT_SECRET" ] && [ -n "$GOOGLE_OAUTH_REFRESH_TOKEN" ]; then
+            node scripts/sync_to_gdrive.mjs
+          else
+            echo "ℹ️ Google OAuth secrets not configured — skipping Drive sync in CI."
+          fi
+
+      - name: Step 8 — Google Apps Script Auto-Binder (full-auto / sync-and-deploy)
+        if: steps.mode.outputs.run_mode != 'qa-only'
+        run: |
+          if [ -n "${{ inputs.app_id }}" ]; then
+            node scripts/bind_gas_to_sheet.mjs --app "${{ inputs.app_id }}"
+          else
+            node scripts/bind_gas_to_sheet.mjs
+          fi
+
+      - name: Step 9 — Auto-Share Viewer & Gate 6 Unlocker (strictly gated)
+        if: steps.mode.outputs.run_mode != 'qa-only'
+        run: |
+          if [ -n "$GOOGLE_OAUTH_CLIENT_ID" ] && [ -n "$GOOGLE_OAUTH_CLIENT_SECRET" ] && [ -n "$GOOGLE_OAUTH_REFRESH_TOKEN" ]; then
+            if [ -n "${{ inputs.app_id }}" ]; then
+              node scripts/publish_drive_sheet.mjs --app "${{ inputs.app_id }}" || true
+            else
+              node scripts/publish_drive_sheet.mjs
+            fi
+          else
+            echo "ℹ️ Google OAuth secrets not configured — skipping Drive publish in CI."
+          fi
+
+      - name: Step 10 — Build KruHub Dashboard Production Bundle
+        run: |
+          node scripts/ideate_and_promote.mjs --sync
           node scripts/validate_catalog.mjs --sync
-
-      - name: Install dashboard dependencies
-        run: npm --prefix dashboard ci
-
-      - name: Build KruHub dashboard (Vite + TypeScript)
-        run: npm run dashboard:build
-
-      - name: Verify dashboard/dist/catalog.json & dashboard/dist/idea-bank.json exist
-        run: |
+          npm run dashboard:build
           test -s dashboard/dist/catalog.json
           test -s dashboard/dist/idea-bank.json
 
-      - name: Upload dashboard dist artifact
+      - name: Direct Zero-Touch Auto-Commit & Push to main (NO PR approval wait)
+        if: steps.mode.outputs.run_mode != 'qa-only'
+        run: |
+          git config user.name "KruHub Auto-Factory Bot"
+          git config user.email "kruhub-bot@users.noreply.github.com"
+          git add apps/ data/ dashboard/public/
+          if git diff --cached --quiet; then
+            echo "ℹ️ No generated changes to commit."
+          else
+            git commit -m "chore(auto-factory): zero-touch release update [skip ci]"
+            git pull --rebase origin main
+            git push origin HEAD:main
+            echo "✅ Pushed zero-touch release commit directly to main."
+          fi
+
+      - name: Upload built dashboard artifact
         uses: actions/upload-artifact@v4
         with:
           name: teacher-webapp-hub-dashboard
           path: dashboard/dist
           retention-days: 14
 
-  deploy-cloudflare-pages:
-    name: Deploy to Cloudflare Pages (Optional)
-    needs: build-dashboard
-    runs-on: ubuntu-latest
-    # Runs automatically when CLOUDFLARE_API_TOKEN & CLOUDFLARE_ACCOUNT_ID repository secrets are configured.
-    # Required GitHub Secrets:
-    #   - CLOUDFLARE_API_TOKEN
-    #   - CLOUDFLARE_ACCOUNT_ID
-    # Optional GitHub Variable:
-    #   - CLOUDFLARE_PAGES_PROJECT (defaults to "teacher-webapp-hub")
-    if: >-
-      github.event_name != 'pull_request' &&
-      (github.event_name != 'workflow_dispatch' || inputs.deploy_target != 'none')
-    steps:
-      - name: Check Cloudflare credentials
-        id: cf_check
-        env:
-          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: |
-          if [ -n "$CF_TOKEN" ] && [ -n "$CF_ACCOUNT" ]; then
-            echo "enabled=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "enabled=false" >> "$GITHUB_OUTPUT"
-            echo "ℹ️ Cloudflare secrets (CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID) not set — skipping deploy."
-          fi
-
-      - name: Download built dashboard artifact
-        if: steps.cf_check.outputs.enabled == 'true'
-        uses: actions/download-artifact@v4
-        with:
-          name: teacher-webapp-hub-dashboard
-          path: dashboard/dist
-
-      - name: Publish dashboard/dist to Cloudflare Pages
-        if: steps.cf_check.outputs.enabled == 'true'
+      - name: Step 11a — Deploy dashboard/dist to Cloudflare Pages
+        if: steps.mode.outputs.run_mode != 'qa-only' && env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != ''
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: pages deploy dashboard/dist --project-name=${{ vars.CLOUDFLARE_PAGES_PROJECT || 'teacher-webapp-hub' }}
+
+      - name: Step 11b — Send Release Notification (Success)
+        if: success() && steps.mode.outputs.run_mode != 'qa-only'
+        run: |
+          if [ -n "${{ inputs.app_id }}" ]; then
+            node scripts/notify_release.mjs --status success --app "${{ inputs.app_id }}"
+          else
+            node scripts/notify_release.mjs --status success
+          fi
+
+      - name: Send Failure Alert Notification
+        if: failure()
+        run: |
+          node scripts/notify_release.mjs --status failure \
+            --app "${{ inputs.app_id }}" \
+            --message "GitHub Actions run #${{ github.run_number }} (${{ steps.mode.outputs.run_mode }}) failed. Check ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"

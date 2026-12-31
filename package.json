@@ -8,13 +8,19 @@
     "test:gas": "node tests/test_gas_core.mjs",
     "scaffold": "node scripts/scaffold_weekly_app.mjs",
     "ideate:next": "node scripts/ideate_and_promote.mjs",
+    "ai:build": "node scripts/ai_build_next_app.mjs",
+    "gas:bind": "node scripts/bind_gas_to_sheet.mjs",
+    "drive:publish": "node scripts/publish_drive_sheet.mjs",
+    "notify:release": "node scripts/notify_release.mjs",
     "auto:run": "node scripts/auto_pipeline.mjs",
+    "auto:full": "node scripts/auto_pipeline.mjs --full-auto",
+    "test:automation": "node tests/test_automation_suite.mjs",
     "capture:previews": "sh -c 'if python3 -c \"import playwright\" 2>/dev/null; then python3 scripts/capture_previews.py \"$@\"; else /opt/pyenv/shims/python scripts/capture_previews.py \"$@\"; fi' --",
     "sync:drive": "node scripts/sync_to_gdrive.mjs",
     "qa:gas": "node scripts/run_qa_all.mjs",
     "dashboard:install": "npm --prefix dashboard install",
     "dashboard:dev": "npm --prefix dashboard run dev",
     "dashboard:build": "npm --prefix dashboard run build",
-    "test": "npm run validate && npm run test:gas"
+    "test": "npm run validate && npm run test:gas && npm run test:automation"
   }
 }

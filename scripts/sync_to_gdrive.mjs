@@ -2,19 +2,19 @@
 /**
  * sync_to_gdrive.mjs — Smart Incremental & Idempotent Google Drive Sync for KruHub.
  *
- * Optimizations:
+ * Cloud CI & Local Dual-Mode:
+ *  - Auto-detects local `gdrive` CLI; when unavailable (e.g. GitHub Actions CI) and
+ *    Google OAuth2 env vars are configured, seamlessly uses `google_oauth.mjs` Drive REST API!
  *  - Per-run in-memory folder listing cache (lists each Drive folder at most ONCE per run).
  *  - SHA-256 content hash manifest saved at `.drive-sync-cache.json` (gitignored).
  *    Skips unchanged files (`⏭️ Unchanged, skipped`) unless `--force` is passed.
- *  - Reuses existing `app.driveFolderId` directly so already-synced apps (e.g. APP-2027-01
- *    in `W01_ระบบเช็คชื่อนักเรียน`) never create duplicate folders when week labels evolve.
+ *  - Reuses existing `app.driveFolderId` directly so already-synced apps never create duplicate folders.
  *  - Hydrates Master Registry Google Sheet with live Drive IDs, all catalog apps/months,
  *    and `"คลังไอเดียแอพ"` rows from `data/idea-bank.json` when present in master schema.
- *  - Never changes public sharing permissions (never runs `gdrive mutate share --type anyone`).
+ *  - Never changes public sharing permissions here (public sharing is strictly gated in publish_drive_sheet.mjs).
  *
  * Usage:
- *   node scripts/sync_to_gdrive.mjs
- *   node scripts/sync_to_gdrive.mjs --force
+ *   node scripts/sync_to_gdrive.mjs [--force]
  */
 
 import { execFileSync } from 'node:child_process';
@@ -23,6 +23,15 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+
+import {
+  driveCreateFolder,
+  driveListFolder,
+  driveUploadOrUpdateFile,
+  GOOGLE_FOLDER_MIME,
+  GOOGLE_SHEET_MIME,
+  hasGoogleOAuthEnv,
+} from './google_oauth.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -38,9 +47,6 @@ const DASHBOARD_IDEA_BANK_PATH = path.join(DASHBOARD_PUBLIC_DIR, 'idea-bank.json
 const MASTER_DIR = path.join(ROOT_DIR, 'templates', 'master-control');
 const GENERATE_XLSX_SCRIPT = path.join(ROOT_DIR, 'scripts', 'generate_xlsx.py');
 
-const GOOGLE_FOLDER_MIME = 'application/vnd.google-apps.folder';
-const GOOGLE_SHEET_MIME = 'application/vnd.google-apps.spreadsheet';
-
 const CLI_ARGS = new Set(process.argv.slice(2));
 const FORCE_SYNC = CLI_ARGS.has('--force');
 
@@ -49,12 +55,23 @@ const folderListCache = new Map();
 
 // Stats for summary reporting
 const syncStats = {
+  backend: 'gdrive_cli',
   apiCalls: 0,
   folderCacheHits: 0,
   uploaded: 0,
   updated: 0,
   skippedUnchanged: 0,
 };
+
+function hasGdriveCli() {
+  if (process.env.KRUHUB_FORCE_DRIVE_REST === '1') return false;
+  try {
+    execFileSync('gdrive', ['--version'], { stdio: 'ignore' });
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 function sleepSync(ms) {
   const sab = new SharedArrayBuffer(4);
@@ -130,6 +147,28 @@ function runGdrive(args, { retries = 4, baseDelayMs = 3000 } = {}) {
   throw lastErr;
 }
 
+async function runRestWithRetry(fn, { retries = 4, baseDelayMs = 3000 } = {}) {
+  let lastErr = null;
+  for (let attempt = 1; attempt <= retries; attempt++) {
+    try {
+      syncStats.apiCalls += 1;
+      return await fn();
+    } catch (err) {
+      lastErr = err;
+      if (attempt < retries && isTransientDriveError(err.message)) {
+        const waitMs = baseDelayMs * attempt;
+        console.warn(
+          `  ⚠️  Transient Drive REST error (attempt ${attempt}/${retries}), retrying in ${waitMs}ms...`
+        );
+        sleepSync(waitMs);
+        continue;
+      }
+      throw err;
+    }
+  }
+  throw lastErr;
+}
+
 function parseJsonSafe(raw) {
   if (!raw) return null;
   try {
@@ -149,18 +188,25 @@ function extractIdFromOutput(raw) {
   return match ? match[1] : '';
 }
 
-function listFolder(folderId, { forceRefresh = false } = {}) {
+async function listFolder(folderId, { forceRefresh = false, useRest = false } = {}) {
   if (!forceRefresh && folderListCache.has(folderId)) {
     syncStats.folderCacheHits += 1;
     return folderListCache.get(folderId);
   }
-  const raw = runGdrive(['readonly', 'ls', folderId, '--json']);
-  const parsed = parseJsonSafe(raw);
-  const items = Array.isArray(parsed)
-    ? parsed
-    : parsed && Array.isArray(parsed.files)
-      ? parsed.files
-      : [];
+
+  let items;
+  if (useRest) {
+    items = await runRestWithRetry(() => driveListFolder(folderId));
+  } else {
+    const raw = runGdrive(['readonly', 'ls', folderId, '--json']);
+    const parsed = parseJsonSafe(raw);
+    items = Array.isArray(parsed)
+      ? parsed
+      : parsed && Array.isArray(parsed.files)
+        ? parsed.files
+        : [];
+  }
+
   folderListCache.set(folderId, items);
   return items;
 }
@@ -176,8 +222,8 @@ function recordInFolderCache(parentId, entry) {
   }
 }
 
-function ensureFolder(parentId, name) {
-  const items = listFolder(parentId);
+async function ensureFolder(parentId, name, { useRest = false } = {}) {
+  const items = await listFolder(parentId, { useRest });
   const existing = items.find(
     (item) => item.mimeType === GOOGLE_FOLDER_MIME && item.name === name
   );
@@ -186,15 +232,22 @@ function ensureFolder(parentId, name) {
     return existing.id;
   }
 
-  const out = runGdrive(['mutate', 'mkdir', name, '--parent', parentId, '--json']);
-  let createdId = extractIdFromOutput(out);
-  if (!createdId) {
-    const refreshed = listFolder(parentId, { forceRefresh: true });
-    const found = refreshed.find(
-      (item) => item.mimeType === GOOGLE_FOLDER_MIME && item.name === name
-    );
-    createdId = found ? found.id : '';
+  let createdId = '';
+  if (useRest) {
+    const created = await runRestWithRetry(() => driveCreateFolder(parentId, name));
+    createdId = created?.id || '';
+  } else {
+    const out = runGdrive(['mutate', 'mkdir', name, '--parent', parentId, '--json']);
+    createdId = extractIdFromOutput(out);
+    if (!createdId) {
+      const refreshed = await listFolder(parentId, { forceRefresh: true, useRest: false });
+      const found = refreshed.find(
+        (item) => item.mimeType === GOOGLE_FOLDER_MIME && item.name === name
+      );
+      createdId = found ? found.id : '';
+    }
   }
+
   if (!createdId) {
     throw new Error(`Failed to resolve folder ID after creating "${name}" in parent ${parentId}`);
   }
@@ -203,7 +256,6 @@ function ensureFolder(parentId, name) {
     name,
     mimeType: GOOGLE_FOLDER_MIME,
   });
-  // Brand-new folder starts empty in cache (saves an immediate `readonly ls` call!)
   folderListCache.set(createdId, []);
   console.log(`  📁 Created folder "${name}" (${createdId})`);
   return createdId;
@@ -216,7 +268,16 @@ function generateTempXlsx(schemaPath, outPath) {
   });
 }
 
-function upsertFile(parentId, localPath, targetName, mimeType, stagingDir, syncCache, hashSourcePath = null) {
+async function upsertFile(
+  parentId,
+  localPath,
+  targetName,
+  mimeType,
+  stagingDir,
+  syncCache,
+  hashSourcePath = null,
+  { useRest = false } = {}
+) {
   if (!fs.existsSync(localPath)) {
     throw new Error(`Local file not found for upload: ${localPath}`);
   }
@@ -227,12 +288,12 @@ function upsertFile(parentId, localPath, targetName, mimeType, stagingDir, syncC
     candidateNames.add(`${targetName}.xlsx`);
   }
 
-  const items = listFolder(parentId);
+  const items = await listFolder(parentId, { useRest });
   const existing = items.find(
     (item) => item.mimeType !== GOOGLE_FOLDER_MIME && candidateNames.has(item.name)
   );
 
-  // Compute deterministic SHA-256 hash (for Sheets, hash the source JSON schema rather than timestamped .xlsx zip)
+  // Compute deterministic SHA-256 hash
   const contentHash = sha256File(hashSourcePath || localPath);
   const cacheKey = `${parentId}/${targetName}`;
   const cached = syncCache.files[cacheKey];
@@ -249,61 +310,80 @@ function upsertFile(parentId, localPath, targetName, mimeType, stagingDir, syncC
     return existing.id;
   }
 
-  // Stage with exact upload filename so `gdrive mutate upload` sets the desired Drive filename
-  const stagedBasename = isSheetConversion
-    ? targetName.endsWith('.xlsx')
-      ? targetName
-      : `${targetName}.xlsx`
-    : targetName;
-  const stagedPath = path.join(
-    stagingDir,
-    `${Date.now()}_${Math.random().toString(16).slice(2, 8)}`,
-    stagedBasename
-  );
-  fs.mkdirSync(path.dirname(stagedPath), { recursive: true });
-  fs.copyFileSync(localPath, stagedPath);
-
   let fileId = '';
-  let returnedName = '';
+  let returnedName = targetName;
 
-  if (existing) {
-    const args = ['mutate', 'update', existing.id, stagedPath];
-    if (mimeType) args.push('--mime-type', mimeType);
-    args.push('--json');
-    const out = runGdrive(args);
-    const parsed = parseJsonSafe(out);
-    fileId = (parsed && parsed.id) || existing.id;
-    returnedName = (parsed && parsed.name) || existing.name;
-    syncStats.updated += 1;
-    console.log(`  🔄 Updated "${targetName}" (${fileId})`);
+  if (useRest) {
+    const res = await runRestWithRetry(() =>
+      driveUploadOrUpdateFile({
+        parentId,
+        existingFileId: existing ? existing.id : '',
+        localPath,
+        targetName,
+        targetMimeType: mimeType || null,
+      })
+    );
+    fileId = res.id || (existing ? existing.id : '');
+    returnedName = res.name || targetName;
+    if (existing) {
+      syncStats.updated += 1;
+      console.log(`  🔄 Updated "${targetName}" via Drive REST (${fileId})`);
+    } else {
+      syncStats.uploaded += 1;
+      console.log(`  ⬆️  Uploaded "${targetName}" via Drive REST (${fileId})`);
+    }
   } else {
-    const args = ['mutate', 'upload', stagedPath, '--parent', parentId];
-    if (mimeType) args.push('--mime-type', mimeType);
-    args.push('--json');
-    const out = runGdrive(args);
-    const parsed = parseJsonSafe(out);
-    fileId = extractIdFromOutput(out);
-    returnedName = (parsed && parsed.name) || stagedBasename;
-    if (!fileId) {
-      const refreshed = listFolder(parentId, { forceRefresh: true });
-      const found = refreshed.find(
-        (item) => item.mimeType !== GOOGLE_FOLDER_MIME && candidateNames.has(item.name)
-      );
-      fileId = found ? found.id : '';
-      returnedName = found ? found.name : returnedName;
-    }
-    if (!fileId) {
-      throw new Error(`Failed to resolve file ID after uploading "${targetName}" to ${parentId}`);
-    }
-    syncStats.uploaded += 1;
-    console.log(`  ⬆️  Uploaded "${targetName}" (${fileId})`);
-  }
+    const stagedBasename = isSheetConversion
+      ? targetName.endsWith('.xlsx')
+        ? targetName
+        : `${targetName}.xlsx`
+      : targetName;
+    const stagedPath = path.join(
+      stagingDir,
+      `${Date.now()}_${Math.random().toString(16).slice(2, 8)}`,
+      stagedBasename
+    );
+    fs.mkdirSync(path.dirname(stagedPath), { recursive: true });
+    fs.copyFileSync(localPath, stagedPath);
 
-  // Ensure clean display name without trailing `.xlsx` for native Google Spreadsheets
-  if (isSheetConversion && returnedName !== targetName) {
-    runGdrive(['mutate', 'rename', fileId, targetName, '--json']);
-    returnedName = targetName;
-    console.log(`  🏷️  Renamed Google Sheet to "${targetName}" (${fileId})`);
+    if (existing) {
+      const args = ['mutate', 'update', existing.id, stagedPath];
+      if (mimeType) args.push('--mime-type', mimeType);
+      args.push('--json');
+      const out = runGdrive(args);
+      const parsed = parseJsonSafe(out);
+      fileId = (parsed && parsed.id) || existing.id;
+      returnedName = (parsed && parsed.name) || existing.name;
+      syncStats.updated += 1;
+      console.log(`  🔄 Updated "${targetName}" (${fileId})`);
+    } else {
+      const args = ['mutate', 'upload', stagedPath, '--parent', parentId];
+      if (mimeType) args.push('--mime-type', mimeType);
+      args.push('--json');
+      const out = runGdrive(args);
+      const parsed = parseJsonSafe(out);
+      fileId = extractIdFromOutput(out);
+      returnedName = (parsed && parsed.name) || stagedBasename;
+      if (!fileId) {
+        const refreshed = await listFolder(parentId, { forceRefresh: true, useRest: false });
+        const found = refreshed.find(
+          (item) => item.mimeType !== GOOGLE_FOLDER_MIME && candidateNames.has(item.name)
+        );
+        fileId = found ? found.id : '';
+        returnedName = found ? found.name : returnedName;
+      }
+      if (!fileId) {
+        throw new Error(`Failed to resolve file ID after uploading "${targetName}" to ${parentId}`);
+      }
+      syncStats.uploaded += 1;
+      console.log(`  ⬆️  Uploaded "${targetName}" (${fileId})`);
+    }
+
+    if (isSheetConversion && returnedName !== targetName) {
+      runGdrive(['mutate', 'rename', fileId, targetName, '--json']);
+      returnedName = targetName;
+      console.log(`  🏷️  Renamed Google Sheet to "${targetName}" (${fileId})`);
+    }
   }
 
   recordInFolderCache(parentId, {
@@ -374,7 +454,6 @@ function mapIdeaToMasterRow(idea, headers) {
 function buildHydratedMasterSchema(masterSchemaPath, catalog, ideaBank, stagingDir) {
   const masterSchema = JSON.parse(fs.readFileSync(masterSchemaPath, 'utf8'));
 
-  // 1. Hydrate "ตั้งค่า" sheet rows with live Drive IDs & cadence
   const settingsSheet = masterSchema.sheets.find((s) => s.name === 'ตั้งค่า');
   if (settingsSheet && Array.isArray(settingsSheet.rows)) {
     for (const row of settingsSheet.rows) {
@@ -388,7 +467,6 @@ function buildHydratedMasterSchema(masterSchemaPath, catalog, ideaBank, stagingD
     }
   }
 
-  // 2. Hydrate "ปฏิทินพัฒนา" sheet rows dynamically from catalog.months
   const monthsSheet = masterSchema.sheets.find((s) => s.name === 'ปฏิทินพัฒนา');
   if (monthsSheet && Array.isArray(catalog.months)) {
     monthsSheet.rows = catalog.months.map((m) => [
@@ -405,7 +483,6 @@ function buildHydratedMasterSchema(masterSchemaPath, catalog, ideaBank, stagingD
     ]);
   }
 
-  // 3. Hydrate "คลังเว็บแอพ" sheet rows dynamically from ALL catalog.apps (supports 24+ apps)
   const appsSheet = masterSchema.sheets.find((s) => s.name === 'คลังเว็บแอพ');
   if (appsSheet && Array.isArray(catalog.apps)) {
     appsSheet.rows = catalog.apps.map((app) => [
@@ -434,7 +511,6 @@ function buildHydratedMasterSchema(masterSchemaPath, catalog, ideaBank, stagingD
     ]);
   }
 
-  // 4. Hydrate "คลังไอเดียแอพ" sheet if present in master schema and data/idea-bank.json exists
   const ideaSheet = masterSchema.sheets.find((s) => s.name === 'คลังไอเดียแอพ');
   if (ideaSheet && ideaBank && Array.isArray(ideaBank.ideas)) {
     const headers = Array.isArray(ideaSheet.headers) ? ideaSheet.headers : [];
@@ -446,7 +522,20 @@ function buildHydratedMasterSchema(masterSchemaPath, catalog, ideaBank, stagingD
   return hydratedPath;
 }
 
-function main() {
+async function main() {
+  const cliAvailable = hasGdriveCli();
+  const useRest = !cliAvailable;
+
+  if (useRest && !hasGoogleOAuthEnv()) {
+    console.error(
+      '❌ Neither `gdrive` CLI nor Google OAuth2 env vars (GOOGLE_OAUTH_CLIENT_ID / SECRET / REFRESH_TOKEN) are available.'
+    );
+    console.error('   Run `node scripts/google_oauth.mjs --auth-help` for setup instructions.');
+    process.exit(1);
+  }
+
+  syncStats.backend = useRest ? 'google_drive_rest_api' : 'gdrive_cli';
+
   const catalog = JSON.parse(fs.readFileSync(CATALOG_PATH, 'utf8'));
   const ideaBank = fs.existsSync(IDEA_BANK_PATH)
     ? JSON.parse(fs.readFileSync(IDEA_BANK_PATH, 'utf8'))
@@ -458,12 +547,13 @@ function main() {
 
   const syncCache = loadSyncCache();
   console.log(
-    `🚀 Starting smart incremental Google Drive sync -> "${catalog.project.name}" (${rootFolderId})${FORCE_SYNC ? ' [FORCE]' : ''}`
+    `🚀 Starting smart incremental Google Drive sync [${syncStats.backend}] -> "${catalog.project.name}" (${rootFolderId})${FORCE_SYNC ? ' [FORCE]' : ''}`
   );
-  console.log('🔒 Permission safety: default Drive permissions preserved (no public sharing changes).');
+  console.log('🔒 Permission safety: default Drive permissions preserved (use publish_drive_sheet.mjs for gated sharing).');
 
   const stagingDir = fs.mkdtempSync(path.join(os.tmpdir(), 'teacher_hub_sync_'));
   const summary = {
+    backend: syncStats.backend,
     rootFolderId,
     masterFolderId: '',
     masterSheetId: '',
@@ -480,40 +570,39 @@ function main() {
     // Step 1: Ensure 00_Master_Control and sync Template_Base_WebApp + Master source files
     console.log('\n📂 [1/3] Syncing 00_Master_Control...');
     const masterFolderId =
-      catalog.project.masterFolderId || ensureFolder(rootFolderId, '00_Master_Control');
+      catalog.project.masterFolderId || (await ensureFolder(rootFolderId, '00_Master_Control', { useRest }));
     if (catalog.project.masterFolderId) {
       console.log(`  📁 Reusing 00_Master_Control from catalog (${masterFolderId})`);
     }
     catalog.project.masterFolderId = masterFolderId;
     summary.masterFolderId = masterFolderId;
 
-    // Generate & upsert Template_Base_WebApp from data/settings-standard.json
     const templateXlsxPath = path.join(stagingDir, 'Template_Base_WebApp.xlsx');
     generateTempXlsx(SETTINGS_PATH, templateXlsxPath);
-    const templateSheetId = upsertFile(
+    const templateSheetId = await upsertFile(
       masterFolderId,
       templateXlsxPath,
       'Template_Base_WebApp',
       GOOGLE_SHEET_MIME,
       stagingDir,
       syncCache,
-      SETTINGS_PATH
+      SETTINGS_PATH,
+      { useRest }
     );
     catalog.project.templateSheetId = templateSheetId;
     summary.templateSheetId = templateSheetId;
     summary.templateCopyUrl = `https://docs.google.com/spreadsheets/d/${templateSheetId}/copy`;
 
-    // Upsert MasterAutomation.gs, appsscript.json, and README.md
     for (const fileName of ['MasterAutomation.gs', 'appsscript.json', 'README.md']) {
       const src = path.join(MASTER_DIR, fileName);
       if (fs.existsSync(src)) {
-        upsertFile(masterFolderId, src, fileName, null, stagingDir, syncCache);
+        await upsertFile(masterFolderId, src, fileName, null, stagingDir, syncCache, null, { useRest });
       }
     }
 
     // Step 2: Sync 01_Monthly_Apps -> <YYYY-MM> -> <AppFolder> for every app whose localPath exists
     console.log('\n📂 [2/3] Syncing 01_Monthly_Apps...');
-    const monthlyRootId = ensureFolder(rootFolderId, '01_Monthly_Apps');
+    const monthlyRootId = await ensureFolder(rootFolderId, '01_Monthly_Apps', { useRest });
     summary.monthlyRootFolderId = monthlyRootId;
 
     const monthFolderCache = new Map();
@@ -526,7 +615,6 @@ function main() {
 
       console.log(`\n  📦 Syncing app ${app.id} (${app.week}) from ${app.localPath}...`);
 
-      // Ensure month folder (e.g. 2027-01), reusing catalog driveFolderId if already recorded
       const monthObj = (catalog.months || []).find((m) => m.id === app.month);
       let monthFolderId = monthFolderCache.get(app.month);
       if (!monthFolderId) {
@@ -534,7 +622,7 @@ function main() {
           monthFolderId = monthObj.driveFolderId;
           console.log(`  📁 Reusing month folder "${app.month}" from catalog (${monthFolderId})`);
         } else {
-          monthFolderId = ensureFolder(monthlyRootId, app.month);
+          monthFolderId = await ensureFolder(monthlyRootId, app.month, { useRest });
         }
         monthFolderCache.set(app.month, monthFolderId);
 
@@ -549,7 +637,6 @@ function main() {
         });
       }
 
-      // Reuse existing app.driveFolderId directly if already synced (prevents duplicating W01 -> W01A!)
       const appFolderName = getAppDriveFolderName(app);
       let appFolderId;
       if (app.driveFolderId) {
@@ -558,11 +645,10 @@ function main() {
           `  📁 Reusing existing Drive folder for ${app.id} from catalog (${appFolderId})`
         );
       } else {
-        appFolderId = ensureFolder(monthFolderId, appFolderName);
+        appFolderId = await ensureFolder(monthFolderId, appFolderName, { useRest });
       }
       const appFolderUrl = `https://drive.google.com/drive/folders/${appFolderId}`;
 
-      // Generate & upsert Google Sheet from app schema.json
       const schemaPath = path.join(appLocalDir, 'schema.json');
       let sheetFileId = app.sheetFileId || '';
       let copyUrl = app.copyUrl || '';
@@ -573,19 +659,19 @@ function main() {
         const appXlsxPath = path.join(stagingDir, `${app.slug}.xlsx`);
         generateTempXlsx(schemaPath, appXlsxPath);
 
-        sheetFileId = upsertFile(
+        sheetFileId = await upsertFile(
           appFolderId,
           appXlsxPath,
           sheetName,
           GOOGLE_SHEET_MIME,
           stagingDir,
           syncCache,
-          schemaPath
+          schemaPath,
+          { useRest }
         );
         copyUrl = `https://docs.google.com/spreadsheets/d/${sheetFileId}/copy`;
       }
 
-      // Upsert source files & README
       const uploadedFiles = [];
       for (const fileName of [
         'Code.gs',
@@ -597,12 +683,20 @@ function main() {
       ]) {
         const src = path.join(appLocalDir, fileName);
         if (fs.existsSync(src)) {
-          const uploadedId = upsertFile(appFolderId, src, fileName, null, stagingDir, syncCache);
+          const uploadedId = await upsertFile(
+            appFolderId,
+            src,
+            fileName,
+            null,
+            stagingDir,
+            syncCache,
+            null,
+            { useRest }
+          );
           uploadedFiles.push({ name: fileName, id: uploadedId });
         }
       }
 
-      // Upsert real app preview screenshots (previews/*.png) if present
       const previewsDir = path.join(appLocalDir, 'previews');
       if (fs.existsSync(previewsDir)) {
         const pngFiles = fs
@@ -610,22 +704,23 @@ function main() {
           .filter((f) => f.toLowerCase().endsWith('.png'))
           .sort();
         if (pngFiles.length > 0) {
-          const previewsDriveFolderId = ensureFolder(appFolderId, 'previews');
+          const previewsDriveFolderId = await ensureFolder(appFolderId, 'previews', { useRest });
           for (const png of pngFiles) {
-            const uploadedId = upsertFile(
+            const uploadedId = await upsertFile(
               previewsDriveFolderId,
               path.join(previewsDir, png),
               png,
               null,
               stagingDir,
-              syncCache
+              syncCache,
+              null,
+              { useRest }
             );
             uploadedFiles.push({ name: `previews/${png}`, id: uploadedId });
           }
         }
       }
 
-      // Update catalog entry with live IDs & URLs
       app.driveFolderId = appFolderId;
       app.driveFolderUrl = appFolderUrl;
       app.sheetFileId = sheetFileId;
@@ -643,7 +738,7 @@ function main() {
       });
     }
 
-    // Step 3: Build hydrated Master Registry .xlsx (with live Drive IDs, all apps & idea bank)
+    // Step 3: Build hydrated Master Registry .xlsx & sync as Google Sheet
     console.log('\n📊 [3/3] Building & syncing hydrated Master Registry Google Sheet...');
     const masterSchemaPath = path.join(MASTER_DIR, 'schema.json');
     const hydratedMasterSchemaPath = buildHydratedMasterSchema(
@@ -655,14 +750,15 @@ function main() {
     const masterXlsxPath = path.join(stagingDir, 'Master_Registry.xlsx');
     generateTempXlsx(hydratedMasterSchemaPath, masterXlsxPath);
 
-    const masterSheetId = upsertFile(
+    const masterSheetId = await upsertFile(
       masterFolderId,
       masterXlsxPath,
       'คลังเว็บแอพแจกครู - Master Registry',
       GOOGLE_SHEET_MIME,
       stagingDir,
       syncCache,
-      hydratedMasterSchemaPath
+      hydratedMasterSchemaPath,
+      { useRest }
     );
     const masterCopyUrl = `https://docs.google.com/spreadsheets/d/${masterSheetId}/copy`;
 
@@ -673,7 +769,6 @@ function main() {
     summary.masterSheetId = masterSheetId;
     summary.masterCopyUrl = masterCopyUrl;
 
-    // Persist updated data/catalog.json & sync to dashboard/public/
     const serialized = `${JSON.stringify(catalog, null, 2)}\n`;
     fs.writeFileSync(CATALOG_PATH, serialized, 'utf8');
     fs.mkdirSync(DASHBOARD_PUBLIC_DIR, { recursive: true });
@@ -687,7 +782,7 @@ function main() {
 
     console.log('\n✅ Smart Google Drive sync completed!');
     console.log(
-      `   Stats: ${syncStats.apiCalls} Drive API calls | ${syncStats.folderCacheHits} folder cache hits | ${syncStats.uploaded} uploaded | ${syncStats.updated} updated | ${syncStats.skippedUnchanged} skipped unchanged`
+      `   Stats [${syncStats.backend}]: ${syncStats.apiCalls} API calls | ${syncStats.folderCacheHits} folder cache hits | ${syncStats.uploaded} uploaded | ${syncStats.updated} updated | ${syncStats.skippedUnchanged} skipped unchanged`
     );
     console.log(JSON.stringify(summary, null, 2));
   } finally {
@@ -696,4 +791,7 @@ function main() {
   }
 }
 
-main();
+main().catch((err) => {
+  console.error(`❌ sync_to_gdrive failed: ${err.message}`);
+  process.exit(1);
+});

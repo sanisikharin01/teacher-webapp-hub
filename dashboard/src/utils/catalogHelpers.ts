@@ -14,7 +14,10 @@ export const ADMIN_PIN_STORAGE_KEY = 'kruhub_admin_pin';
 export const ADMIN_SESSION_STORAGE_KEY = 'kruhub_admin_unlocked';
 export const ADMIN_CATALOG_OVERRIDE_KEY = 'kruhub_admin_catalog_override';
 export const ADMIN_IDEAS_OVERRIDE_KEY = 'kruhub_admin_ideas_override';
+export const ADMIN_GH_REPO_STORAGE_KEY = 'kruhub_admin_gh_repo';
+export const ADMIN_GH_PAT_STORAGE_KEY = 'kruhub_admin_gh_pat';
 export const DEFAULT_ADMIN_PIN = '2570';
+export const DEFAULT_GH_REPO = 'sanisikharin01/teacher-webapp-hub';
 
 export interface StatusMeta {
   key: AppStatus;

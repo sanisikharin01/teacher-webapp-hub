@@ -362,6 +362,10 @@
             "type": "string",
             "description": "ลิงก์สำหรับคัดลอก Google Sheets (/copy) ไปใช้งานทันที"
           },
+          "scriptProjectId": {
+            "type": "string",
+            "description": "Google Apps Script Project ID ที่ผูกกับ Google Sheets (Container-bound Script)"
+          },
           "setupSteps": {
             "type": "array",
             "minItems": 3,

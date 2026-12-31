@@ -90,6 +90,7 @@ export interface WebAppItem {
   driveFolderUrl?: string;
   sheetFileId?: string;
   copyUrl?: string;
+  scriptProjectId?: string;
   setupSteps: string[];
   previewImage?: string;
   previewGallery?: PreviewSlide[];

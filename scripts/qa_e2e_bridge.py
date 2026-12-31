@@ -501,21 +501,144 @@ def run_w02a_e2e(page, base_url: str, steps: list, errors: list):
     )
 
 
-def run_generic_e2e(page, base_url: str, steps: list, errors: list):
+def resolve_app_dir(app_id: str) -> Path | None:
+    catalog_path = ROOT_DIR / "data" / "catalog.json"
+    if not catalog_path.exists():
+        return None
+    try:
+        catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
+        for app in catalog.get("apps", []):
+            if app.get("id") == app_id and app.get("localPath"):
+                return ROOT_DIR / app["localPath"]
+    except Exception:
+        return None
+    return None
+
+
+def run_generic_e2e(page, base_url: str, app_id: str, app_dir: Path | None, steps: list, errors: list):
+    def check(condition: bool, ok_msg: str, err_msg: str):
+        if condition:
+            steps.append(ok_msg)
+        else:
+            errors.append(err_msg)
+
+    # Open Index.html served through live GAS bridge
     page.goto(f"{base_url}/Index.html", wait_until="networkidle", timeout=30000)
-    page.wait_for_timeout(1200)
-    has_google = page.evaluate("() => !!(window.google && window.google.script && window.google.script.run)")
-    state = http_get_json(f"{base_url}/__qa_state")
-    ser_violations = state.get("serializationViolations", [])
-    if has_google and len(ser_violations) == 0:
-        steps.append(f"Generic E2E loaded cleanly via GAS bridge ({len(state.get('rpcCalls', []))} RPC calls, 0 violations)")
+
+    # (b1) Confirm #appMain renders cleanly (no stuck loading spinner)
+    has_app_main = page.locator("#appMain").count() > 0
+    if has_app_main:
+        page.wait_for_selector("#appMain:not(.hidden)", timeout=10000)
+        main_visible = page.locator("#appMain").is_visible()
     else:
-        errors.append(f"Generic E2E failed: has_google={has_google}, violations={ser_violations}")
+        page.wait_for_timeout(1200)
+        main_visible = page.locator("main, body").first.is_visible()
+
+    # (a) Confirm GAS bridge active (window.appState.isGasEnv === true or google.script.run present)
+    env_info = page.evaluate(
+        """() => ({
+            hasWindowAppState: typeof window.appState === 'object' && window.appState !== null,
+            isGasEnvStrictTrue: !!(window.appState && window.appState.isGasEnv === true),
+            hasGoogleScriptRun: !!(window.google && window.google.script && window.google.script.run)
+        })"""
+    )
+    gas_active = env_info["isGasEnvStrictTrue"] or (not env_info["hasWindowAppState"] and env_info["hasGoogleScriptRun"])
+    check(
+        gas_active,
+        f"Step (a): Confirmed live GAS RPC bridge active (isGasEnvStrictTrue={env_info['isGasEnvStrictTrue']}, hasGoogleScriptRun={env_info['hasGoogleScriptRun']})",
+        f"Step (a) FAILED: Expected live GAS bridge active, got {env_info}",
+    )
+
+    # (b2) Confirm at least 1 live GAS RPC call succeeded & 0 serialization violations
+    state_init = http_get_json(f"{base_url}/__qa_state")
+    rpc_calls = state_init.get("rpcCalls", [])
+    ok_rpcs = [c["fn"] for c in rpc_calls if c.get("ok")]
+    ser_violations = state_init.get("serializationViolations", [])
+    check(
+        main_visible and len(ok_rpcs) >= 1 and len(ser_violations) == 0,
+        f"Step (b): Main UI rendered cleanly & {len(ok_rpcs)} live GAS RPC(s) succeeded ({', '.join(sorted(set(ok_rpcs)))}) with 0 serialization violations",
+        f"Step (b) FAILED: main_visible={main_visible}, ok_rpcs={ok_rpcs}, violations={ser_violations}",
+    )
+
+    # (c) Click through EVERY tab selector defined in schema.json previewTabs (or discovered #tabBtn-*)
+    tab_selectors = []
+    if app_dir and (app_dir / "schema.json").exists():
+        try:
+            schema = json.loads((app_dir / "schema.json").read_text(encoding="utf-8"))
+            for tab in schema.get("previewTabs", []):
+                sel = tab.get("selector")
+                if sel and sel not in tab_selectors:
+                    tab_selectors.append(sel)
+        except Exception:
+            pass
+    if not tab_selectors:
+        discovered = page.evaluate(
+            """() => Array.from(document.querySelectorAll('button[id^="tabBtn-"]')).map(el => '#' + el.id)"""
+        )
+        tab_selectors = discovered
+
+    clicked_tabs = []
+    for sel in tab_selectors:
+        loc = page.locator(sel)
+        if loc.count() == 0:
+            errors.append(f"Step (c) FAILED: previewTabs selector '{sel}' not found in DOM")
+            continue
+        loc.first.click()
+        page.wait_for_timeout(250)
+        clicked_tabs.append(sel)
+
+    if tab_selectors:
+        check(
+            len(clicked_tabs) == len(tab_selectors),
+            f"Step (c): Clicked through all {len(clicked_tabs)} navigation tab(s) cleanly: {', '.join(clicked_tabs)}",
+            f"Step (c) FAILED: Only clicked {len(clicked_tabs)}/{len(tab_selectors)} tab(s)",
+        )
+
+    # (d) If settings tab + SCHOOL_NAME input exist, verify settings save & persistence across reload
+    settings_btn = page.locator("#tabBtn-settings")
+    if settings_btn.count() > 0:
+        settings_btn.first.click()
+        page.wait_for_timeout(300)
+        school_input = page.locator('input[data-setting-key="SCHOOL_NAME"], #settingInput-SCHOOL_NAME')
+        save_btn = page.locator("#btnSaveSettings")
+        if school_input.count() > 0 and save_btn.count() > 0:
+            new_school_name = f"โรงเรียนทดสอบ QA อัตโนมัติ ({app_id})"
+            school_input.first.wait_for(state="visible", timeout=5000)
+            school_input.first.fill(new_school_name)
+            save_btn.first.click()
+            page.wait_for_timeout(600)
+
+            page.reload(wait_until="networkidle", timeout=30000)
+            if has_app_main:
+                page.wait_for_selector("#appMain:not(.hidden)", timeout=10000)
+            else:
+                page.wait_for_timeout(1000)
+
+            state_after_reload = http_get_json(f"{base_url}/__qa_state")
+            settings_rows = state_after_reload.get("sheets", {}).get("ตั้งค่า", {}).get("rows", [])
+            school_row = next((r for r in settings_rows if len(r) >= 3 and r[0] == "SCHOOL_NAME"), None)
+            page_text = page.locator("body").inner_text()
+            check(
+                school_row is not None and school_row[2] == new_school_name and new_school_name in page_text,
+                f"Step (d): Updated SCHOOL_NAME -> persisted in \"ตั้งค่า\" sheet & confirmed in UI after full page reload",
+                f"Step (d) FAILED: Expected '{new_school_name}' persisted after reload, sheet_row={school_row}",
+            )
+
+    # (e) Final GAS serialization violation check across all RPCs
+    state_final = http_get_json(f"{base_url}/__qa_state")
+    final_violations = state_final.get("serializationViolations", [])
+    final_rpcs = [c["fn"] for c in state_final.get("rpcCalls", [])]
+    check(
+        len(final_violations) == 0,
+        f"Step (e): Verified {len(final_rpcs)} total live GAS RPC call(s) ({', '.join(sorted(set(final_rpcs)))}) with 0 serialization violations",
+        f"Step (e) FAILED: Found {len(final_violations)} serialization violation(s): {final_violations}",
+    )
 
 
-def run_gate5(app_id: str, port: int = 0) -> dict:
+def run_gate5(app_id: str, port: int = 0, force_generic: bool = False) -> dict:
     chosen_port = port if port > 0 else pick_free_port()
     base_url = f"http://127.0.0.1:{chosen_port}"
+    app_dir = resolve_app_dir(app_id)
 
     proc = subprocess.Popen(
         ["node", str(QA_ENGINE_SCRIPT), "--bridge-server", app_id, str(chosen_port)],
@@ -547,27 +670,27 @@ def run_gate5(app_id: str, port: int = 0) -> dict:
                 )
                 page.on("pageerror", lambda exc: page_errors.append(str(exc)))
 
-                if app_id == "APP-2027-01":
+                if not force_generic and app_id == "APP-2027-01":
                     run_w01_e2e(page, base_url, steps, errors)
-                elif app_id == "APP-2027-02":
+                elif not force_generic and app_id == "APP-2027-02":
                     run_w01b_e2e(page, base_url, steps, errors)
-                elif app_id == "APP-2027-03":
+                elif not force_generic and app_id == "APP-2027-03":
                     run_w02a_e2e(page, base_url, steps, errors)
                 else:
-                    run_generic_e2e(page, base_url, steps, errors)
+                    run_generic_e2e(page, base_url, app_id, app_dir, steps, errors)
 
                 context.close()
             finally:
                 browser.close()
 
-        # (b) Verify zero console errors & zero uncaught page errors
+        # Verify zero console errors & zero uncaught page errors
         if console_errors:
-            errors.append(f"Step (b) FAILED: {len(console_errors)} console error(s): {console_errors}")
+            errors.append(f"Console Errors FAILED: {len(console_errors)} console error(s): {console_errors}")
         else:
             steps.append("Step (b1): Zero browser console errors across entire E2E flow")
 
         if page_errors:
-            errors.append(f"Step (b) FAILED: {len(page_errors)} uncaught page error(s): {page_errors}")
+            errors.append(f"Page Errors FAILED: {len(page_errors)} uncaught page error(s): {page_errors}")
         else:
             steps.append("Step (b2): Zero uncaught page errors across entire E2E flow")
 
@@ -597,10 +720,11 @@ def main():
     parser = argparse.ArgumentParser(description="Gate 5 — Full Browser E2E GAS Bridge QA")
     parser.add_argument("--app", default="APP-2027-01", help="Target app ID (default: APP-2027-01)")
     parser.add_argument("--port", type=int, default=0, help="Local bridge port (0 = ephemeral)")
+    parser.add_argument("--force-generic", action="store_true", help="Force generic schema-driven E2E runner")
     parser.add_argument("--json", action="store_true", help="Output JSON report")
     args = parser.parse_args()
 
-    result = run_gate5(args.app, args.port)
+    result = run_gate5(args.app, args.port, force_generic=args.force_generic)
 
     if args.json:
         print(json.dumps(result, ensure_ascii=False, indent=2))
