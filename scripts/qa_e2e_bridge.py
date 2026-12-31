@@ -14,6 +14,7 @@ Usage:
 
 import argparse
 import json
+import os
 import socket
 import subprocess
 import sys
@@ -502,14 +503,23 @@ def run_w02a_e2e(page, base_url: str, steps: list, errors: list):
 
 
 def resolve_app_dir(app_id: str) -> Path | None:
-    catalog_path = ROOT_DIR / "data" / "catalog.json"
+    effective_root = (
+        Path(os.environ["KRUHUB_ROOT_DIR"]).resolve()
+        if os.environ.get("KRUHUB_ROOT_DIR")
+        else ROOT_DIR
+    )
+    catalog_path = (
+        Path(os.environ["KRUHUB_CATALOG_PATH"]).resolve()
+        if os.environ.get("KRUHUB_CATALOG_PATH")
+        else effective_root / "data" / "catalog.json"
+    )
     if not catalog_path.exists():
         return None
     try:
         catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
         for app in catalog.get("apps", []):
             if app.get("id") == app_id and app.get("localPath"):
-                return ROOT_DIR / app["localPath"]
+                return effective_root / app["localPath"]
     except Exception:
         return None
     return None

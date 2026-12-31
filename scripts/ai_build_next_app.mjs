@@ -267,19 +267,50 @@ async function callGemini(contents, { model, apiKey, apiBase }) {
 
       const startedAt = Date.now();
       let resp;
-      try {
-        resp = await fetch(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json; charset=utf-8' },
-          signal: AbortSignal.timeout(180_000),
-          body: JSON.stringify({
-            contents,
-            generationConfig,
-          }),
-        });
-      } catch (netErr) {
-        const elapsed = ((Date.now() - startedAt) / 1000).toFixed(1);
-        lastErr = new Error(`Gemini request error on ${currentModel} after ${elapsed}s: ${netErr.message}`);
+      let text = '';
+      let data = null;
+      let networkErr = null;
+      const maxTransientRetries = 2;
+
+      for (let transientTry = 0; transientTry <= maxTransientRetries; transientTry++) {
+        networkErr = null;
+        try {
+          resp = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json; charset=utf-8' },
+            signal: AbortSignal.timeout(240_000),
+            body: JSON.stringify({
+              contents,
+              generationConfig,
+            }),
+          });
+        } catch (netErr) {
+          networkErr = netErr;
+          break;
+        }
+
+        text = await resp.text();
+        data = null;
+        try {
+          data = text ? JSON.parse(text) : null;
+        } catch {
+          data = null;
+        }
+
+        if ((resp.status === 503 || resp.status === 429) && transientTry < maxTransientRetries) {
+          const waitSec = (transientTry + 1) * 8;
+          console.warn(
+            `   ⏳ Gemini "${currentModel}" returned HTTP ${resp.status} (high demand) — waiting ${waitSec}s before retry...`
+          );
+          await new Promise((r) => setTimeout(r, waitSec * 1000));
+          continue;
+        }
+        break;
+      }
+
+      const elapsed = ((Date.now() - startedAt) / 1000).toFixed(1);
+      if (networkErr) {
+        lastErr = new Error(`Gemini request error on ${currentModel} after ${elapsed}s: ${networkErr.message}`);
         if (i < candidates.length - 1) {
           console.warn(`   ⚠️  ${lastErr.message} — trying fallback "${candidates[i + 1]}"...`);
           break;
@@ -287,14 +318,6 @@ async function callGemini(contents, { model, apiKey, apiBase }) {
         throw lastErr;
       }
 
-      const elapsed = ((Date.now() - startedAt) / 1000).toFixed(1);
-      const text = await resp.text();
-      let data = null;
-      try {
-        data = text ? JSON.parse(text) : null;
-      } catch {
-        data = null;
-      }
       if (resp.ok) {
         if (currentModel !== model) {
           console.log(`   ℹ️  Switched Gemini model automatically -> ${currentModel} (${elapsed}s)`);
@@ -312,18 +335,20 @@ async function callGemini(contents, { model, apiKey, apiBase }) {
         continue;
       }
 
-      if (resp.status === 404) {
-        const suggested = detail.match(/models\/([a-z0-9.-]+)/gi);
-        if (suggested) {
-          for (const match of suggested) {
-            const name = match.replace(/^models\//i, '');
-            if (name && name !== currentModel && !candidates.includes(name)) {
-              candidates.push(name);
+      if (resp.status === 404 || resp.status === 503 || resp.status === 429) {
+        if (resp.status === 404) {
+          const suggested = detail.match(/models\/([a-z0-9.-]+)/gi);
+          if (suggested) {
+            for (const match of suggested) {
+              const name = match.replace(/^models\//i, '');
+              if (name && name !== currentModel && !candidates.includes(name)) {
+                candidates.push(name);
+              }
             }
           }
         }
         if (i < candidates.length - 1) {
-          console.warn(`   ⚠️  Model "${currentModel}" unavailable (404), trying fallback "${candidates[i + 1]}"...`);
+          console.warn(`   ⚠️  Model "${currentModel}" unavailable (HTTP ${resp.status}), trying fallback "${candidates[i + 1]}"...`);
           break;
         }
       }
