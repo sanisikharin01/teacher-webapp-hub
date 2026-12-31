@@ -46,6 +46,7 @@ jobs:
       !contains(github.event.head_commit.message, '[skip ci]')
     env:
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
       GOOGLE_OAUTH_CLIENT_ID: ${{ secrets.GOOGLE_OAUTH_CLIENT_ID }}
       GOOGLE_OAUTH_CLIENT_SECRET: ${{ secrets.GOOGLE_OAUTH_CLIENT_SECRET }}
       GOOGLE_OAUTH_REFRESH_TOKEN: ${{ secrets.GOOGLE_OAUTH_REFRESH_TOKEN }}
@@ -146,10 +147,10 @@ jobs:
       - name: Step 7 — Smart Incremental Google Drive Sync (REST API in CI)
         if: steps.mode.outputs.run_mode != 'qa-only'
         run: |
-          if [ -n "$GOOGLE_OAUTH_CLIENT_ID" ] && [ -n "$GOOGLE_OAUTH_CLIENT_SECRET" ] && [ -n "$GOOGLE_OAUTH_REFRESH_TOKEN" ]; then
+          if [ -n "$CLASPRC_JSON" ] || { [ -n "$GOOGLE_OAUTH_CLIENT_ID" ] && [ -n "$GOOGLE_OAUTH_CLIENT_SECRET" ] && [ -n "$GOOGLE_OAUTH_REFRESH_TOKEN" ]; }; then
             node scripts/sync_to_gdrive.mjs
           else
-            echo "ℹ️ Google OAuth secrets not configured — skipping Drive sync in CI."
+            echo "ℹ️ Google OAuth / CLASPRC_JSON secret not configured — skipping Drive sync in CI."
           fi
 
       - name: Step 8 — Google Apps Script Auto-Binder (full-auto / sync-and-deploy)
@@ -164,14 +165,14 @@ jobs:
       - name: Step 9 — Auto-Share Viewer & Gate 6 Unlocker (strictly gated)
         if: steps.mode.outputs.run_mode != 'qa-only'
         run: |
-          if [ -n "$GOOGLE_OAUTH_CLIENT_ID" ] && [ -n "$GOOGLE_OAUTH_CLIENT_SECRET" ] && [ -n "$GOOGLE_OAUTH_REFRESH_TOKEN" ]; then
+          if [ -n "$CLASPRC_JSON" ] || { [ -n "$GOOGLE_OAUTH_CLIENT_ID" ] && [ -n "$GOOGLE_OAUTH_CLIENT_SECRET" ] && [ -n "$GOOGLE_OAUTH_REFRESH_TOKEN" ]; }; then
             if [ -n "${{ inputs.app_id }}" ]; then
               node scripts/publish_drive_sheet.mjs --app "${{ inputs.app_id }}" || true
             else
               node scripts/publish_drive_sheet.mjs
             fi
           else
-            echo "ℹ️ Google OAuth secrets not configured — skipping Drive publish in CI."
+            echo "ℹ️ Google OAuth / CLASPRC_JSON secret not configured — skipping Drive publish in CI."
           fi
 
       - name: Step 10 — Build KruHub Dashboard Production Bundle

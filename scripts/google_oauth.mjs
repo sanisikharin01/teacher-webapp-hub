@@ -36,15 +36,60 @@ export function clearGoogleTokenCache() {
   cachedTokenState = { accessToken: '', expiresAt: 0, cacheKey: '' };
 }
 
+export function parseClaspRcCredentials(rawJson) {
+  if (!rawJson || !String(rawJson).trim()) return null;
+  try {
+    const parsed = JSON.parse(String(rawJson));
+    // @google/clasp v3: { tokens: { default: { client_id, client_secret, refresh_token } } }
+    const v3Default = parsed?.tokens?.default || (parsed?.tokens ? Object.values(parsed.tokens)[0] : null);
+    if (v3Default?.client_id && v3Default?.client_secret && v3Default?.refresh_token) {
+      return {
+        clientId: String(v3Default.client_id).trim(),
+        clientSecret: String(v3Default.client_secret).trim(),
+        refreshToken: String(v3Default.refresh_token).trim(),
+      };
+    }
+    // @google/clasp v2: { token: { refresh_token }, oauth2ClientSettings: { clientId, clientSecret } }
+    if (
+      parsed?.oauth2ClientSettings?.clientId &&
+      parsed?.oauth2ClientSettings?.clientSecret &&
+      parsed?.token?.refresh_token
+    ) {
+      return {
+        clientId: String(parsed.oauth2ClientSettings.clientId).trim(),
+        clientSecret: String(parsed.oauth2ClientSettings.clientSecret).trim(),
+        refreshToken: String(parsed.token.refresh_token).trim(),
+      };
+    }
+    // Direct flat authorized_user JSON: { client_id, client_secret, refresh_token }
+    if (parsed?.client_id && parsed?.client_secret && parsed?.refresh_token) {
+      return {
+        clientId: String(parsed.client_id).trim(),
+        clientSecret: String(parsed.client_secret).trim(),
+        refreshToken: String(parsed.refresh_token).trim(),
+      };
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+function resolveOAuthCredentials(env = process.env) {
+  const clientId = String(env.GOOGLE_OAUTH_CLIENT_ID || '').trim();
+  const clientSecret = String(env.GOOGLE_OAUTH_CLIENT_SECRET || '').trim();
+  const refreshToken = String(env.GOOGLE_OAUTH_REFRESH_TOKEN || '').trim();
+  if (clientId && clientSecret && refreshToken) {
+    return { clientId, clientSecret, refreshToken };
+  }
+  return parseClaspRcCredentials(env.CLASPRC_JSON);
+}
+
 export function hasGoogleOAuthEnv(env = process.env) {
   if (env.GOOGLE_ACCESS_TOKEN && String(env.GOOGLE_ACCESS_TOKEN).trim()) {
     return true;
   }
-  return Boolean(
-    env.GOOGLE_OAUTH_CLIENT_ID &&
-      env.GOOGLE_OAUTH_CLIENT_SECRET &&
-      env.GOOGLE_OAUTH_REFRESH_TOKEN
-  );
+  return Boolean(resolveOAuthCredentials(env));
 }
 
 export async function getGoogleAccessToken({ forceRefresh = false, env = process.env } = {}) {
@@ -53,9 +98,10 @@ export async function getGoogleAccessToken({ forceRefresh = false, env = process
     return directToken;
   }
 
-  const clientId = String(env.GOOGLE_OAUTH_CLIENT_ID || '').trim();
-  const clientSecret = String(env.GOOGLE_OAUTH_CLIENT_SECRET || '').trim();
-  const refreshToken = String(env.GOOGLE_OAUTH_REFRESH_TOKEN || '').trim();
+  const creds = resolveOAuthCredentials(env);
+  const clientId = creds?.clientId || '';
+  const clientSecret = creds?.clientSecret || '';
+  const refreshToken = creds?.refreshToken || '';
   const oauthBase = String(env.GOOGLE_OAUTH_BASE_URL || 'https://oauth2.googleapis.com').replace(
     /\/+$/,
     ''
@@ -63,7 +109,7 @@ export async function getGoogleAccessToken({ forceRefresh = false, env = process
 
   if (!clientId || !clientSecret || !refreshToken) {
     throw new Error(
-      'Missing Google OAuth2 credentials. Set GOOGLE_OAUTH_CLIENT_ID, GOOGLE_OAUTH_CLIENT_SECRET, and GOOGLE_OAUTH_REFRESH_TOKEN (or GOOGLE_ACCESS_TOKEN). Run `node scripts/google_oauth.mjs --auth-help` for setup instructions.'
+      'Missing Google OAuth2 credentials. Set CLASPRC_JSON (from `npx @google/clasp login`) OR GOOGLE_OAUTH_CLIENT_ID, GOOGLE_OAUTH_CLIENT_SECRET, and GOOGLE_OAUTH_REFRESH_TOKEN. Run `node scripts/google_oauth.mjs --auth-help` for setup instructions.'
     );
   }
 
