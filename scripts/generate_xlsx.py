@@ -57,7 +57,11 @@ def normalize_schema_document(data: dict[str, Any]) -> list[dict[str, Any]]:
     """
     if isinstance(data.get("sheets"), list) and len(data["sheets"]) > 0:
         sheets: list[dict[str, Any]] = []
-        for raw in data["sheets"]:
+        for idx_s, raw in enumerate(data["sheets"]):
+            if not isinstance(raw, dict):
+                raise ValueError(
+                    f"schema.json 'sheets[{idx_s}]' must be an object with 'name' and 'headers', got {type(raw).__name__}"
+                )
             rows = raw.get("rows")
             if rows is None:
                 rows = raw.get("defaultRows")
@@ -65,6 +69,15 @@ def normalize_schema_document(data: dict[str, Any]) -> list[dict[str, Any]]:
                 rows = raw.get("sampleRows")
             if rows is None:
                 rows = []
+
+            raw_validations = raw.get("validations", [])
+            clean_validations = (
+                [v for v in raw_validations if isinstance(v, dict)]
+                if isinstance(raw_validations, list)
+                else []
+            )
+            raw_row_vals = raw.get("rowValidations", {})
+            clean_row_vals = raw_row_vals if isinstance(raw_row_vals, dict) else {}
 
             sheets.append(
                 {
@@ -74,8 +87,8 @@ def normalize_schema_document(data: dict[str, Any]) -> list[dict[str, Any]]:
                     "freezeRows": int(raw.get("freezeRows", 1)),
                     "headers": list(raw.get("headers", [])),
                     "columnWidths": list(raw.get("columnWidths", [])),
-                    "validations": list(raw.get("validations", [])),
-                    "rowValidations": dict(raw.get("rowValidations", {})),
+                    "validations": clean_validations,
+                    "rowValidations": clean_row_vals,
                     "rows": list(rows),
                 }
             )

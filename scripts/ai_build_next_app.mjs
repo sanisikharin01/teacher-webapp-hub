@@ -151,9 +151,40 @@ Mandatory Footer Default:
    - \`Index.html\` MUST initialize \`window.appState\` with strict boolean \`isGasEnv: Boolean(window.google && window.google.script && window.google.script.run)\`.
    - When \`isGasEnv === true\`, call \`google.script.run.withSuccessHandler(...).withFailureHandler(...).apiGetBootstrapData()\` on load and render immediately with ZERO console errors and ZERO uncaught page errors.
    - When \`isGasEnv === false\`, gracefully run an interactive demo mode with realistic Thai sample data.
-   - Include clean Thai UI (Prompt/Sarabun font fallback, responsive layout, 4 tabs matching \`previewTabs\`, KruHub credit footer).
-6. **schema.json Format**:
-   - Include \`version\`, \`appId\`, \`week\`, \`slug\`, \`title\`, \`description\`, \`workbookName\`, \`sheets\` (starting with \`"ตั้งค่า"\`, each having \`name\`, \`headerBg\`, \`headerFontColor\`, \`freezeRows: 1\`, \`headers\`, \`columnWidths\`, \`validations\`, \`rows\`), AND \`previewTabs\` array of 4 objects \`[{ id, label, caption, tabSelector }]\`.
+    - Include clean Thai UI (Prompt/Sarabun font fallback, responsive layout, 4 tabs matching \`previewTabs\`, KruHub credit footer).
+    - **GAS Sandbox Compatibility**: NEVER call \`DriveApp\`, \`SlidesApp\`, \`DocumentApp\`, or \`GmailApp\` inside \`setupAllSheets()\`, \`apiGetBootstrapData()\`, or \`apiUpdateSettings()\`. If an action optionally exports PDF/Drive files, guard it with \`typeof DriveApp !== 'undefined'\` and provide a complete browser-ready print/SVG/PDF fallback so it works smoothly both inside Google Sheets and in QA verification.
+6. **schema.json Format (STRICT — follow this exact structure)**:
+   - \`sheets\` MUST be an array of OBJECTS (NEVER strings).
+   - \`validations\` inside each sheet MUST be an array of OBJECTS \`[{ "column": 5, "values": ["ตัวเลือก1", "ตัวเลือก2"] }]\` or \`[]\` (NEVER plain strings).
+   - \`previewTabs\` MUST be an array of 4 objects using keys \`key\`, \`selector\`, \`label\`, \`caption\` (first tab has \`"selector": null\`, tabs 2-4 have CSS button selectors like \`"#tabBtn-..."\` that exist in \`Index.html\` and switch views when clicked!).
+   - Example \`schemaJson\` skeleton:
+     {
+       "version": "1.0.0",
+       "appId": "${app.id}",
+       "week": "${app.week}",
+       "slug": "${app.slug}",
+       "title": "${app.title}",
+       "description": "${app.description}",
+       "workbookName": "${app.week}_${app.slug}",
+       "previewTabs": [
+         { "key": "main", "selector": null, "label": "หน้าหลัก", "caption": "..." },
+         { "key": "tab2", "selector": "#tabBtn-tab2", "label": "...", "caption": "..." },
+         { "key": "tab3", "selector": "#tabBtn-tab3", "label": "...", "caption": "..." },
+         { "key": "settings", "selector": "#tabBtn-settings", "label": "ตั้งค่าระบบ", "caption": "..." }
+       ],
+       "sheets": [
+         {
+           "name": "ตั้งค่า",
+           "headerBg": "#1E3A8A",
+           "headerFontColor": "#FFFFFF",
+           "freezeRows": 1,
+           "headers": ["key", "label", "value", "description"],
+           "columnWidths": [200, 220, 280, 360],
+           "validations": [],
+           "rows": [["APP_TITLE", "ชื่อเว็บแอพ", "${app.title}", "..."]]
+         }
+       ]
+     }
 
 === REFERENCE CORE PATTERNS (CoreSetup.gs / SettingsService.gs excerpts) ===
 ${coreSetupExcerpt}
@@ -223,52 +254,81 @@ async function callGemini(contents, { model, apiKey, apiBase }) {
       currentModel
     )}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
-    const resp = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json; charset=utf-8' },
-      body: JSON.stringify({
-        contents,
-        generationConfig: {
-          responseMimeType: 'application/json',
-          temperature: 0.2,
-          maxOutputTokens: 32768,
-        },
-      }),
-    });
-
-    const text = await resp.text();
-    let data = null;
-    try {
-      data = text ? JSON.parse(text) : null;
-    } catch {
-      data = null;
-    }
-    if (resp.ok) {
-      if (currentModel !== model) {
-        console.log(`   ℹ️  Switched Gemini model automatically -> ${currentModel}`);
+    const useThinkingBudget = !/^gemini-2\.0-/i.test(currentModel);
+    for (const includeThinking of useThinkingBudget ? [true, false] : [false]) {
+      const generationConfig = {
+        responseMimeType: 'application/json',
+        temperature: 0.2,
+        maxOutputTokens: 32768,
+      };
+      if (includeThinking) {
+        generationConfig.thinkingConfig = { thinkingBudget: 1024 };
       }
-      return data;
-    }
 
-    const detail = data?.error?.message || text.slice(0, 400);
-    lastErr = new Error(`Gemini API failed (HTTP ${resp.status}): ${detail}`);
-
-    if (resp.status === 404) {
-      const suggested = detail.match(/models\/([a-z0-9.-]+)/gi);
-      if (suggested) {
-        for (const match of suggested) {
-          const name = match.replace(/^models\//i, '');
-          if (name && name !== currentModel && !candidates.includes(name)) {
-            candidates.push(name);
-          }
+      const startedAt = Date.now();
+      let resp;
+      try {
+        resp = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json; charset=utf-8' },
+          signal: AbortSignal.timeout(180_000),
+          body: JSON.stringify({
+            contents,
+            generationConfig,
+          }),
+        });
+      } catch (netErr) {
+        const elapsed = ((Date.now() - startedAt) / 1000).toFixed(1);
+        lastErr = new Error(`Gemini request error on ${currentModel} after ${elapsed}s: ${netErr.message}`);
+        if (i < candidates.length - 1) {
+          console.warn(`   ⚠️  ${lastErr.message} — trying fallback "${candidates[i + 1]}"...`);
+          break;
         }
+        throw lastErr;
       }
-      if (i < candidates.length - 1) {
-        console.warn(`   ⚠️  Model "${currentModel}" unavailable (404), trying fallback "${candidates[i + 1]}"...`);
+
+      const elapsed = ((Date.now() - startedAt) / 1000).toFixed(1);
+      const text = await resp.text();
+      let data = null;
+      try {
+        data = text ? JSON.parse(text) : null;
+      } catch {
+        data = null;
+      }
+      if (resp.ok) {
+        if (currentModel !== model) {
+          console.log(`   ℹ️  Switched Gemini model automatically -> ${currentModel} (${elapsed}s)`);
+        } else {
+          console.log(`   ⚡ Gemini ${currentModel} responded in ${elapsed}s`);
+        }
+        return data;
+      }
+
+      const detail = data?.error?.message || text.slice(0, 400);
+      lastErr = new Error(`Gemini API failed (HTTP ${resp.status}): ${detail}`);
+
+      if (resp.status === 400 && includeThinking && /thinking/i.test(detail)) {
+        console.warn(`   ℹ️  Model "${currentModel}" rejected thinkingConfig — retrying without thinkingConfig...`);
         continue;
       }
+
+      if (resp.status === 404) {
+        const suggested = detail.match(/models\/([a-z0-9.-]+)/gi);
+        if (suggested) {
+          for (const match of suggested) {
+            const name = match.replace(/^models\//i, '');
+            if (name && name !== currentModel && !candidates.includes(name)) {
+              candidates.push(name);
+            }
+          }
+        }
+        if (i < candidates.length - 1) {
+          console.warn(`   ⚠️  Model "${currentModel}" unavailable (404), trying fallback "${candidates[i + 1]}"...`);
+          break;
+        }
+      }
+      throw lastErr;
     }
-    throw lastErr;
   }
 
   throw lastErr;
@@ -430,31 +490,34 @@ export async function runAiBuildNextApp(opts = {}, env = process.env) {
     }
   }
 
-  const contents = [{ role: 'user', parts: [{ text: initialPrompt }] }];
+  let contents = [{ role: 'user', parts: [{ text: initialPrompt }] }];
   const attemptHistory = [];
 
   for (let attempt = 1; attempt <= opts.maxRetries; attempt++) {
     console.log(`\n🧠 [Attempt ${attempt}/${opts.maxRetries}] Calling Gemini (${opts.model})...`);
     let bundle;
+    let rawModelText = '';
     try {
       const rawResp = await callGemini(contents, { model: opts.model, apiKey, apiBase });
-      const rawModelText = (rawResp?.candidates?.[0]?.content?.parts || [])
+      rawModelText = (rawResp?.candidates?.[0]?.content?.parts || [])
         .map((p) => p.text || '')
         .join('\n');
-      contents.push({ role: 'model', parts: [{ text: rawModelText }] });
       bundle = parseGeminiResponseJson(rawResp);
     } catch (err) {
       console.error(`   ❌ Generation/Parse error on attempt ${attempt}: ${err.message}`);
       attemptHistory.push({ attempt, phase: 'generate', error: err.message });
       if (attempt < opts.maxRetries) {
-        contents.push({
-          role: 'user',
-          parts: [
-            {
-              text: `Your previous response could not be parsed: ${err.message}\nReturn ONLY valid JSON with keys: schemaJson, codeGs, indexHtml, appsscriptJson, readmeMd.`,
-            },
-          ],
-        });
+        contents = [
+          { role: 'user', parts: [{ text: initialPrompt }] },
+          {
+            role: 'user',
+            parts: [
+              {
+                text: `Previous attempt failed with error: ${err.message}\nReturn ONLY valid JSON with keys: schemaJson, codeGs, indexHtml, appsscriptJson, readmeMd.`,
+              },
+            ],
+          },
+        ];
       }
       continue;
     }
@@ -513,14 +576,18 @@ export async function runAiBuildNextApp(opts = {}, env = process.env) {
     attemptHistory.push({ attempt, phase: 'qa', failures: qa.failures });
 
     if (attempt < opts.maxRetries) {
-      contents.push({
-        role: 'user',
-        parts: [
-          {
-            text: `QA Verification FAILED on attempt ${attempt}. Fix EVERY issue below and return the complete corrected JSON object { schemaJson, codeGs, indexHtml, appsscriptJson, readmeMd }:\n\n${errorReportText}`,
-          },
-        ],
-      });
+      contents = [
+        { role: 'user', parts: [{ text: initialPrompt }] },
+        { role: 'model', parts: [{ text: rawModelText.slice(0, 48000) }] },
+        {
+          role: 'user',
+          parts: [
+            {
+              text: `QA Verification FAILED on attempt ${attempt}. Fix EVERY issue below and return the complete corrected JSON object { schemaJson, codeGs, indexHtml, appsscriptJson, readmeMd }:\n\n${errorReportText}`,
+            },
+          ],
+        },
+      ];
     }
   }
 

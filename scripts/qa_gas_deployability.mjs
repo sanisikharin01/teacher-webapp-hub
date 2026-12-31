@@ -200,7 +200,67 @@ class MockSheet {
   }
 
   getRange(row, col, numRows = 1, numCols = 1) {
+    if (typeof row === 'string') {
+      const m = row.match(/^([A-Z]+)(\d+)(?::([A-Z]+)(\d+))?$/i);
+      if (m) {
+        const colToNum = (s) =>
+          s.toUpperCase().split('').reduce((acc, ch) => acc * 26 + (ch.charCodeAt(0) - 64), 0);
+        const r1 = parseInt(m[2], 10);
+        const c1 = colToNum(m[1]);
+        const r2 = m[4] ? parseInt(m[4], 10) : r1;
+        const c2 = m[3] ? colToNum(m[3]) : c1;
+        return new MockRange(this, r1, c1, Math.max(1, r2 - r1 + 1), Math.max(1, c2 - c1 + 1));
+      }
+      return new MockRange(this, 1, 1, Math.max(1, this.getLastRow()), Math.max(1, this.getLastColumn()));
+    }
     return new MockRange(this, row, col, numRows, numCols);
+  }
+
+  getDataRange() {
+    const lr = Math.max(1, this.getLastRow());
+    const lc = Math.max(1, this.getLastColumn());
+    return new MockRange(this, 1, 1, lr, lc);
+  }
+
+  getSheetValues(startRow, startCol, numRows, numCols) {
+    return this.getRange(startRow, startCol, numRows, numCols).getValues();
+  }
+
+  getMaxRows() {
+    return Math.max(1000, this._grid.length);
+  }
+
+  getMaxColumns() {
+    return Math.max(26, this.getLastColumn());
+  }
+
+  clearContents() {
+    this._grid = [];
+    return this;
+  }
+
+  clear() {
+    this._grid = [];
+    this._styles = {};
+    this._validations = [];
+    return this;
+  }
+
+  autoResizeColumn() {
+    return this;
+  }
+
+  autoResizeColumns() {
+    return this;
+  }
+
+  setTabColor() {
+    return this;
+  }
+
+  setName(newName) {
+    this.name = String(newName);
+    return this;
   }
 
   appendRow(arr) {
