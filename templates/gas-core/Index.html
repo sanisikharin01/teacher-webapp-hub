@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>คลังเว็บแอพแจกครู</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --primary-color: #2563EB;
+    }
+    body {
+      font-family: 'Sarabun', sans-serif;
+      background-color: #F8FAFC;
+      color: #0F172A;
+    }
+    h1, h2, h3, h4, .font-heading {
+      font-family: 'Prompt', sans-serif;
+    }
+    .bg-theme {
+      background-color: var(--primary-color);
+    }
+    .text-theme {
+      color: var(--primary-color);
+    }
+    .border-theme {
+      border-color: var(--primary-color);
+    }
+    .btn-theme {
+      background-color: var(--primary-color);
+      color: #FFFFFF;
+      transition: filter 0.15s ease, transform 0.1s ease;
+    }
+    .btn-theme:hover {
+      filter: brightness(0.92);
+    }
+    .btn-theme:active {
+      transform: scale(0.98);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <!-- Header -->
+  <header class="bg-theme text-white shadow-md">
+    <div class="max-w-5xl mx-auto px-4 py-4 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3 min-w-0">
+        <div id="logoContainer" class="w-12 h-12 rounded-xl bg-white/15 backdrop-blur flex items-center justify-center shrink-0 overflow-hidden border border-white/25">
+          <svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 id="appTitle" class="text-lg sm:text-xl font-semibold truncate">กำลังโหลดระบบ...</h1>
+          <p id="schoolMeta" class="text-xs sm:text-sm text-white/90 truncate">กำลังเชื่อมต่อ Google Sheets...</p>
+        </div>
+      </div>
+      <div class="hidden sm:flex items-center gap-2 shrink-0">
+        <span id="termBadge" class="px-3 py-1 rounded-full bg-white/15 border border-white/25 text-xs font-medium">
+          ภาคเรียนที่ - / -
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Public Disabled Banner -->
+  <div id="publicClosedBanner" class="hidden bg-amber-50 border-b border-amber-200 text-amber-900">
+    <div class="max-w-5xl mx-auto px-4 py-3 text-sm flex items-center gap-2">
+      <span>🔒</span>
+      <span>ขณะนี้ตั้งค่า <strong>ALLOW_PUBLIC = FALSE</strong> (ปิดการเข้าถึงสาธารณะชั่วคราว) สามารถปรับเปลี่ยนได้ที่ชีต "ตั้งค่า"</span>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-6 space-y-6">
+    <!-- Status Card -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <span class="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+            Google Apps Script Core Template
+          </span>
+          <h2 class="text-xl font-semibold text-slate-900 mt-2">ยินดีต้อนรับสู่เทมเพลตเว็บแอพแจกครู</h2>
+          <p class="text-sm text-slate-600 mt-1">
+            ระบบเชื่อมต่อกับชีต <strong class="text-slate-800">"ตั้งค่า"</strong> อัตโนมัติ พร้อมปรับสีธีม ชื่อโรงเรียน โลโก้ และข้อมูลภาคเรียนแบบเรียลไทม์
+          </p>
+        </div>
+        <button id="btnRunSetup" onclick="handleRunSetup()" class="btn-theme px-4 py-2.5 rounded-xl font-heading text-sm font-medium shadow-sm shrink-0">
+          🚀 สร้าง/ตรวจสอบชีตอัตโนมัติ
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-6">
+        <div class="rounded-xl bg-slate-50 border border-slate-200 p-4">
+          <div class="text-xs text-slate-500">ครูผู้รับผิดชอบ</div>
+          <div id="teacherNameDisplay" class="font-heading font-semibold text-slate-900 mt-1">-</div>
+        </div>
+        <div class="rounded-xl bg-slate-50 border border-slate-200 p-4">
+          <div class="text-xs text-slate-500">สถานะฐานข้อมูล</div>
+          <div id="dbHealthDisplay" class="font-heading font-semibold text-slate-900 mt-1">กำลังตรวจสอบ...</div>
+        </div>
+        <div class="rounded-xl bg-slate-50 border border-slate-200 p-4">
+          <div class="text-xs text-slate-500">สีธีมหลัก (PRIMARY_COLOR)</div>
+          <div class="flex items-center gap-2 mt-1">
+            <span id="colorSwatch" class="w-4 h-4 rounded-full border border-slate-300 bg-theme"></span>
+            <span id="primaryColorDisplay" class="font-mono text-sm font-semibold text-slate-900">#2563EB</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Live Settings Preview -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
+      <div class="flex items-center justify-between gap-2 mb-4">
+        <div>
+          <h3 class="text-lg font-semibold text-slate-900">⚙️ ค่าการตั้งค่าปัจจุบันจากชีต "ตั้งค่า"</h3>
+          <p class="text-xs text-slate-500">แก้ไขค่าได้ทันทีจากหน้านี้ หรือแก้โดยตรงใน Google Sheets</p>
+        </div>
+      </div>
+      <div id="settingsListContainer" class="space-y-3">
+        <div class="text-sm text-slate-400 py-6 text-center">กำลังโหลดข้อมูลการตั้งค่า...</div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-slate-200 bg-white mt-auto">
+    <div class="max-w-5xl mx-auto px-4 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <span id="footerText">พัฒนาด้วย Google Apps Script • คลังเว็บแอพแจกครู</span>
+      <span id="footerSchool"></span>
+    </div>
+  </footer>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden max-w-sm px-4 py-3 rounded-xl shadow-lg text-sm font-medium text-white bg-slate-900"></div>
+
+  <script>
+    const state = {
+      config: null,
+      settingsList: [],
+      health: null
+    };
+
+    function showToast(message, isError) {
+      const el = document.getElementById('toast');
+      el.textContent = message;
+      el.className = 'fixed bottom-5 right-5 z-50 max-w-sm px-4 py-3 rounded-xl shadow-lg text-sm font-medium text-white ' +
+        (isError ? 'bg-rose-600' : 'bg-emerald-600');
+      el.classList.remove('hidden');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(function () {
+        el.classList.add('hidden');
+      }, 3500);
+    }
+
+    function applyConfig(cfg) {
+      if (!cfg) return;
+      state.config = cfg;
+
+      if (cfg.primaryColor) {
+        document.documentElement.style.setProperty('--primary-color', cfg.primaryColor);
+        document.getElementById('primaryColorDisplay').textContent = cfg.primaryColor;
+      }
+
+      document.title = cfg.appTitle || 'คลังเว็บแอพแจกครู';
+      document.getElementById('appTitle').textContent = cfg.appTitle || 'ระบบจัดการเรียนการสอนออนไลน์';
+      document.getElementById('schoolMeta').textContent =
+        (cfg.schoolName || 'โรงเรียนตัวอย่างวิทยาคม') + ' • ภาคเรียนที่ ' + (cfg.semester || '1') + '/' + (cfg.academicYear || '2570');
+      document.getElementById('termBadge').textContent =
+        'ภาคเรียนที่ ' + (cfg.semester || '1') + ' / ' + (cfg.academicYear || '2570');
+      document.getElementById('teacherNameDisplay').textContent = cfg.teacherName || '-';
+      document.getElementById('footerText').textContent = cfg.footerText || 'พัฒนาด้วย Google Apps Script • คลังเว็บแอพแจกครู';
+      document.getElementById('footerSchool').textContent = cfg.schoolName || '';
+
+      const logoEl = document.getElementById('logoContainer');
+      if (cfg.logoUrl) {
+        logoEl.innerHTML = '<img src="' + escapeHtml(cfg.logoUrl) + '" alt="โลโก้โรงเรียน" class="w-full h-full object-contain bg-white p-1" />';
+      }
+
+      const closedBanner = document.getElementById('publicClosedBanner');
+      if (cfg.allowPublic === false) {
+        closedBanner.classList.remove('hidden');
+      } else {
+        closedBanner.classList.add('hidden');
+      }
+    }
+
+    function renderHealth(health) {
+      const el = document.getElementById('dbHealthDisplay');
+      if (!health) {
+        el.textContent = '-';
+        return;
+      }
+      if (health.healthy) {
+        el.innerHTML = '<span class="text-emerald-600">✅ พร้อมใช้งานครบถ้วน</span>';
+      } else {
+        el.innerHTML = '<span class="text-amber-600">⚠️ ต้องซิงค์ชีต (' +
+          (health.missingSheets.length + health.missingSettingsKeys.length) + ' รายการ)</span>';
+      }
+    }
+
+    function renderSettingsList(list) {
+      const container = document.getElementById('settingsListContainer');
+      if (!Array.isArray(list) || list.length === 0) {
+        container.innerHTML = '<div class="text-sm text-slate-400 text-center py-4">ไม่พบข้อมูลการตั้งค่า</div>';
+        return;
+      }
+      container.innerHTML = list.map(function (item) {
+        return (
+          '<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 rounded-xl bg-slate-50 border border-slate-200">' +
+            '<div class="min-w-0">' +
+              '<div class="flex items-center gap-2">' +
+                '<span class="font-mono text-xs px-2 py-0.5 rounded bg-slate-200 text-slate-700">' + escapeHtml(item.key) + '</span>' +
+                '<span class="font-medium text-sm text-slate-900">' + escapeHtml(item.label) + '</span>' +
+              '</div>' +
+              '<div class="text-xs text-slate-500 mt-1">' + escapeHtml(item.description) + '</div>' +
+            '</div>' +
+            '<div class="text-sm font-semibold text-slate-800 sm:text-right break-all">' +
+              escapeHtml(item.value || '(ว่าง)') +
+            '</div>' +
+          '</div>'
+        );
+      }).join('');
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function handleBootstrapSuccess(res) {
+      if (!res || !res.ok) {
+        showToast('ไม่สามารถโหลดข้อมูลเริ่มต้นได้', true);
+        return;
+      }
+      applyConfig(res.config);
+      renderHealth(res.health);
+      renderSettingsList(res.settingsList);
+    }
+
+    function handleRunSetup() {
+      const btn = document.getElementById('btnRunSetup');
+      btn.disabled = true;
+      btn.textContent = '⏳ กำลังตรวจสอบชีต...';
+
+      if (typeof google !== 'undefined' && google.script && google.script.run) {
+        google.script.run
+          .withSuccessHandler(function (res) {
+            btn.disabled = false;
+            btn.textContent = '🚀 สร้าง/ตรวจสอบชีตอัตโนมัติ';
+            handleBootstrapSuccess(res);
+            showToast('สร้างและตรวจสอบชีตเรียบร้อยแล้ว!', false);
+          })
+          .withFailureHandler(function (err) {
+            btn.disabled = false;
+            btn.textContent = '🚀 สร้าง/ตรวจสอบชีตอัตโนมัติ';
+            showToast('เกิดข้อผิดพลาด: ' + err.message, true);
+          })
+          .apiRunSetup();
+      } else {
+        setTimeout(function () {
+          btn.disabled = false;
+          btn.textContent = '🚀 สร้าง/ตรวจสอบชีตอัตโนมัติ';
+          showToast('โหมดตัวอย่าง (Local Preview): สร้างชีตจำลองสำเร็จ', false);
+        }, 400);
+      }
+    }
+
+    function bootstrap() {
+      if (typeof google !== 'undefined' && google.script && google.script.run) {
+        google.script.run
+          .withSuccessHandler(handleBootstrapSuccess)
+          .withFailureHandler(function (err) {
+            showToast('โหลดข้อมูลไม่สำเร็จ: ' + err.message, true);
+          })
+          .apiGetBootstrapData();
+      } else {
+        // โหมดตัวอย่างกรณีเปิดไฟล์ HTML โดยตรงนอก Google Apps Script
+        handleBootstrapSuccess({
+          ok: true,
+          config: {
+            appTitle: 'ระบบจัดการเรียนการสอนออนไลน์',
+            schoolName: 'โรงเรียนตัวอย่างวิทยาคม',
+            logoUrl: '',
+            primaryColor: '#2563EB',
+            academicYear: '2570',
+            semester: '1',
+            teacherName: 'คุณครูผู้ดูแลระบบ',
+            footerText: 'พัฒนาด้วย Google Apps Script • คลังเว็บแอพแจกครู',
+            allowPublic: true
+          },
+          health: { healthy: true, missingSheets: [], missingSettingsKeys: [] },
+          settingsList: [
+            { key: 'APP_TITLE', label: 'ชื่อเว็บแอพ', value: 'ระบบจัดการเรียนการสอนออนไลน์', description: 'ชื่อเว็บแอพที่แสดงบนหัวเว็บ' },
+            { key: 'SCHOOL_NAME', label: 'ชื่อโรงเรียน/สถานศึกษา', value: 'โรงเรียนตัวอย่างวิทยาคม', description: 'ชื่อโรงเรียนในหน้าหลักและหัวรายงาน' },
+            { key: 'PRIMARY_COLOR', label: 'สีหลักของธีม (Hex)', value: '#2563EB', description: 'รหัสสีหลักแบบ Hex' }
+          ]
+        });
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', bootstrap);
+  </script>
+</body>
+</html>

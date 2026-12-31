@@ -1,0 +1,1189 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ระบบเช็คชื่อนักเรียนและสรุปสถิติการมาเรียน</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --primary-color: #2563EB;
+    }
+    body {
+      font-family: 'Sarabun', sans-serif;
+      background-color: #F1F5F9;
+      color: #0F172A;
+    }
+    h1, h2, h3, h4, .font-heading {
+      font-family: 'Prompt', sans-serif;
+    }
+    .bg-theme {
+      background-color: var(--primary-color);
+    }
+    .text-theme {
+      color: var(--primary-color);
+    }
+    .border-theme {
+      border-color: var(--primary-color);
+    }
+    .btn-theme {
+      background-color: var(--primary-color);
+      color: #FFFFFF;
+      transition: filter 0.15s ease, transform 0.1s ease;
+    }
+    .btn-theme:hover {
+      filter: brightness(0.92);
+    }
+    .btn-theme:active {
+      transform: scale(0.98);
+    }
+    .tab-btn.active {
+      background-color: var(--primary-color);
+      color: #FFFFFF;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.14);
+    }
+    .status-pill {
+      transition: all 0.12s ease;
+    }
+    .status-pill:active {
+      transform: scale(0.96);
+    }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #FFFFFF !important; }
+      header { color: #0F172A !important; background: #FFFFFF !important; border-bottom: 2px solid #0F172A; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <!-- Top App Header -->
+  <header class="bg-theme text-white shadow-md sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-4 py-3.5 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div id="logoBox" class="w-11 h-11 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0 overflow-hidden">
+          <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 id="headerTitle" class="text-base sm:text-xl font-semibold truncate leading-tight">
+            ระบบเช็คชื่อนักเรียนและสรุปสถิติการมาเรียน
+          </h1>
+          <p id="headerSubtitle" class="text-xs sm:text-sm text-white/90 truncate">
+            โรงเรียนตัวอย่างวิทยาคม • ภาคเรียนที่ 1/2570
+          </p>
+        </div>
+      </div>
+      <div class="hidden md:flex items-center gap-2 shrink-0 no-print">
+        <span id="headerTeacherBadge" class="px-3 py-1 rounded-full bg-white/15 border border-white/25 text-xs font-medium">
+          👩‍🏫 คุณครูประจำชั้น
+        </span>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="bg-white/95 backdrop-blur border-b border-slate-200 text-slate-700 no-print">
+      <div class="max-w-6xl mx-auto px-3 py-2 flex items-center gap-1.5 overflow-x-auto">
+        <button id="tabBtn-checkin" onclick="switchTab('checkin')" class="tab-btn active flex items-center gap-1.5 px-3.5 py-2 rounded-xl font-heading text-xs sm:text-sm font-medium whitespace-nowrap">
+          <span>📋</span><span>เช็คชื่อรายวัน</span>
+        </button>
+        <button id="tabBtn-stats" onclick="switchTab('stats')" class="tab-btn flex items-center gap-1.5 px-3.5 py-2 rounded-xl font-heading text-xs sm:text-sm font-medium whitespace-nowrap hover:bg-slate-100">
+          <span>📊</span><span>สถิติและรายงาน</span>
+        </button>
+        <button id="tabBtn-students" onclick="switchTab('students')" class="tab-btn flex items-center gap-1.5 px-3.5 py-2 rounded-xl font-heading text-xs sm:text-sm font-medium whitespace-nowrap hover:bg-slate-100">
+          <span>👨‍🎓</span><span>จัดการรายชื่อนักเรียน</span>
+        </button>
+        <button id="tabBtn-settings" onclick="switchTab('settings')" class="tab-btn flex items-center gap-1.5 px-3.5 py-2 rounded-xl font-heading text-xs sm:text-sm font-medium whitespace-nowrap hover:bg-slate-100">
+          <span>⚙️</span><span>ตั้งค่าระบบ</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Public Mode Notice -->
+  <div id="publicNotice" class="hidden bg-amber-50 border-b border-amber-200 text-amber-900 no-print">
+    <div class="max-w-6xl mx-auto px-4 py-2.5 text-xs sm:text-sm flex items-center gap-2">
+      <span>🔒</span>
+      <span>ขณะนี้ <strong>ALLOW_PUBLIC = FALSE</strong> (โหมดปิดใช้งานสาธารณะชั่วคราว) สามารถเปิดได้ที่แท็บตั้งค่าระบบ</span>
+    </div>
+  </div>
+
+  <!-- Loading Overlay -->
+  <div id="loadingBanner" class="max-w-6xl w-full mx-auto px-4 pt-6">
+    <div class="bg-white rounded-2xl border border-slate-200 p-8 text-center shadow-sm">
+      <div class="inline-block w-8 h-8 border-4 border-slate-200 border-t-blue-600 rounded-full animate-spin"></div>
+      <p class="font-heading text-sm text-slate-600 mt-3">กำลังเชื่อมต่อฐานข้อมูล Google Sheets...</p>
+    </div>
+  </div>
+
+  <!-- Main Workspace -->
+  <main id="appMain" class="hidden flex-1 max-w-6xl w-full mx-auto px-4 py-5 space-y-5">
+
+    <!-- ==================== TAB 1: DAILY CHECK-IN ==================== -->
+    <section id="panel-checkin" class="space-y-4">
+      <!-- Controls Card -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5">
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+          <div class="sm:col-span-3">
+            <label class="block text-xs font-semibold text-slate-600 mb-1">📅 วันที่เช็คชื่อ</label>
+            <input type="date" id="checkinDate" onchange="loadCheckinForSelection()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div class="sm:col-span-3">
+            <label class="block text-xs font-semibold text-slate-600 mb-1">🏫 ห้องเรียน</label>
+            <select id="checkinClassroom" onchange="loadCheckinForSelection()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"></select>
+          </div>
+          <div class="sm:col-span-3">
+            <label class="block text-xs font-semibold text-slate-600 mb-1">🔍 ค้นหานักเรียน</label>
+            <input type="text" id="checkinSearch" oninput="renderCheckinList()" placeholder="พิมพ์ชื่อ หรือเลขที่..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div class="sm:col-span-3 flex gap-2">
+            <button onclick="markAllPresent()" class="flex-1 px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 font-heading text-xs sm:text-sm font-medium transition">
+              ✅ มาเรียนทั้งหมด
+            </button>
+          </div>
+        </div>
+
+        <!-- Live Count Strip -->
+        <div class="flex flex-wrap items-center justify-between gap-2 mt-4 pt-4 border-t border-slate-100">
+          <div id="checkinSummaryPills" class="flex flex-wrap items-center gap-2 text-xs font-medium"></div>
+          <div class="flex items-center gap-2">
+            <span id="savedIndicator" class="text-xs text-slate-500"></span>
+            <button id="btnSaveAttendance" onclick="saveAttendanceBatch()" class="btn-theme px-4 py-2 rounded-xl font-heading text-sm font-medium shadow-sm flex items-center gap-1.5">
+              <span>💾</span><span>บันทึกการเช็คชื่อ</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Student Check-in Cards -->
+      <div id="checkinList" class="space-y-2.5"></div>
+    </section>
+
+    <!-- ==================== TAB 2: STATS & REPORTS ==================== -->
+    <section id="panel-stats" class="hidden space-y-5">
+      <!-- Filter Bar -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 no-print">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-0.5">เดือน</label>
+            <select id="statsMonthFilter" onchange="refreshStats()" class="rounded-xl border border-slate-300 px-3 py-1.5 text-sm bg-white"></select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-0.5">ห้องเรียน</label>
+            <select id="statsClassFilter" onchange="refreshStats()" class="rounded-xl border border-slate-300 px-3 py-1.5 text-sm bg-white"></select>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="recalculateMonthly()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-heading text-xs sm:text-sm font-medium">
+            🔄 อัปเดตชีตสรุปรายเดือน
+          </button>
+          <button onclick="window.print()" class="btn-theme px-3.5 py-2 rounded-xl font-heading text-xs sm:text-sm font-medium">
+            🖨️ พิมพ์รายงาน
+          </button>
+        </div>
+      </div>
+
+      <!-- KPI Cards -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <div class="text-xs text-slate-500">นักเรียนทั้งหมด</div>
+          <div id="kpiStudents" class="font-heading text-2xl sm:text-3xl font-bold text-slate-900 mt-1">0</div>
+          <div id="kpiDays" class="text-xs text-slate-400 mt-1">เช็คชื่อแล้ว 0 วัน</div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <div class="text-xs text-slate-500">อัตราการมาเรียนเฉลี่ย</div>
+          <div id="kpiRate" class="font-heading text-2xl sm:text-3xl font-bold text-emerald-600 mt-1">0%</div>
+          <div id="kpiPresentLate" class="text-xs text-slate-500 mt-1">มา 0 • สาย 0</div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <div class="text-xs text-slate-500">ลา / ขาดเรียนรวม</div>
+          <div id="kpiLeaveAbsent" class="font-heading text-2xl sm:text-3xl font-bold text-amber-600 mt-1">0 / 0</div>
+          <div class="text-xs text-slate-400 mt-1">ครั้ง (ลาป่วย-ลากิจ / ขาด)</div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-rose-200 bg-rose-50/40 shadow-sm">
+          <div class="text-xs text-rose-700 font-medium">นักเรียนกลุ่มเสี่ยง</div>
+          <div id="kpiAtRisk" class="font-heading text-2xl sm:text-3xl font-bold text-rose-600 mt-1">0</div>
+          <div id="kpiThresholdLabel" class="text-xs text-rose-600/80 mt-1">ต่ำกว่าเกณฑ์ 80%</div>
+        </div>
+      </div>
+
+      <!-- At-Risk Alert Panel -->
+      <div id="atRiskPanel" class="hidden bg-rose-50 border border-rose-200 rounded-2xl p-4 sm:p-5">
+        <div class="flex items-center gap-2 text-rose-800 font-heading font-semibold text-sm sm:text-base">
+          <span>⚠️</span>
+          <span>รายชื่อนักเรียนที่มีร้อยละการมาเรียนต่ำกว่าเกณฑ์ที่กำหนด</span>
+        </div>
+        <div id="atRiskList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 mt-3"></div>
+      </div>
+
+      <!-- Daily Attendance Chart -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5">
+        <h3 class="font-heading font-semibold text-slate-900 text-base">📈 แนวโน้มอัตราการมาเรียนรายวัน</h3>
+        <p class="text-xs text-slate-500 mb-4">แสดงร้อยละการมาเรียน (รวมมาเรียนและมาสาย) ในแต่ละวันที่มีการบันทึก</p>
+        <div id="dailyChartContainer" class="space-y-2.5"></div>
+      </div>
+
+      <!-- Per-Student Summary Table -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="p-4 sm:p-5 border-b border-slate-100">
+          <h3 class="font-heading font-semibold text-slate-900 text-base">📑 สรุปสถิติการมาเรียนรายบุคคล</h3>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-slate-50 text-slate-600 text-xs uppercase border-b border-slate-200">
+              <tr>
+                <th class="px-4 py-3">เลขที่</th>
+                <th class="px-4 py-3">ชื่อ-นามสกุล</th>
+                <th class="px-3 py-3 text-center">ห้อง</th>
+                <th class="px-3 py-3 text-center text-emerald-700">มา</th>
+                <th class="px-3 py-3 text-center text-amber-700">สาย</th>
+                <th class="px-3 py-3 text-center text-sky-700">ลา</th>
+                <th class="px-3 py-3 text-center text-rose-700">ขาด</th>
+                <th class="px-4 py-3 w-48">ร้อยละการมาเรียน</th>
+              </tr>
+            </thead>
+            <tbody id="studentStatsTbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: STUDENT MANAGEMENT ==================== -->
+    <section id="panel-students" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2.5 flex-1">
+          <select id="studentClassFilter" onchange="renderStudentsTable()" class="rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white"></select>
+          <input type="text" id="studentSearch" oninput="renderStudentsTable()" placeholder="🔍 ค้นหารหัสหรือชื่อนักเรียน..." class="flex-1 min-w-[200px] rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+        </div>
+        <button onclick="openAddStudentModal()" class="btn-theme px-4 py-2 rounded-xl font-heading text-sm font-medium shadow-sm shrink-0">
+          ➕ เพิ่มนักเรียนใหม่
+        </button>
+      </div>
+
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-slate-50 text-slate-600 text-xs uppercase border-b border-slate-200">
+              <tr>
+                <th class="px-4 py-3">เลขที่</th>
+                <th class="px-4 py-3">รหัสนักเรียน</th>
+                <th class="px-4 py-3">ชื่อ-นามสกุล</th>
+                <th class="px-4 py-3">ห้องเรียน</th>
+                <th class="px-4 py-3">เบอร์ผู้ปกครอง</th>
+                <th class="px-4 py-3">สถานะ</th>
+                <th class="px-4 py-3 text-right">จัดการ</th>
+              </tr>
+            </thead>
+            <tbody id="studentsTbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: SYSTEM SETTINGS ==================== -->
+    <section id="panel-settings" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
+          <div>
+            <h2 class="font-heading text-lg font-semibold text-slate-900">⚙️ ตั้งค่าระบบ (เชื่อมตรงกับชีต "ตั้งค่า")</h2>
+            <p class="text-xs text-slate-500 mt-0.5">ปรับเปลี่ยนชื่อโรงเรียน โลโก้ สีธีม และเกณฑ์เช็คชื่อได้ทันทีจากหน้านี้โดยไม่ต้องแก้โค้ด</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="runAutoSetupFromUI()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-heading text-xs sm:text-sm font-medium">
+              🚀 ตรวจสอบ/สร้างชีตอัตโนมัติ
+            </button>
+            <button id="btnSaveSettings" onclick="saveSettingsForm()" class="btn-theme px-4 py-2 rounded-xl font-heading text-xs sm:text-sm font-medium shadow-sm">
+              💾 บันทึกการตั้งค่า
+            </button>
+          </div>
+        </div>
+
+        <form id="settingsForm" onsubmit="event.preventDefault(); saveSettingsForm();" class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-5"></form>
+      </div>
+    </section>
+  </main>
+
+  <!-- Add Student Modal -->
+  <div id="addStudentModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="px-5 py-4 bg-theme text-white flex items-center justify-between">
+        <h3 class="font-heading font-semibold text-base">➕ เพิ่มรายชื่อนักเรียนใหม่</h3>
+        <button onclick="closeAddStudentModal()" class="text-white/80 hover:text-white text-xl leading-none">&times;</button>
+      </div>
+      <form id="addStudentForm" onsubmit="submitAddStudent(event)" class="p-5 space-y-3.5">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">รหัสนักเรียน *</label>
+            <input type="text" id="newStudentId" required placeholder="เช่น 67007" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">คำนำหน้า</label>
+            <select id="newStudentPrefix" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+              <option value="ด.ช.">ด.ช.</option>
+              <option value="ด.ญ.">ด.ญ.</option>
+              <option value="นาย">นาย</option>
+              <option value="นางสาว">นางสาว</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">ชื่อ-นามสกุล *</label>
+          <input type="text" id="newStudentName" required placeholder="เช่น กิตติพงศ์ ใฝ่เรียน" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">ห้องเรียน *</label>
+            <input type="text" id="newStudentClass" required placeholder="เช่น ม.1/1" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">เลขที่</label>
+            <input type="number" id="newStudentNumber" min="1" placeholder="อัตโนมัติ" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">เบอร์โทรศัพท์ผู้ปกครอง</label>
+          <input type="text" id="newStudentPhone" placeholder="เช่น 081-234-5678" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+        </div>
+        <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+          <button type="button" onclick="closeAddStudentModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium">ยกเลิก</button>
+          <button type="submit" id="btnSubmitStudent" class="btn-theme px-4 py-2 rounded-xl font-heading text-sm font-medium">บันทึกนักเรียน</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="border-t border-slate-200 bg-white mt-auto no-print">
+    <div class="max-w-6xl mx-auto px-4 py-3.5 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <span id="footerText">พัฒนาด้วย Google Apps Script • คลังเว็บแอพแจกครู</span>
+      <span id="footerMeta"></span>
+    </div>
+  </footer>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden max-w-sm px-4 py-3 rounded-xl shadow-lg text-sm font-medium text-white"></div>
+
+  <script>
+    const STATUS_DEFS = [
+      { key: 'มาเรียน', label: 'มาเรียน', activeCls: 'bg-emerald-600 text-white border-emerald-600 shadow-xs', idleCls: 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100' },
+      { key: 'มาสาย', label: 'มาสาย', activeCls: 'bg-amber-500 text-white border-amber-500 shadow-xs', idleCls: 'bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100' },
+      { key: 'ลาป่วย', label: 'ลาป่วย', activeCls: 'bg-sky-600 text-white border-sky-600 shadow-xs', idleCls: 'bg-sky-50 text-sky-700 border-sky-200 hover:bg-sky-100' },
+      { key: 'ลากิจ', label: 'ลากิจ', activeCls: 'bg-violet-600 text-white border-violet-600 shadow-xs', idleCls: 'bg-violet-50 text-violet-700 border-violet-200 hover:bg-violet-100' },
+      { key: 'ขาดเรียน', label: 'ขาดเรียน', activeCls: 'bg-rose-600 text-white border-rose-600 shadow-xs', idleCls: 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100' }
+    ];
+
+    const appState = {
+      config: null,
+      settingsList: [],
+      classrooms: [],
+      students: [],
+      checkinItems: [],
+      checkinDate: '',
+      checkinClassroom: '',
+      hasSavedRecords: false,
+      summary: null,
+      isGasEnv: typeof google !== 'undefined' && google.script && google.script.run
+    };
+
+    function escapeHtml(str) {
+      return String(str === null || str === undefined ? '' : str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showToast(msg, isError) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.className = 'fixed bottom-5 right-5 z-50 max-w-sm px-4 py-3 rounded-xl shadow-lg text-sm font-medium text-white ' +
+        (isError ? 'bg-rose-600' : 'bg-emerald-600');
+      el.classList.remove('hidden');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(function () {
+        el.classList.add('hidden');
+      }, 3500);
+    }
+
+    function switchTab(tabName) {
+      ['checkin', 'stats', 'students', 'settings'].forEach(function (t) {
+        const panel = document.getElementById('panel-' + t);
+        const btn = document.getElementById('tabBtn-' + t);
+        if (t === tabName) {
+          panel.classList.remove('hidden');
+          btn.classList.add('active');
+          btn.classList.remove('hover:bg-slate-100');
+        } else {
+          panel.classList.add('hidden');
+          btn.classList.remove('active');
+          btn.classList.add('hover:bg-slate-100');
+        }
+      });
+      if (tabName === 'stats') {
+        renderStatsView();
+      } else if (tabName === 'students') {
+        renderStudentsTable();
+      } else if (tabName === 'settings') {
+        renderSettingsForm();
+      }
+    }
+
+    function applyConfigToUI(cfg) {
+      if (!cfg) return;
+      appState.config = cfg;
+      const color = cfg.primaryColor || '#2563EB';
+      document.documentElement.style.setProperty('--primary-color', color);
+      document.title = cfg.appTitle || 'ระบบเช็คชื่อนักเรียนและสรุปสถิติการมาเรียน';
+      document.getElementById('headerTitle').textContent = cfg.appTitle || 'ระบบเช็คชื่อนักเรียนและสรุปสถิติการมาเรียน';
+      document.getElementById('headerSubtitle').textContent =
+        (cfg.schoolName || 'โรงเรียนตัวอย่างวิทยาคม') +
+        ' • ภาคเรียนที่ ' + (cfg.semester || '1') + '/' + (cfg.academicYear || '2570');
+      document.getElementById('headerTeacherBadge').textContent = '👩‍🏫 ' + (cfg.teacherName || 'คุณครูประจำชั้น');
+      document.getElementById('footerText').textContent = cfg.footerText || 'พัฒนาด้วย Google Apps Script • คลังเว็บแอพแจกครู';
+      document.getElementById('footerMeta').textContent =
+        'เวลาตัดมาสาย ' + (cfg.lateCutoffTime || '08:15') + ' น. • เกณฑ์แจ้งเตือน ' + (cfg.attendanceAlertThreshold || 80) + '%';
+
+      const logoBox = document.getElementById('logoBox');
+      if (cfg.logoUrl) {
+        logoBox.innerHTML = '<img src="' + escapeHtml(cfg.logoUrl) + '" alt="โลโก้โรงเรียน" class="w-full h-full object-contain bg-white p-1" />';
+      }
+
+      const publicNotice = document.getElementById('publicNotice');
+      if (cfg.allowPublic === false) {
+        publicNotice.classList.remove('hidden');
+      } else {
+        publicNotice.classList.add('hidden');
+      }
+    }
+
+    function populateClassroomSelectors() {
+      const classes = appState.classrooms.length > 0 ? appState.classrooms : ['ม.1/1'];
+      const checkinSel = document.getElementById('checkinClassroom');
+      const statsSel = document.getElementById('statsClassFilter');
+      const studentSel = document.getElementById('studentClassFilter');
+
+      checkinSel.innerHTML = classes.map(function (c) {
+        return '<option value="' + escapeHtml(c) + '">' + escapeHtml(c) + '</option>';
+      }).join('');
+      if (appState.checkinClassroom && classes.indexOf(appState.checkinClassroom) !== -1) {
+        checkinSel.value = appState.checkinClassroom;
+      }
+
+      const allOption = '<option value="">ทุกห้องเรียน</option>' + classes.map(function (c) {
+        return '<option value="' + escapeHtml(c) + '">' + escapeHtml(c) + '</option>';
+      }).join('');
+      statsSel.innerHTML = allOption;
+      studentSel.innerHTML = allOption;
+    }
+
+    /* ======================== TAB 1: CHECK-IN ======================== */
+    function renderCheckinSummary() {
+      const counts = { 'มาเรียน': 0, 'มาสาย': 0, 'ลาป่วย': 0, 'ลากิจ': 0, 'ขาดเรียน': 0, 'ยังไม่เช็ค': 0 };
+      appState.checkinItems.forEach(function (item) {
+        if (item.status && counts[item.status] !== undefined) counts[item.status]++;
+        else counts['ยังไม่เช็ค']++;
+      });
+
+      const pills = [
+        { label: 'มาเรียน', val: counts['มาเรียน'], cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+        { label: 'มาสาย', val: counts['มาสาย'], cls: 'bg-amber-50 text-amber-700 border-amber-200' },
+        { label: 'ลาป่วย', val: counts['ลาป่วย'], cls: 'bg-sky-50 text-sky-700 border-sky-200' },
+        { label: 'ลากิจ', val: counts['ลากิจ'], cls: 'bg-violet-50 text-violet-700 border-violet-200' },
+        { label: 'ขาดเรียน', val: counts['ขาดเรียน'], cls: 'bg-rose-50 text-rose-700 border-rose-200' }
+      ];
+      document.getElementById('checkinSummaryPills').innerHTML = pills.map(function (p) {
+        return '<span class="px-2.5 py-1 rounded-full border ' + p.cls + '">' + p.label + ': <strong>' + p.val + '</strong></span>';
+      }).join('');
+
+      document.getElementById('savedIndicator').textContent = appState.hasSavedRecords
+        ? '✅ บันทึกแล้วในวันนี้ (แก้ไขทับได้)'
+        : '⏳ ยังไม่ได้บันทึกวันที่เลือก';
+    }
+
+    function renderCheckinList() {
+      const query = String(document.getElementById('checkinSearch').value || '').trim().toLowerCase();
+      const filtered = appState.checkinItems.filter(function (item) {
+        if (!query) return true;
+        return (
+          String(item.display_name || '').toLowerCase().indexOf(query) !== -1 ||
+          String(item.student_id || '').toLowerCase().indexOf(query) !== -1 ||
+          String(item.number || '').indexOf(query) !== -1
+        );
+      });
+
+      const container = document.getElementById('checkinList');
+      if (filtered.length === 0) {
+        container.innerHTML =
+          '<div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-slate-500 text-sm">' +
+          'ไม่พบรายชื่อนักเรียนในห้องนี้ • สามารถเพิ่มได้ที่แท็บ "จัดการรายชื่อนักเรียน"' +
+          '</div>';
+        renderCheckinSummary();
+        return;
+      }
+
+      container.innerHTML = filtered.map(function (item) {
+        const buttonsHtml = STATUS_DEFS.map(function (st) {
+          const isActive = item.status === st.key;
+          return (
+            '<button type="button" onclick="setStudentStatus(\'' + escapeHtml(item.student_id) + '\', \'' + st.key + '\')" ' +
+            'class="status-pill px-2.5 py-1.5 rounded-xl border text-xs font-heading font-medium ' +
+            (isActive ? st.activeCls : st.idleCls) + '">' +
+            st.label +
+            '</button>'
+          );
+        }).join('');
+
+        return (
+          '<div class="bg-white rounded-2xl border border-slate-200 p-3.5 sm:p-4 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-3">' +
+            '<div class="flex items-center gap-3 min-w-0">' +
+              '<div class="w-9 h-9 rounded-xl bg-slate-100 text-slate-700 font-heading font-bold text-sm flex items-center justify-center shrink-0">' +
+                escapeHtml(item.number) +
+              '</div>' +
+              '<div class="min-w-0">' +
+                '<div class="font-heading font-semibold text-slate-900 text-sm sm:text-base truncate">' + escapeHtml(item.display_name) + '</div>' +
+                '<div class="text-xs text-slate-500">รหัส ' + escapeHtml(item.student_id) + ' • ห้อง ' + escapeHtml(item.classroom) + '</div>' +
+              '</div>' +
+            '</div>' +
+            '<div class="flex flex-col sm:flex-row sm:items-center gap-2">' +
+              '<div class="flex flex-wrap gap-1.5">' + buttonsHtml + '</div>' +
+              '<input type="text" value="' + escapeHtml(item.note || '') + '" ' +
+              'oninput="setStudentNote(\'' + escapeHtml(item.student_id) + '\', this.value)" ' +
+              'placeholder="หมายเหตุ..." ' +
+              'class="w-full sm:w-40 rounded-xl border border-slate-200 px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-blue-400" />' +
+            '</div>' +
+          '</div>'
+        );
+      }).join('');
+
+      renderCheckinSummary();
+    }
+
+    function setStudentStatus(studentId, status) {
+      const target = appState.checkinItems.find(function (i) { return i.student_id === studentId; });
+      if (target) {
+        target.status = status;
+        renderCheckinList();
+      }
+    }
+
+    function setStudentNote(studentId, note) {
+      const target = appState.checkinItems.find(function (i) { return i.student_id === studentId; });
+      if (target) target.note = note;
+    }
+
+    function markAllPresent() {
+      appState.checkinItems.forEach(function (item) {
+        item.status = 'มาเรียน';
+      });
+      renderCheckinList();
+      showToast('เลือกสถานะ "มาเรียน" ให้ครบทุกคนแล้ว กรุณากดปุ่มบันทึก', false);
+    }
+
+    function loadCheckinForSelection() {
+      const date = document.getElementById('checkinDate').value;
+      const classroom = document.getElementById('checkinClassroom').value;
+      appState.checkinDate = date;
+      appState.checkinClassroom = classroom;
+
+      if (appState.isGasEnv) {
+        google.script.run
+          .withSuccessHandler(function (res) {
+            appState.checkinItems = res.items || [];
+            appState.hasSavedRecords = !!res.hasSavedRecords;
+            renderCheckinList();
+          })
+          .withFailureHandler(function (err) {
+            showToast('โหลดข้อมูลเช็คชื่อไม่สำเร็จ: ' + err.message, true);
+          })
+          .apiGetAttendanceByDate(date, classroom);
+      } else {
+        appState.checkinItems = appState.students
+          .filter(function (s) { return s.classroom === classroom; })
+          .map(function (s) {
+            return {
+              student_id: s.student_id,
+              display_name: (s.prefix || '') + s.full_name,
+              classroom: s.classroom,
+              number: s.number,
+              status: 'มาเรียน',
+              note: ''
+            };
+          });
+        renderCheckinList();
+      }
+    }
+
+    function saveAttendanceBatch() {
+      const recordsToSave = appState.checkinItems
+        .filter(function (i) { return i.status; })
+        .map(function (i) {
+          return {
+            student_id: i.student_id,
+            full_name: i.display_name,
+            status: i.status,
+            note: i.note || ''
+          };
+        });
+
+      if (recordsToSave.length === 0) {
+        showToast('กรุณาเลือกสถานะการมาเรียนอย่างน้อย 1 คนก่อนบันทึก', true);
+        return;
+      }
+
+      const btn = document.getElementById('btnSaveAttendance');
+      btn.disabled = true;
+      btn.innerHTML = '<span>⏳</span><span>กำลังบันทึก...</span>';
+
+      const payload = {
+        date: document.getElementById('checkinDate').value,
+        classroom: document.getElementById('checkinClassroom').value,
+        records: recordsToSave
+      };
+
+      if (appState.isGasEnv) {
+        google.script.run
+          .withSuccessHandler(function (res) {
+            btn.disabled = false;
+            btn.innerHTML = '<span>💾</span><span>บันทึกการเช็คชื่อ</span>';
+            appState.hasSavedRecords = true;
+            if (res.attendance && res.attendance.items) appState.checkinItems = res.attendance.items;
+            if (res.summary) appState.summary = res.summary;
+            renderCheckinList();
+            showToast('บันทึกการเช็คชื่อ ' + res.savedCount + ' คนเรียบร้อยแล้ว!', false);
+          })
+          .withFailureHandler(function (err) {
+            btn.disabled = false;
+            btn.innerHTML = '<span>💾</span><span>บันทึกการเช็คชื่อ</span>';
+            showToast('บันทึกไม่สำเร็จ: ' + err.message, true);
+          })
+          .apiSaveAttendanceBatch(payload);
+      } else {
+        setTimeout(function () {
+          btn.disabled = false;
+          btn.innerHTML = '<span>💾</span><span>บันทึกการเช็คชื่อ</span>';
+          appState.hasSavedRecords = true;
+          renderCheckinSummary();
+          showToast('โหมดตัวอย่าง: บันทึกการเช็คชื่อ ' + recordsToSave.length + ' คนแล้ว', false);
+        }, 350);
+      }
+    }
+
+    /* ======================== TAB 2: STATS ======================== */
+    function populateMonthFilter(months) {
+      const sel = document.getElementById('statsMonthFilter');
+      const currentVal = sel.value;
+      const list = Array.isArray(months) && months.length > 0 ? months : [appState.checkinDate.slice(0, 7)];
+      sel.innerHTML =
+        '<option value="">ทุกเดือน</option>' +
+        list.map(function (m) {
+          return '<option value="' + escapeHtml(m) + '">' + escapeHtml(m) + '</option>';
+        }).join('');
+      if (currentVal && list.indexOf(currentVal) !== -1) {
+        sel.value = currentVal;
+      } else if (list.length > 0) {
+        sel.value = list[0];
+      }
+    }
+
+    function refreshStats() {
+      const monthKey = document.getElementById('statsMonthFilter').value;
+      const classroom = document.getElementById('statsClassFilter').value;
+      if (appState.isGasEnv) {
+        google.script.run
+          .withSuccessHandler(function (res) {
+            appState.summary = res;
+            renderStatsView();
+          })
+          .withFailureHandler(function (err) {
+            showToast('โหลดสถิติไม่สำเร็จ: ' + err.message, true);
+          })
+          .apiGetSummaryStats({ monthKey: monthKey, classroom: classroom });
+      } else {
+        renderStatsView();
+      }
+    }
+
+    function recalculateMonthly() {
+      const monthKey = document.getElementById('statsMonthFilter').value;
+      if (!appState.isGasEnv) {
+        showToast('โหมดตัวอย่าง: อัปเดตชีตสรุปรายเดือนเรียบร้อย', false);
+        return;
+      }
+      google.script.run
+        .withSuccessHandler(function (res) {
+          showToast('อัปเดตชีต "สรุปรายเดือน" แล้ว (' + res.rowsWritten + ' แถว)', false);
+          refreshStats();
+        })
+        .withFailureHandler(function (err) {
+          showToast('คำนวณสรุปรายเดือนไม่สำเร็จ: ' + err.message, true);
+        })
+        .apiRecalculateMonthlySummary(monthKey);
+    }
+
+    function renderStatsView() {
+      const s = appState.summary;
+      if (!s) return;
+
+      document.getElementById('kpiStudents').textContent = s.totalStudents || 0;
+      document.getElementById('kpiDays').textContent = 'เช็คชื่อแล้ว ' + (s.totalDays || 0) + ' วัน';
+      document.getElementById('kpiRate').textContent = (s.overallAttendanceRate || 0) + '%';
+      document.getElementById('kpiPresentLate').textContent = 'มา ' + (s.presentCount || 0) + ' • สาย ' + (s.lateCount || 0);
+      document.getElementById('kpiLeaveAbsent').textContent = (s.leaveCount || 0) + ' / ' + (s.absentCount || 0);
+      document.getElementById('kpiAtRisk').textContent = s.atRiskCount || 0;
+      document.getElementById('kpiThresholdLabel').textContent = 'ต่ำกว่าเกณฑ์ ' + (s.alertThreshold || 80) + '%';
+
+      // At-risk panel
+      const atRiskPanel = document.getElementById('atRiskPanel');
+      if (Array.isArray(s.atRiskStudents) && s.atRiskStudents.length > 0) {
+        atRiskPanel.classList.remove('hidden');
+        document.getElementById('atRiskList').innerHTML = s.atRiskStudents.map(function (st) {
+          return (
+            '<div class="bg-white rounded-xl border border-rose-200 p-3 flex items-center justify-between gap-2">' +
+              '<div class="min-w-0">' +
+                '<div class="font-heading font-semibold text-sm text-slate-900 truncate">' + escapeHtml(st.display_name) + '</div>' +
+                '<div class="text-xs text-slate-500">' + escapeHtml(st.classroom) + ' • ขาด ' + st.absent_days + ' วัน</div>' +
+              '</div>' +
+              '<span class="px-2.5 py-1 rounded-lg bg-rose-100 text-rose-700 font-heading font-bold text-xs shrink-0">' +
+                st.attendance_rate + '%' +
+              '</span>' +
+            '</div>'
+          );
+        }).join('');
+      } else {
+        atRiskPanel.classList.add('hidden');
+      }
+
+      // Daily chart bars
+      const chartEl = document.getElementById('dailyChartContainer');
+      if (!s.dailyStats || s.dailyStats.length === 0) {
+        chartEl.innerHTML = '<div class="text-sm text-slate-400 text-center py-6">ยังไม่มีประวัติการเช็คชื่อในช่วงเวลาที่เลือก</div>';
+      } else {
+        chartEl.innerHTML = s.dailyStats.map(function (d) {
+          const barColor = d.rate >= (s.alertThreshold || 80) ? 'bg-emerald-500' : 'bg-rose-500';
+          return (
+            '<div class="flex items-center gap-3 text-xs">' +
+              '<div class="w-24 font-mono text-slate-600 shrink-0">' + escapeHtml(d.date) + '</div>' +
+              '<div class="flex-1 bg-slate-100 rounded-full h-5 overflow-hidden relative">' +
+                '<div class="h-full ' + barColor + ' rounded-full transition-all" style="width:' + Math.min(100, d.rate) + '%"></div>' +
+              '</div>' +
+              '<div class="w-36 text-right text-slate-700 shrink-0">' +
+                '<strong>' + d.rate + '%</strong> <span class="text-slate-400">(มา ' + d.present + '/สาย ' + d.late + '/ขาด ' + d.absent + ')</span>' +
+              '</div>' +
+            '</div>'
+          );
+        }).join('');
+      }
+
+      // Student stats table
+      const tbody = document.getElementById('studentStatsTbody');
+      if (!s.studentStats || s.studentStats.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="8" class="px-4 py-6 text-center text-slate-400">ยังไม่มีข้อมูลนักเรียน</td></tr>';
+      } else {
+        tbody.innerHTML = s.studentStats.map(function (st) {
+          const rateText = st.attendance_rate === null ? 'ยังไม่เช็ค' : st.attendance_rate + '%';
+          const rateNum = st.attendance_rate === null ? 0 : st.attendance_rate;
+          const barCls = st.isAtRisk ? 'bg-rose-500' : 'bg-emerald-500';
+          const rowBg = st.isAtRisk ? 'bg-rose-50/50' : '';
+          return (
+            '<tr class="' + rowBg + '">' +
+              '<td class="px-4 py-3 font-medium text-slate-600">' + escapeHtml(st.number) + '</td>' +
+              '<td class="px-4 py-3 font-medium text-slate-900">' +
+                escapeHtml(st.display_name) +
+                (st.isAtRisk ? ' <span class="ml-1 text-[10px] px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 font-semibold">กลุ่มเสี่ยง</span>' : '') +
+              '</td>' +
+              '<td class="px-3 py-3 text-center text-slate-600">' + escapeHtml(st.classroom) + '</td>' +
+              '<td class="px-3 py-3 text-center font-semibold text-emerald-700">' + st.present_days + '</td>' +
+              '<td class="px-3 py-3 text-center font-semibold text-amber-600">' + st.late_days + '</td>' +
+              '<td class="px-3 py-3 text-center font-semibold text-sky-600">' + st.leave_days + '</td>' +
+              '<td class="px-3 py-3 text-center font-semibold text-rose-600">' + st.absent_days + '</td>' +
+              '<td class="px-4 py-3">' +
+                '<div class="flex items-center gap-2">' +
+                  '<div class="flex-1 bg-slate-100 rounded-full h-2 overflow-hidden">' +
+                    '<div class="h-full ' + barCls + '" style="width:' + Math.min(100, rateNum) + '%"></div>' +
+                  '</div>' +
+                  '<span class="text-xs font-semibold w-12 text-right ' + (st.isAtRisk ? 'text-rose-600' : 'text-slate-700') + '">' + rateText + '</span>' +
+                '</div>' +
+              '</td>' +
+            '</tr>'
+          );
+        }).join('');
+      }
+    }
+
+    /* ======================== TAB 3: STUDENTS ======================== */
+    function renderStudentsTable() {
+      const classFilter = document.getElementById('studentClassFilter').value;
+      const query = String(document.getElementById('studentSearch').value || '').trim().toLowerCase();
+
+      const filtered = appState.students.filter(function (s) {
+        const classOk = !classFilter || s.classroom === classFilter;
+        const qOk =
+          !query ||
+          String(s.student_id).toLowerCase().indexOf(query) !== -1 ||
+          String(s.full_name).toLowerCase().indexOf(query) !== -1;
+        return classOk && qOk;
+      });
+
+      const tbody = document.getElementById('studentsTbody');
+      if (filtered.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" class="px-4 py-8 text-center text-slate-400">ไม่พบรายชื่อนักเรียน</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(function (s) {
+        return (
+          '<tr class="hover:bg-slate-50">' +
+            '<td class="px-4 py-3 font-medium text-slate-600">' + escapeHtml(s.number) + '</td>' +
+            '<td class="px-4 py-3 font-mono text-xs text-slate-700">' + escapeHtml(s.student_id) + '</td>' +
+            '<td class="px-4 py-3 font-medium text-slate-900">' + escapeHtml((s.prefix || '') + s.full_name) + '</td>' +
+            '<td class="px-4 py-3"><span class="px-2 py-0.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-medium">' + escapeHtml(s.classroom) + '</span></td>' +
+            '<td class="px-4 py-3 text-slate-600">' + escapeHtml(s.parent_phone || '-') + '</td>' +
+            '<td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-xs">' + escapeHtml(s.status || 'กำลังศึกษา') + '</span></td>' +
+            '<td class="px-4 py-3 text-right">' +
+              '<button onclick="confirmDeleteStudent(\'' + escapeHtml(s.student_id) + '\', \'' + escapeHtml(s.full_name) + '\')" ' +
+              'class="px-2.5 py-1 rounded-lg text-xs font-medium text-rose-600 hover:bg-rose-50">ลบ</button>' +
+            '</td>' +
+          '</tr>'
+        );
+      }).join('');
+    }
+
+    function openAddStudentModal() {
+      document.getElementById('newStudentClass').value = appState.checkinClassroom || 'ม.1/1';
+      document.getElementById('addStudentModal').classList.remove('hidden');
+    }
+
+    function closeAddStudentModal() {
+      document.getElementById('addStudentModal').classList.add('hidden');
+      document.getElementById('addStudentForm').reset();
+    }
+
+    function submitAddStudent(e) {
+      e.preventDefault();
+      const student = {
+        student_id: document.getElementById('newStudentId').value.trim(),
+        prefix: document.getElementById('newStudentPrefix').value,
+        full_name: document.getElementById('newStudentName').value.trim(),
+        classroom: document.getElementById('newStudentClass').value.trim(),
+        number: document.getElementById('newStudentNumber').value ? Number(document.getElementById('newStudentNumber').value) : 0,
+        parent_phone: document.getElementById('newStudentPhone').value.trim()
+      };
+
+      const btn = document.getElementById('btnSubmitStudent');
+      btn.disabled = true;
+      btn.textContent = 'กำลังบันทึก...';
+
+      if (appState.isGasEnv) {
+        google.script.run
+          .withSuccessHandler(function (res) {
+            btn.disabled = false;
+            btn.textContent = 'บันทึกนักเรียน';
+            appState.students = res.students || [];
+            if (appState.classrooms.indexOf(student.classroom) === -1) {
+              appState.classrooms.push(student.classroom);
+              populateClassroomSelectors();
+            }
+            closeAddStudentModal();
+            renderStudentsTable();
+            loadCheckinForSelection();
+            showToast('เพิ่มนักเรียน "' + student.full_name + '" สำเร็จ', false);
+          })
+          .withFailureHandler(function (err) {
+            btn.disabled = false;
+            btn.textContent = 'บันทึกนักเรียน';
+            showToast('เพิ่มนักเรียนไม่สำเร็จ: ' + err.message, true);
+          })
+          .apiAddStudent(student);
+      } else {
+        btn.disabled = false;
+        btn.textContent = 'บันทึกนักเรียน';
+        student.number = student.number || appState.students.length + 1;
+        student.status = 'กำลังศึกษา';
+        appState.students.push(student);
+        closeAddStudentModal();
+        renderStudentsTable();
+        showToast('โหมดตัวอย่าง: เพิ่มนักเรียนแล้ว', false);
+      }
+    }
+
+    function confirmDeleteStudent(studentId, fullName) {
+      if (!confirm('ยืนยันการลบรายชื่อ "' + fullName + '" (รหัส ' + studentId + ') ออกจากชีต?')) return;
+      if (appState.isGasEnv) {
+        google.script.run
+          .withSuccessHandler(function (res) {
+            appState.students = res.students || [];
+            renderStudentsTable();
+            loadCheckinForSelection();
+            showToast('ลบรายชื่อนักเรียนเรียบร้อยแล้ว', false);
+          })
+          .withFailureHandler(function (err) {
+            showToast('ลบไม่สำเร็จ: ' + err.message, true);
+          })
+          .apiDeleteStudent(studentId);
+      } else {
+        appState.students = appState.students.filter(function (s) { return s.student_id !== studentId; });
+        renderStudentsTable();
+        showToast('โหมดตัวอย่าง: ลบนักเรียนแล้ว', false);
+      }
+    }
+
+    /* ======================== TAB 4: SETTINGS ======================== */
+    function renderSettingsForm() {
+      const form = document.getElementById('settingsForm');
+      if (!appState.settingsList || appState.settingsList.length === 0) {
+        form.innerHTML = '<div class="text-sm text-slate-400">ไม่พบข้อมูลการตั้งค่า</div>';
+        return;
+      }
+
+      form.innerHTML = appState.settingsList.map(function (item) {
+        let inputHtml = '';
+        if (item.key === 'PRIMARY_COLOR') {
+          inputHtml =
+            '<div class="flex items-center gap-2">' +
+              '<input type="color" id="colorPickerPreview" value="' + escapeHtml(item.value || '#2563EB') + '" ' +
+              'oninput="previewPrimaryColor(this.value)" class="w-11 h-10 rounded-xl border border-slate-300 cursor-pointer p-0.5 bg-white" />' +
+              '<input type="text" data-setting-key="' + escapeHtml(item.key) + '" id="settingInput-PRIMARY_COLOR" value="' + escapeHtml(item.value) + '" ' +
+              'oninput="previewPrimaryColor(this.value)" class="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono" />' +
+            '</div>';
+        } else if (item.key === 'SEMESTER') {
+          inputHtml =
+            '<select data-setting-key="SEMESTER" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">' +
+              ['1', '2', 'ฤดูร้อน'].map(function (opt) {
+                return '<option value="' + opt + '"' + (item.value === opt ? ' selected' : '') + '>' + opt + '</option>';
+              }).join('') +
+            '</select>';
+        } else if (item.key === 'ALLOW_PUBLIC') {
+          inputHtml =
+            '<select data-setting-key="ALLOW_PUBLIC" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">' +
+              '<option value="TRUE"' + (String(item.value).toUpperCase() !== 'FALSE' ? ' selected' : '') + '>TRUE (เปิดใช้งานสาธารณะ)</option>' +
+              '<option value="FALSE"' + (String(item.value).toUpperCase() === 'FALSE' ? ' selected' : '') + '>FALSE (ปิดชั่วคราว)</option>' +
+            '</select>';
+        } else if (item.key === 'LATE_CUTOFF_TIME') {
+          inputHtml =
+            '<input type="time" data-setting-key="' + escapeHtml(item.key) + '" value="' + escapeHtml(item.value || '08:15') + '" ' +
+            'class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />';
+        } else if (item.key === 'ATTENDANCE_ALERT_THRESHOLD') {
+          inputHtml =
+            '<input type="number" min="0" max="100" data-setting-key="' + escapeHtml(item.key) + '" value="' + escapeHtml(item.value || '80') + '" ' +
+            'class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />';
+        } else {
+          inputHtml =
+            '<input type="text" data-setting-key="' + escapeHtml(item.key) + '" value="' + escapeHtml(item.value) + '" ' +
+            'class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />';
+        }
+
+        return (
+          '<div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">' +
+            '<div class="flex items-center justify-between gap-2 mb-1">' +
+              '<label class="font-heading text-xs sm:text-sm font-semibold text-slate-800">' + escapeHtml(item.label) + '</label>' +
+              '<span class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-slate-200 text-slate-600">' + escapeHtml(item.key) + '</span>' +
+            '</div>' +
+            inputHtml +
+            '<p class="text-[11px] text-slate-500 mt-1.5">' + escapeHtml(item.description) + '</p>' +
+          '</div>'
+        );
+      }).join('');
+    }
+
+    function previewPrimaryColor(val) {
+      if (/^#[0-9A-Fa-f]{6}$/.test(val)) {
+        document.documentElement.style.setProperty('--primary-color', val);
+        const picker = document.getElementById('colorPickerPreview');
+        const input = document.getElementById('settingInput-PRIMARY_COLOR');
+        if (picker && picker.value.toLowerCase() !== val.toLowerCase()) picker.value = val;
+        if (input && input.value !== val) input.value = val;
+      }
+    }
+
+    function saveSettingsForm() {
+      const inputs = document.querySelectorAll('[data-setting-key]');
+      const updates = {};
+      inputs.forEach(function (el) {
+        updates[el.getAttribute('data-setting-key')] = el.value;
+      });
+
+      const btn = document.getElementById('btnSaveSettings');
+      btn.disabled = true;
+      btn.textContent = '⏳ กำลังบันทึก...';
+
+      if (appState.isGasEnv) {
+        google.script.run
+          .withSuccessHandler(function (res) {
+            btn.disabled = false;
+            btn.textContent = '💾 บันทึกการตั้งค่า';
+            appState.settingsList = res.settingsList || appState.settingsList;
+            applyConfigToUI(res.config);
+            showToast('บันทึกการตั้งค่าลงชีต "ตั้งค่า" เรียบร้อยแล้ว!', false);
+          })
+          .withFailureHandler(function (err) {
+            btn.disabled = false;
+            btn.textContent = '💾 บันทึกการตั้งค่า';
+            showToast('บันทึกการตั้งค่าไม่สำเร็จ: ' + err.message, true);
+          })
+          .apiUpdateSettings(updates);
+      } else {
+        btn.disabled = false;
+        btn.textContent = '💾 บันทึกการตั้งค่า';
+        appState.settingsList.forEach(function (item) {
+          if (updates[item.key] !== undefined) item.value = updates[item.key];
+        });
+        applyConfigToUI({
+          appTitle: updates.APP_TITLE,
+          schoolName: updates.SCHOOL_NAME,
+          logoUrl: updates.LOGO_URL,
+          primaryColor: updates.PRIMARY_COLOR,
+          academicYear: updates.ACADEMIC_YEAR,
+          semester: updates.SEMESTER,
+          teacherName: updates.TEACHER_NAME,
+          footerText: updates.FOOTER_TEXT,
+          allowPublic: String(updates.ALLOW_PUBLIC).toUpperCase() !== 'FALSE',
+          lateCutoffTime: updates.LATE_CUTOFF_TIME,
+          attendanceAlertThreshold: Number(updates.ATTENDANCE_ALERT_THRESHOLD) || 80
+        });
+        showToast('โหมดตัวอย่าง: อัปเดตธีมและการตั้งค่าแล้ว', false);
+      }
+    }
+
+    function runAutoSetupFromUI() {
+      if (!appState.isGasEnv) {
+        showToast('โหมดตัวอย่าง: ตรวจสอบโครงสร้าง 4 ชีตเรียบร้อยแล้ว', false);
+        return;
+      }
+      google.script.run
+        .withSuccessHandler(function (res) {
+          if (res.bootstrap) handleBootstrapData(res.bootstrap);
+          showToast('ตรวจสอบและสร้างชีตอัตโนมัติเรียบร้อยแล้ว!', false);
+        })
+        .withFailureHandler(function (err) {
+          showToast('เกิดข้อผิดพลาด: ' + err.message, true);
+        })
+        .apiRunSetup();
+    }
+
+    /* ======================== BOOTSTRAP ======================== */
+    function handleBootstrapData(res) {
+      document.getElementById('loadingBanner').classList.add('hidden');
+      document.getElementById('appMain').classList.remove('hidden');
+
+      appState.settingsList = res.settingsList || [];
+      appState.classrooms = res.classrooms || ['ม.1/1'];
+      appState.students = res.students || [];
+      appState.checkinDate = res.todayDate || new Date().toISOString().slice(0, 10);
+      appState.checkinClassroom = res.activeClassroom || appState.classrooms[0];
+      appState.checkinItems = (res.todayAttendance && res.todayAttendance.items) || [];
+      appState.hasSavedRecords = !!(res.todayAttendance && res.todayAttendance.hasSavedRecords);
+      appState.summary = res.summary || null;
+
+      applyConfigToUI(res.config);
+      populateClassroomSelectors();
+      document.getElementById('checkinDate').value = appState.checkinDate;
+      populateMonthFilter(res.summary && res.summary.availableMonths);
+      renderCheckinList();
+    }
+
+    function initApp() {
+      if (appState.isGasEnv) {
+        google.script.run
+          .withSuccessHandler(handleBootstrapData)
+          .withFailureHandler(function (err) {
+            document.getElementById('loadingBanner').innerHTML =
+              '<div class="bg-rose-50 border border-rose-200 rounded-2xl p-6 text-center text-rose-700 text-sm">' +
+              '❌ ไม่สามารถโหลดข้อมูลจาก Google Sheets ได้: ' + escapeHtml(err.message) +
+              '</div>';
+          })
+          .apiGetBootstrapData();
+      } else {
+        // โหมดตัวอย่างสำหรับทดสอบเปิด Index.html นอก Google Apps Script
+        const sampleStudents = [
+          { student_id: '67001', prefix: 'ด.ช.', full_name: 'ธนกฤต ใจดี', classroom: 'ม.1/1', number: 1, parent_phone: '081-234-5601', status: 'กำลังศึกษา' },
+          { student_id: '67002', prefix: 'ด.ช.', full_name: 'ปวริศร์ รักเรียน', classroom: 'ม.1/1', number: 2, parent_phone: '081-234-5602', status: 'กำลังศึกษา' },
+          { student_id: '67003', prefix: 'ด.ช.', full_name: 'ภูมิพัฒน์ สุขสันต์', classroom: 'ม.1/1', number: 3, parent_phone: '081-234-5603', status: 'กำลังศึกษา' },
+          { student_id: '67004', prefix: 'ด.ญ.', full_name: 'ณัฐธิดา ศรีสวัสดิ์', classroom: 'ม.1/1', number: 4, parent_phone: '081-234-5604', status: 'กำลังศึกษา' },
+          { student_id: '67005', prefix: 'ด.ญ.', full_name: 'พิมพ์ชนก มั่นคง', classroom: 'ม.1/1', number: 5, parent_phone: '081-234-5605', status: 'กำลังศึกษา' },
+          { student_id: '67006', prefix: 'ด.ญ.', full_name: 'อริสรา แก้วใส', classroom: 'ม.1/1', number: 6, parent_phone: '081-234-5606', status: 'กำลังศึกษา' }
+        ];
+        handleBootstrapData({
+          ok: true,
+          config: {
+            appTitle: 'ระบบเช็คชื่อนักเรียนและสรุปสถิติการมาเรียน',
+            schoolName: 'โรงเรียนตัวอย่างวิทยาคม',
+            logoUrl: '',
+            primaryColor: '#2563EB',
+            academicYear: '2570',
+            semester: '1',
+            teacherName: 'คุณครูประจำชั้น ม.1/1',
+            footerText: 'พัฒนาด้วย Google Apps Script • คลังเว็บแอพแจกครู',
+            allowPublic: true,
+            lateCutoffTime: '08:15',
+            defaultClassroom: 'ม.1/1',
+            attendanceAlertThreshold: 80
+          },
+          settingsList: [
+            { key: 'APP_TITLE', label: 'ชื่อเว็บแอพ', value: 'ระบบเช็คชื่อนักเรียนและสรุปสถิติการมาเรียน', description: 'ชื่อที่แสดงบนหัวเว็บและรายงาน' },
+            { key: 'SCHOOL_NAME', label: 'ชื่อโรงเรียน/สถานศึกษา', value: 'โรงเรียนตัวอย่างวิทยาคม', description: 'ชื่อสถานศึกษา' },
+            { key: 'LOGO_URL', label: 'ลิงก์รูปภาพโลโก้โรงเรียน', value: '', description: 'URL รูปโลโก้ PNG/JPG' },
+            { key: 'PRIMARY_COLOR', label: 'สีหลักของธีม (Hex)', value: '#2563EB', description: 'ปรับสีธีมได้ทันทีแบบเรียลไทม์' },
+            { key: 'ACADEMIC_YEAR', label: 'ปีการศึกษา', value: '2570', description: 'ปีการศึกษา พ.ศ.' },
+            { key: 'SEMESTER', label: 'ภาคเรียน', value: '1', description: 'ภาคเรียนปัจจุบัน' },
+            { key: 'TEACHER_NAME', label: 'ชื่อครูผู้รับผิดชอบ', value: 'คุณครูประจำชั้น ม.1/1', description: 'ชื่อครูผู้เช็คชื่อ' },
+            { key: 'FOOTER_TEXT', label: 'ข้อความส่วนท้ายเว็บ', value: 'พัฒนาด้วย Google Apps Script • คลังเว็บแอพแจกครู', description: 'ข้อความด้านล่าง' },
+            { key: 'ALLOW_PUBLIC', label: 'เปิดใช้งานแบบสาธารณะ', value: 'TRUE', description: 'TRUE = เปิด, FALSE = ปิด' },
+            { key: 'LATE_CUTOFF_TIME', label: 'เวลาตัดมาสาย', value: '08:15', description: 'เวลาเริ่มนับว่ามาสาย' },
+            { key: 'DEFAULT_CLASSROOM', label: 'ห้องเรียนเริ่มต้น', value: 'ม.1/1', description: 'ห้องเรียนค่าเริ่มต้น' },
+            { key: 'ATTENDANCE_ALERT_THRESHOLD', label: 'เกณฑ์แจ้งเตือนร้อยละการมาเรียน (%)', value: '80', description: 'ต่ำกว่าเกณฑ์นี้จะแจ้งเตือนกลุ่มเสี่ยง' }
+          ],
+          classrooms: ['ม.1/1'],
+          activeClassroom: 'ม.1/1',
+          students: sampleStudents,
+          todayDate: '2027-01-04',
+          todayAttendance: {
+            hasSavedRecords: false,
+            items: sampleStudents.map(function (s) {
+              return { student_id: s.student_id, display_name: s.prefix + s.full_name, classroom: s.classroom, number: s.number, status: '', note: '' };
+            })
+          },
+          summary: {
+            alertThreshold: 80,
+            totalStudents: 6,
+            totalDays: 1,
+            presentCount: 4,
+            lateCount: 1,
+            leaveCount: 0,
+            absentCount: 1,
+            overallAttendanceRate: 83.3,
+            atRiskCount: 1,
+            availableMonths: ['2027-01'],
+            atRiskStudents: [{ display_name: 'ด.ช.ภูมิพัฒน์ สุขสันต์', classroom: 'ม.1/1', absent_days: 1, attendance_rate: 0 }],
+            dailyStats: [{ date: '2027-01-04', present: 4, late: 1, leave: 0, absent: 1, total: 6, rate: 83.3 }],
+            studentStats: sampleStudents.map(function (s, idx) {
+              const absent = idx === 2 ? 1 : 0;
+              const late = idx === 1 ? 1 : 0;
+              const present = idx === 2 || idx === 1 ? 0 : 1;
+              const rate = idx === 2 ? 0 : 100;
+              return {
+                student_id: s.student_id,
+                number: s.number,
+                display_name: s.prefix + s.full_name,
+                classroom: s.classroom,
+                present_days: present,
+                late_days: late,
+                leave_days: 0,
+                absent_days: absent,
+                total_days: 1,
+                attendance_rate: rate,
+                isAtRisk: rate < 80
+              };
+            })
+          }
+        });
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>

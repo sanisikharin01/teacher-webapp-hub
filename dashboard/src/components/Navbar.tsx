@@ -1,0 +1,175 @@
+import { useState } from 'react';
+import {
+  CalendarDays,
+  FolderOpen,
+  GraduationCap,
+  LayoutDashboard,
+  LayoutGrid,
+  Layers,
+  Menu,
+  RefreshCw,
+  X,
+} from 'lucide-react';
+import type { DashboardSection, ProjectInfo } from '../types/catalog';
+
+interface NavbarProps {
+  project: ProjectInfo;
+  activeSection: DashboardSection;
+  onNavigate: (section: DashboardSection) => void;
+  onOpenSyncModal: () => void;
+  isLiveSynced: boolean;
+  isRefreshing: boolean;
+}
+
+const NAV_ITEMS: { id: DashboardSection; label: string; icon: typeof LayoutDashboard }[] = [
+  { id: 'overview', label: 'ภาพรวม', icon: LayoutDashboard },
+  { id: 'calendar', label: 'ปฏิทินรายเดือน', icon: CalendarDays },
+  { id: 'catalog', label: 'คลังเว็บแอพ', icon: LayoutGrid },
+  { id: 'architecture', label: 'มาตรฐาน & Automation', icon: Layers },
+];
+
+export function Navbar({
+  project,
+  activeSection,
+  onNavigate,
+  onOpenSyncModal,
+  isLiveSynced,
+  isRefreshing,
+}: NavbarProps) {
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  const handleNavClick = (section: DashboardSection) => {
+    setMobileMenuOpen(false);
+    onNavigate(section);
+  };
+
+  return (
+    <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 backdrop-blur-md">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="flex h-16 items-center justify-between gap-3">
+          {/* Brand */}
+          <button
+            type="button"
+            onClick={() => handleNavClick('overview')}
+            className="flex shrink-0 items-center gap-2.5 text-left group focus:outline-none cursor-pointer"
+          >
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#1E3A8A] to-[#2563EB] text-white shadow-sm shadow-blue-900/20 transition-transform group-hover:scale-105">
+              <GraduationCap className="h-5 w-5" />
+            </div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <span className="font-display whitespace-nowrap text-base font-bold tracking-tight text-slate-900 sm:text-lg">
+                  {project.name}
+                </span>
+              </div>
+              <div className="hidden items-center gap-1.5 text-[11px] font-medium text-blue-700 sm:flex">
+                <span className="inline-flex items-center whitespace-nowrap rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-700 ring-1 ring-blue-200/80">
+                  {project.cadence} • Apps Script
+                </span>
+              </div>
+            </div>
+          </button>
+
+          {/* Desktop Navigation */}
+          <nav aria-label="เมนูหลัก" className="hidden items-center gap-1 lg:flex">
+            {NAV_ITEMS.map((item) => {
+              const Icon = item.icon;
+              const isActive = activeSection === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => handleNavClick(item.id)}
+                  className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium transition-colors cursor-pointer ${
+                    isActive
+                      ? 'bg-blue-50 text-blue-700 ring-1 ring-blue-200/80'
+                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                  }`}
+                >
+                  <Icon className="h-4 w-4 shrink-0" />
+                  <span>{item.label}</span>
+                </button>
+              );
+            })}
+          </nav>
+
+          {/* Action Buttons */}
+          <div className="flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={onOpenSyncModal}
+              className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-3 py-2 text-xs font-semibold transition-all cursor-pointer sm:text-sm ${
+                isLiveSynced
+                  ? 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                  : 'border-slate-200 bg-white text-slate-700 hover:border-blue-300 hover:bg-blue-50/50 hover:text-blue-700'
+              }`}
+              title="เชื่อมต่อหรือตั้งค่าซิงค์ข้อมูลสดจาก Master Google Sheet"
+            >
+              <RefreshCw className={`h-4 w-4 shrink-0 ${isRefreshing ? 'animate-spin' : ''}`} />
+              <span className="hidden sm:inline">ซิงค์ข้อมูลสด</span>
+              <span
+                className={`h-2 w-2 rounded-full ${
+                  isLiveSynced ? 'bg-emerald-500 animate-pulse' : 'bg-slate-300'
+                }`}
+              />
+            </button>
+
+            {project.driveRootUrl && (
+              <a
+                href={project.driveRootUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#1E3A8A] px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition-all hover:bg-[#1D4ED8] hover:shadow sm:text-sm"
+              >
+                <FolderOpen className="h-4 w-4 shrink-0" />
+                <span className="hidden md:inline">Google Drive</span>
+                <span className="md:hidden">Drive</span>
+              </a>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((prev) => !prev)}
+              aria-label="เปิดเมนูนำทาง"
+              className="inline-flex items-center justify-center rounded-lg border border-slate-200 p-2 text-slate-600 hover:bg-slate-100 lg:hidden cursor-pointer"
+            >
+              {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            </button>
+          </div>
+        </div>
+
+        {/* Tablet/Mobile compact nav bar */}
+        {mobileMenuOpen && (
+          <div className="border-t border-slate-100 py-3 lg:hidden">
+            <div className="mb-2 sm:hidden">
+              <span className="inline-flex items-center rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-semibold text-blue-700 ring-1 ring-blue-200/70">
+                {project.cadence} • Google Sheets + Apps Script
+              </span>
+            </div>
+            <nav className="grid grid-cols-1 gap-1 sm:grid-cols-2">
+              {NAV_ITEMS.map((item) => {
+                const Icon = item.icon;
+                const isActive = activeSection === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => handleNavClick(item.id)}
+                    className={`flex items-center gap-2 rounded-lg px-3 py-2.5 text-left text-sm font-medium transition-colors cursor-pointer ${
+                      isActive
+                        ? 'bg-blue-50 text-blue-700 ring-1 ring-blue-200/80'
+                        : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                    }`}
+                  >
+                    <Icon className="h-4 w-4 shrink-0" />
+                    <span>{item.label}</span>
+                  </button>
+                );
+              })}
+            </nav>
+          </div>
+        )}
+      </div>
+    </header>
+  );
+}

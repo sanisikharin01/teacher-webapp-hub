@@ -1,0 +1,16 @@
+{
+  "name": "teacher-webapp-hub",
+  "version": "1.0.0",
+  "private": true,
+  "description": "คลังเว็บแอพแจกครู (สัปดาห์ละ 1 เว็บ) โครงสร้างมาตรฐาน Google Sheets + Apps Script พร้อมปฏิทินรายเดือน ระบบ Automation และแดชบอร์ดหลัก",
+  "scripts": {
+    "validate": "node scripts/validate_catalog.mjs",
+    "test:gas": "node tests/test_gas_core.mjs",
+    "scaffold": "node scripts/scaffold_weekly_app.mjs",
+    "sync:drive": "node scripts/sync_to_gdrive.mjs",
+    "dashboard:install": "npm --prefix dashboard install",
+    "dashboard:dev": "npm --prefix dashboard run dev",
+    "dashboard:build": "npm --prefix dashboard run build",
+    "test": "npm run validate && npm run test:gas"
+  }
+}

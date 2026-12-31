@@ -1,0 +1,90 @@
+export type AppStatus = 'completed' | 'in_progress' | 'planned';
+
+export type DashboardSection = 'overview' | 'calendar' | 'catalog' | 'architecture';
+
+export interface ProjectInfo {
+  name: string;
+  subtitle: string;
+  cadence: string;
+  driveRootFolderId: string;
+  driveRootUrl: string;
+  masterFolderId?: string;
+  masterSheetId?: string;
+  masterCopyUrl?: string;
+  templateSheetId?: string;
+  liveJsonApiUrl?: string;
+  lastUpdated: string;
+}
+
+export interface MonthPlan {
+  id: string;
+  label: string;
+  shortLabel: string;
+  yearBE: number;
+  yearCE: number;
+  monthNumber: number;
+  theme: string;
+  appIds: string[];
+  driveFolderId?: string;
+  driveFolderUrl?: string;
+}
+
+export interface WebAppItem {
+  id: string;
+  week: string;
+  month: string;
+  releaseDate: string;
+  releaseDateTh: string;
+  title: string;
+  shortTitle: string;
+  category: string;
+  status: AppStatus;
+  progress: number;
+  slug: string;
+  localPath: string;
+  description: string;
+  features: string[];
+  sheets: string[];
+  customSettingsKeys: string[];
+  assignedAgent: string;
+  driveFolderId?: string;
+  driveFolderUrl?: string;
+  sheetFileId?: string;
+  copyUrl?: string;
+  setupSteps: string[];
+}
+
+export interface CatalogData {
+  project: ProjectInfo;
+  months: MonthPlan[];
+  apps: WebAppItem[];
+}
+
+export interface SettingsField {
+  key: string;
+  label: string;
+  defaultValue: string;
+  type: string;
+  options?: string[];
+  required: boolean;
+  description: string;
+}
+
+export interface SettingsStandard {
+  version: string;
+  standardName: string;
+  description: string;
+  sheetName: string;
+  headerBg: string;
+  headerFontColor: string;
+  freezeRows: number;
+  headers: string[];
+  columnWidths: number[];
+  autoCreatePolicy: {
+    createIfMissing: boolean;
+    preserveExistingValues: boolean;
+    appendMissingKeys: boolean;
+    customKeysAllowed: boolean;
+  };
+  fields: SettingsField[];
+}

@@ -1,0 +1,137 @@
+name: Weekly Teacher Web App Hub Automation
+
+on:
+  schedule:
+    # Every Monday at 07:00 ICT (00:00 UTC)
+    - cron: '0 0 * * 1'
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      deploy_target:
+        description: 'Optional deploy target (none, cloudflare-pages)'
+        required: false
+        default: 'cloudflare-pages'
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: teacher-webapp-hub-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validate-and-test:
+    name: Validate Catalog, GAS Core & XLSX Schemas
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install openpyxl for XLSX schema verification
+        run: python3 -m pip install --upgrade pip openpyxl
+
+      - name: Sync & validate catalog.json
+        run: node scripts/validate_catalog.mjs --sync
+
+      - name: Run Google Apps Script core unit tests
+        run: npm run test:gas
+
+      - name: Verify XLSX generation for Master, Settings Standard & all app schemas
+        run: |
+          python3 scripts/generate_xlsx.py --verify data/settings-standard.json
+          python3 scripts/generate_xlsx.py --verify templates/master-control/schema.json
+          for schema in apps/*/*/schema.json; do
+            if [ -f "$schema" ]; then
+              python3 scripts/generate_xlsx.py --verify "$schema"
+            fi
+          done
+
+  build-dashboard:
+    name: Sync Catalog & Build Web Dashboard
+    needs: validate-and-test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: dashboard/package-lock.json
+
+      - name: Sync data/catalog.json to dashboard/public/
+        run: node scripts/validate_catalog.mjs --sync
+
+      - name: Install dashboard dependencies
+        run: npm --prefix dashboard ci
+
+      - name: Build dashboard (Vite + TypeScript)
+        run: npm run dashboard:build
+
+      - name: Verify dashboard/dist/catalog.json exists
+        run: test -s dashboard/dist/catalog.json
+
+      - name: Upload dashboard dist artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: teacher-webapp-hub-dashboard
+          path: dashboard/dist
+          retention-days: 14
+
+  deploy-cloudflare-pages:
+    name: Deploy to Cloudflare Pages (Optional)
+    needs: build-dashboard
+    runs-on: ubuntu-latest
+    # Runs automatically when CLOUDFLARE_API_TOKEN & CLOUDFLARE_ACCOUNT_ID repository secrets are configured.
+    # Required GitHub Secrets:
+    #   - CLOUDFLARE_API_TOKEN
+    #   - CLOUDFLARE_ACCOUNT_ID
+    # Optional GitHub Variable:
+    #   - CLOUDFLARE_PAGES_PROJECT (defaults to "teacher-webapp-hub")
+    if: >-
+      github.event_name != 'pull_request' &&
+      (github.event_name != 'workflow_dispatch' || inputs.deploy_target != 'none')
+    steps:
+      - name: Check Cloudflare credentials
+        id: cf_check
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -n "$CF_TOKEN" ] && [ -n "$CF_ACCOUNT" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "ℹ️ Cloudflare secrets (CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID) not set — skipping deploy."
+          fi
+
+      - name: Download built dashboard artifact
+        if: steps.cf_check.outputs.enabled == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: teacher-webapp-hub-dashboard
+          path: dashboard/dist
+
+      - name: Publish dashboard/dist to Cloudflare Pages
+        if: steps.cf_check.outputs.enabled == 'true'
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy dashboard/dist --project-name=${{ vars.CLOUDFLARE_PAGES_PROJECT || 'teacher-webapp-hub' }}

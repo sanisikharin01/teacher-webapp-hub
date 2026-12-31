@@ -1,0 +1,110 @@
+{
+  "version": "1.0.0",
+  "standardName": "มาตรฐานชีตตั้งค่า (Teacher Web App Hub Settings Standard)",
+  "description": "โครงสร้างมาตรฐานของชีต \"ตั้งค่า\" ที่ทุกเว็บแอพในโครงการคลังเว็บแอพแจกครูต้องสร้างอัตโนมัติเมื่อติดตั้งหรือรันครั้งแรก เพื่อให้ครูปรับแต่งชื่อโรงเรียน โลโก้ สีธีม ปีการศึกษา และสิทธิ์การใช้งานได้เองโดยไม่ต้องแก้โค้ด",
+  "sheetName": "ตั้งค่า",
+  "headerBg": "#1E3A8A",
+  "headerFontColor": "#FFFFFF",
+  "freezeRows": 1,
+  "headers": [
+    "key",
+    "label",
+    "value",
+    "description"
+  ],
+  "columnWidths": [
+    180,
+    220,
+    280,
+    360
+  ],
+  "autoCreatePolicy": {
+    "createIfMissing": true,
+    "preserveExistingValues": true,
+    "appendMissingKeys": true,
+    "customKeysAllowed": true
+  },
+  "fields": [
+    {
+      "key": "APP_TITLE",
+      "label": "ชื่อเว็บแอพ",
+      "defaultValue": "ระบบจัดการเรียนการสอนออนไลน์",
+      "type": "string",
+      "required": true,
+      "description": "ชื่อเว็บแอพที่แสดงบนแถบหัวเว็บ แท็บเบราว์เซอร์ และหัวเอกสารรายงาน"
+    },
+    {
+      "key": "SCHOOL_NAME",
+      "label": "ชื่อโรงเรียน/สถานศึกษา",
+      "defaultValue": "โรงเรียนตัวอย่างวิทยาคม",
+      "type": "string",
+      "required": true,
+      "description": "ชื่อโรงเรียนหรือสถานศึกษาที่แสดงในหน้าหลักและหัวรายงานพิมพ์"
+    },
+    {
+      "key": "LOGO_URL",
+      "label": "ลิงก์รูปภาพโลโก้โรงเรียน",
+      "defaultValue": "",
+      "type": "url",
+      "required": false,
+      "description": "URL รูปโลโก้โรงเรียน (รองรับ PNG/JPG หรือลิงก์รูปภาพสาธารณะ หากเว้นว่างจะใช้ไอคอนเริ่มต้น)"
+    },
+    {
+      "key": "PRIMARY_COLOR",
+      "label": "สีหลักของธีม (Hex)",
+      "defaultValue": "#2563EB",
+      "type": "color",
+      "required": true,
+      "description": "รหัสสีหลักแบบ Hex สำหรับปุ่ม แถบหัวเว็บ และไฮไลต์สำคัญ เช่น #2563EB หรือ #0F766E"
+    },
+    {
+      "key": "ACADEMIC_YEAR",
+      "label": "ปีการศึกษา",
+      "defaultValue": "2570",
+      "type": "string",
+      "required": true,
+      "description": "ปีการศึกษาปัจจุบันในรูปแบบ พ.ศ. 4 หลัก เช่น 2570"
+    },
+    {
+      "key": "SEMESTER",
+      "label": "ภาคเรียน",
+      "defaultValue": "1",
+      "type": "enum",
+      "options": [
+        "1",
+        "2",
+        "ฤดูร้อน"
+      ],
+      "required": true,
+      "description": "ภาคเรียนปัจจุบันที่ใช้บันทึกข้อมูลและสรุปรายงาน (1, 2 หรือ ฤดูร้อน)"
+    },
+    {
+      "key": "TEACHER_NAME",
+      "label": "ชื่อครูผู้รับผิดชอบ",
+      "defaultValue": "คุณครูผู้ดูแลระบบ",
+      "type": "string",
+      "required": true,
+      "description": "ชื่อ-นามสกุลครูผู้สอนหรือผู้ดูแลระบบ สำหรับแสดงท้ายรายงานและข้อมูลติดต่อ"
+    },
+    {
+      "key": "FOOTER_TEXT",
+      "label": "ข้อความส่วนท้ายเว็บ",
+      "defaultValue": "พัฒนาด้วย Google Apps Script • คลังเว็บแอพแจกครู",
+      "type": "string",
+      "required": false,
+      "description": "ข้อความลิขสิทธิ์หรือข้อมูลติดต่อที่แสดงบริเวณด้านล่างของทุกหน้าเว็บแอพ"
+    },
+    {
+      "key": "ALLOW_PUBLIC",
+      "label": "เปิดใช้งานแบบสาธารณะ",
+      "defaultValue": "TRUE",
+      "type": "boolean",
+      "options": [
+        "TRUE",
+        "FALSE"
+      ],
+      "required": true,
+      "description": "กำหนดการเปิดใช้งานหน้าสำหรับนักเรียน/ผู้ปกครอง (TRUE = เปิดให้เข้าถึงได้, FALSE = ปิดชั่วคราว)"
+    }
+  ]
+}
