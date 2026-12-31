@@ -18,7 +18,7 @@
     "masterSheetId": "1olPUKufSBtnMIjbAHmmX3AE36WEhL9RDsafXZrRGNHY",
     "masterCopyUrl": "https://docs.google.com/spreadsheets/d/1olPUKufSBtnMIjbAHmmX3AE36WEhL9RDsafXZrRGNHY/copy",
     "liveJsonApiUrl": "",
-    "lastUpdated": "2026-12-31T05:22:04Z",
+    "lastUpdated": "2026-12-31T14:29:53Z",
     "templateSheetId": "1HCL7vmnXUYbey79Hef8DC18GVyRDQJFiT0UQkzA6n0c"
   },
   "months": [
@@ -159,7 +159,7 @@
         "gatesTotal": 6,
         "codeGatesPassed": 5,
         "codeGatesTotal": 5,
-        "lastCheckedAt": "2026-12-31T14:11:42.752Z",
+        "lastCheckedAt": "2026-12-31T14:29:53.599Z",
         "boundScriptInstalled": true,
         "driveSharedPublicly": true,
         "releaseState": "ready_for_teachers",
@@ -294,7 +294,7 @@
         "gatesTotal": 6,
         "codeGatesPassed": 5,
         "codeGatesTotal": 5,
-        "lastCheckedAt": "2026-12-31T14:11:42.752Z",
+        "lastCheckedAt": "2026-12-31T14:29:53.599Z",
         "boundScriptInstalled": true,
         "driveSharedPublicly": true,
         "releaseState": "ready_for_teachers",
@@ -425,14 +425,14 @@
       "demoUrl": "./demos/APP-2027-03.html",
       "qa": {
         "codeQaStatus": "passed",
-        "gatesPassed": 5,
+        "gatesPassed": 6,
         "gatesTotal": 6,
         "codeGatesPassed": 5,
         "codeGatesTotal": 5,
-        "lastCheckedAt": "2026-12-31T14:11:42.752Z",
+        "lastCheckedAt": "2026-12-31T14:29:53.599Z",
         "boundScriptInstalled": true,
-        "driveSharedPublicly": false,
-        "releaseState": "code_verified_pending_script_bind",
+        "driveSharedPublicly": true,
+        "releaseState": "ready_for_teachers",
         "gates": [
           {
             "gate": 1,
@@ -483,10 +483,10 @@
             "gate": 6,
             "id": "gate_6_release_readiness",
             "name": "Drive & Bound-Script Release Readiness Gate",
-            "status": "pending",
-            "passed": false,
+            "status": "passed",
+            "passed": true,
             "errorCount": 0,
-            "warningCount": 2
+            "warningCount": 0
           }
         ]
       },

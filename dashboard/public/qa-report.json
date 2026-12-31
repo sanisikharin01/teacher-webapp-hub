@@ -1,11 +1,11 @@
 {
   "schemaVersion": "1.0.0",
-  "generatedAt": "2026-12-31T14:11:42.752Z",
+  "generatedAt": "2026-12-31T14:29:53.599Z",
   "summary": {
     "appsAudited": 3,
     "codeQaPassedCount": 3,
     "codeQaFailedCount": 0,
-    "readyForPublicCount": 0
+    "readyForPublicCount": 3
   },
   "apps": [
     {
@@ -13,16 +13,16 @@
       "week": "W01A",
       "title": "ระบบเช็คชื่อนักเรียนและสรุปสถิติการมาเรียน",
       "localPath": "apps/2027-01/W01-student-attendance",
-      "checkedAt": "2026-12-31T14:11:42.752Z",
+      "checkedAt": "2026-12-31T14:29:53.599Z",
       "codeQaStatus": "passed",
       "codeQaPassed": true,
       "codeGatesPassed": 5,
       "codeGatesTotal": 5,
-      "gatesPassed": 5,
+      "gatesPassed": 6,
       "gatesTotal": 6,
-      "boundScriptInstalled": false,
-      "driveSharedPublicly": false,
-      "releaseState": "code_verified_pending_script_bind",
+      "boundScriptInstalled": true,
+      "driveSharedPublicly": true,
+      "releaseState": "ready_for_teachers",
       "gates": [
         {
           "gate": 1,
@@ -133,23 +133,21 @@
           "gate": 6,
           "id": "gate_6_release_readiness",
           "name": "Drive & Bound-Script Release Readiness Gate",
-          "passed": false,
+          "passed": true,
           "codeQaPassed": true,
           "hasSheetFileId": true,
           "copyUrlValid": true,
-          "boundScriptInstalled": false,
-          "driveSharedPublicly": false,
-          "releaseState": "code_verified_pending_script_bind",
+          "boundScriptInstalled": true,
+          "driveSharedPublicly": true,
+          "releaseState": "ready_for_teachers",
           "driveCheckResult": null,
           "details": [
-            "Drive Spreadsheet linked: 1GGfNVYcVYqmcELj8Nd_s6aFi2SQJemh6Mp1Anh5lfMc (/copy URL valid)",
-            "Recorded release flags: boundScriptInstalled=false, driveSharedPublicly=false"
+            "Drive Spreadsheet linked: 1lFOsZu42y1ZPzROKxK4mqoFvx-65L75ClgIJ7VVybKY (/copy URL valid)",
+            "Recorded release flags: boundScriptInstalled=true, driveSharedPublicly=true"
           ],
-          "warnings": [
-            "Manual step pending: paste Code.gs, Index.html, appsscript.json into Bound Apps Script editor",
-            "Manual step pending: share Google Sheet as \"Anyone with the link → Viewer\" so /copy works for teachers"
-          ],
-          "errors": []
+          "warnings": [],
+          "errors": [],
+          "status": "passed"
         }
       ]
     },
@@ -158,16 +156,16 @@
       "week": "W01B",
       "title": "ระบบส่งงานออนไลน์และตรวจให้คะแนนเก็บ",
       "localPath": "apps/2027-01/W01B-homework-tracker",
-      "checkedAt": "2026-12-31T14:11:42.752Z",
+      "checkedAt": "2026-12-31T14:29:53.599Z",
       "codeQaStatus": "passed",
       "codeQaPassed": true,
       "codeGatesPassed": 5,
       "codeGatesTotal": 5,
-      "gatesPassed": 5,
+      "gatesPassed": 6,
       "gatesTotal": 6,
-      "boundScriptInstalled": false,
-      "driveSharedPublicly": false,
-      "releaseState": "code_verified_pending_script_bind",
+      "boundScriptInstalled": true,
+      "driveSharedPublicly": true,
+      "releaseState": "ready_for_teachers",
       "gates": [
         {
           "gate": 1,
@@ -273,23 +271,21 @@
           "gate": 6,
           "id": "gate_6_release_readiness",
           "name": "Drive & Bound-Script Release Readiness Gate",
-          "passed": false,
+          "passed": true,
           "codeQaPassed": true,
           "hasSheetFileId": true,
           "copyUrlValid": true,
-          "boundScriptInstalled": false,
-          "driveSharedPublicly": false,
-          "releaseState": "code_verified_pending_script_bind",
+          "boundScriptInstalled": true,
+          "driveSharedPublicly": true,
+          "releaseState": "ready_for_teachers",
           "driveCheckResult": null,
           "details": [
-            "Drive Spreadsheet linked: 18wnkagSxxUGPfkQIq-8fLdYhv2HAOrU0fvw00vBvw8Y (/copy URL valid)",
-            "Recorded release flags: boundScriptInstalled=false, driveSharedPublicly=false"
+            "Drive Spreadsheet linked: 1E90F8xg_y8-RphVifFY06eHpprR18L_sbm517o1QqeY (/copy URL valid)",
+            "Recorded release flags: boundScriptInstalled=true, driveSharedPublicly=true"
           ],
-          "warnings": [
-            "Manual step pending: paste Code.gs, Index.html, appsscript.json into Bound Apps Script editor",
-            "Manual step pending: share Google Sheet as \"Anyone with the link → Viewer\" so /copy works for teachers"
-          ],
-          "errors": []
+          "warnings": [],
+          "errors": [],
+          "status": "passed"
         }
       ]
     },
@@ -298,16 +294,16 @@
       "week": "W02A",
       "title": "ระบบสุ่มชื่อ แบ่งกลุ่ม และสะสมแต้มความดี",
       "localPath": "apps/2027-01/W02A-classroom-gamification",
-      "checkedAt": "2026-12-31T14:11:42.752Z",
+      "checkedAt": "2026-12-31T14:29:53.599Z",
       "codeQaStatus": "passed",
       "codeQaPassed": true,
       "codeGatesPassed": 5,
       "codeGatesTotal": 5,
-      "gatesPassed": 5,
+      "gatesPassed": 6,
       "gatesTotal": 6,
-      "boundScriptInstalled": false,
-      "driveSharedPublicly": false,
-      "releaseState": "code_verified_pending_script_bind",
+      "boundScriptInstalled": true,
+      "driveSharedPublicly": true,
+      "releaseState": "ready_for_teachers",
       "gates": [
         {
           "gate": 1,
@@ -410,23 +406,21 @@
           "gate": 6,
           "id": "gate_6_release_readiness",
           "name": "Drive & Bound-Script Release Readiness Gate",
-          "passed": false,
+          "passed": true,
           "codeQaPassed": true,
           "hasSheetFileId": true,
           "copyUrlValid": true,
-          "boundScriptInstalled": false,
-          "driveSharedPublicly": false,
-          "releaseState": "code_verified_pending_script_bind",
+          "boundScriptInstalled": true,
+          "driveSharedPublicly": true,
+          "releaseState": "ready_for_teachers",
           "driveCheckResult": null,
           "details": [
-            "Drive Spreadsheet linked: 1CTi-rZgYrLPpxa60C7UrU9QqViyyILivWdKL5eWyiU4 (/copy URL valid)",
-            "Recorded release flags: boundScriptInstalled=false, driveSharedPublicly=false"
+            "Drive Spreadsheet linked: 1W1iMxZMDcl7haBwLDVQ1XSHmTJwCCfVZiPZlr4r1PWw (/copy URL valid)",
+            "Recorded release flags: boundScriptInstalled=true, driveSharedPublicly=false"
           ],
-          "warnings": [
-            "Manual step pending: paste Code.gs, Index.html, appsscript.json into Bound Apps Script editor",
-            "Manual step pending: share Google Sheet as \"Anyone with the link → Viewer\" so /copy works for teachers"
-          ],
-          "errors": []
+          "warnings": [],
+          "errors": [],
+          "status": "passed"
         }
       ]
     }
