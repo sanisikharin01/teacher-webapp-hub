@@ -47,7 +47,7 @@ function parseArgs(argv) {
     appId: '',
     maxRetries: 3,
     dryRun: false,
-    model: process.env.GEMINI_MODEL || 'gemini-2.5-pro',
+    model: process.env.GEMINI_MODEL || 'gemini-3.8-flash',
   };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
@@ -212,34 +212,66 @@ function parseGeminiResponseJson(apiResponse) {
 }
 
 async function callGemini(contents, { model, apiKey, apiBase }) {
-  const url = `${apiBase.replace(/\/+$/, '')}/v1beta/models/${encodeURIComponent(
-    model
-  )}:generateContent?key=${encodeURIComponent(apiKey)}`;
+  const candidates = Array.from(
+    new Set([model, 'gemini-3.8-flash', 'gemini-2.5-flash', 'gemini-2.0-flash'].filter(Boolean))
+  );
+  let lastErr = null;
 
-  const resp = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json; charset=utf-8' },
-    body: JSON.stringify({
-      contents,
-      generationConfig: {
-        responseMimeType: 'application/json',
-        temperature: 0.2,
-      },
-    }),
-  });
+  for (let i = 0; i < candidates.length; i++) {
+    const currentModel = candidates[i];
+    const url = `${apiBase.replace(/\/+$/, '')}/v1beta/models/${encodeURIComponent(
+      currentModel
+    )}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
-  const text = await resp.text();
-  let data = null;
-  try {
-    data = text ? JSON.parse(text) : null;
-  } catch {
-    data = null;
-  }
-  if (!resp.ok) {
+    const resp = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json; charset=utf-8' },
+      body: JSON.stringify({
+        contents,
+        generationConfig: {
+          responseMimeType: 'application/json',
+          temperature: 0.2,
+          maxOutputTokens: 32768,
+        },
+      }),
+    });
+
+    const text = await resp.text();
+    let data = null;
+    try {
+      data = text ? JSON.parse(text) : null;
+    } catch {
+      data = null;
+    }
+    if (resp.ok) {
+      if (currentModel !== model) {
+        console.log(`   ℹ️  Switched Gemini model automatically -> ${currentModel}`);
+      }
+      return data;
+    }
+
     const detail = data?.error?.message || text.slice(0, 400);
-    throw new Error(`Gemini API failed (HTTP ${resp.status}): ${detail}`);
+    lastErr = new Error(`Gemini API failed (HTTP ${resp.status}): ${detail}`);
+
+    if (resp.status === 404) {
+      const suggested = detail.match(/models\/([a-z0-9.-]+)/gi);
+      if (suggested) {
+        for (const match of suggested) {
+          const name = match.replace(/^models\//i, '');
+          if (name && name !== currentModel && !candidates.includes(name)) {
+            candidates.push(name);
+          }
+        }
+      }
+      if (i < candidates.length - 1) {
+        console.warn(`   ⚠️  Model "${currentModel}" unavailable (404), trying fallback "${candidates[i + 1]}"...`);
+        continue;
+      }
+    }
+    throw lastErr;
   }
-  return data;
+
+  throw lastErr;
 }
 
 function writeGeneratedAppFiles(appDir, bundle) {
