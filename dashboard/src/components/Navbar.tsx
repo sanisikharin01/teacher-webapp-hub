@@ -58,13 +58,18 @@ export function Navbar({
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <span className="font-display whitespace-nowrap text-base font-bold tracking-tight text-slate-900 sm:text-lg">
+                <span className="font-display whitespace-nowrap text-lg font-extrabold tracking-tight text-[#1E3A8A] sm:text-xl">
                   {project.name}
                 </span>
+                {project.tagline && (
+                  <span className="hidden whitespace-nowrap text-xs font-semibold text-slate-500 xl:inline">
+                    • {project.tagline}
+                  </span>
+                )}
               </div>
               <div className="hidden items-center gap-1.5 text-[11px] font-medium text-blue-700 sm:flex">
                 <span className="inline-flex items-center whitespace-nowrap rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-700 ring-1 ring-blue-200/80">
-                  {project.cadence} • Apps Script
+                  {project.cadence} • แจกฟรี ห้ามซื้อ-ขาย
                 </span>
               </div>
             </div>

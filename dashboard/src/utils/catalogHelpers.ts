@@ -259,7 +259,7 @@ export const FALLBACK_SETTINGS_STANDARD: SettingsStandard = {
     {
       key: 'FOOTER_TEXT',
       label: 'ข้อความส่วนท้ายเว็บ',
-      defaultValue: 'พัฒนาด้วย Google Apps Script • คลังเว็บแอพแจกครู',
+      defaultValue: 'KruHub • พัฒนาโดย ว่าที่ร้อยตรีศนิศิขรินทร์ ประหารภาพ | แจกฟรีเพื่อการศึกษา ห้ามนำไปซื้อ-ขาย',
       type: 'string',
       required: false,
       description: 'ข้อความลิขสิทธิ์หรือข้อมูลติดต่อที่แสดงบริเวณด้านล่างของทุกหน้าเว็บแอพ',

@@ -194,7 +194,7 @@ function getPublicConfig(forceRefresh) {
     academicYear: String(config.ACADEMIC_YEAR || '2570'),
     semester: String(config.SEMESTER || '1'),
     teacherName: String(config.TEACHER_NAME || 'คุณครูผู้ดูแลระบบ'),
-    footerText: String(config.FOOTER_TEXT || 'พัฒนาด้วย Google Apps Script • คลังเว็บแอพแจกครู'),
+    footerText: String(config.FOOTER_TEXT || 'KruHub • พัฒนาโดย ว่าที่ร้อยตรีศนิศิขรินทร์ ประหารภาพ | แจกฟรีเพื่อการศึกษา ห้ามนำไปซื้อ-ขาย'),
     allowPublic: allowPublicVal,
     custom: custom
   };

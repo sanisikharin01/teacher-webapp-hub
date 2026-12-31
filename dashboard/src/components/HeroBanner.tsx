@@ -4,7 +4,9 @@ import {
   CheckCircle2,
   Clock3,
   Database,
+  ShieldAlert,
   Sparkles,
+  UserCheck,
 } from 'lucide-react';
 import type { DashboardSection, ProjectInfo } from '../types/catalog';
 import { formatThaiDateTime } from '../utils/catalogHelpers';
@@ -26,6 +28,9 @@ export function HeroBanner({
   isLiveSynced,
   onNavigate,
 }: HeroBannerProps) {
+  const developerName = project.developer || 'ว่าที่ร้อยตรีศนิศิขรินทร์ ประหารภาพ';
+  const licenseBadge = project.licenseNotice || 'แจกฟรีเพื่อการศึกษา • ห้ามนำไปซื้อ-ขาย';
+
   return (
     <section
       id="section-overview"
@@ -38,23 +43,43 @@ export function HeroBanner({
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold text-blue-50 backdrop-blur-sm ring-1 ring-white/25">
                 <Sparkles className="h-3.5 w-3.5 text-amber-300" />
-                โครงการพัฒนาเพื่อครูไทย • {project.cadence}
+                {project.tagline || 'คลังเว็บแอพแจกครูฟรี'} • {project.cadence}
               </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-400/20 px-3 py-1 text-xs font-semibold text-emerald-100 ring-1 ring-emerald-300/30">
-                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-300" />
-                {isLiveSynced ? 'ซิงค์ข้อมูลสดจาก Master Sheet' : 'ข้อมูลล่าสุดพร้อมใช้งาน'}
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-500/25 px-3 py-1 text-xs font-semibold text-rose-100 ring-1 ring-rose-300/40">
+                <ShieldAlert className="h-3.5 w-3.5 text-rose-200" />
+                {licenseBadge}
               </span>
+              {isLiveSynced && (
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-400/20 px-3 py-1 text-xs font-semibold text-emerald-100 ring-1 ring-emerald-300/30">
+                  <CheckCircle2 className="h-3.5 w-3.5 text-emerald-300" />
+                  ซิงค์ข้อมูลสดจาก Master Sheet
+                </span>
+              )}
             </div>
 
-            <h1 className="font-display text-3xl font-bold leading-tight tracking-tight text-white sm:text-4xl lg:text-[2.6rem]">
-              {project.name}
-            </h1>
+            <div className="flex flex-wrap items-baseline gap-3">
+              <h1 className="font-display text-4xl font-extrabold leading-tight tracking-tight text-white sm:text-5xl">
+                {project.name}
+              </h1>
+              {project.tagline && (
+                <span className="font-display text-lg font-semibold text-sky-200 sm:text-2xl">
+                  — {project.tagline}
+                </span>
+              )}
+            </div>
 
             <p className="max-w-2xl text-sm leading-relaxed text-blue-100 sm:text-base">
               {project.subtitle}
             </p>
 
-            <div className="flex flex-wrap items-center gap-3 pt-2">
+            <div className="inline-flex items-center gap-2 rounded-xl bg-white/10 px-3.5 py-2 text-xs font-medium text-blue-50 ring-1 ring-white/20 backdrop-blur-sm sm:text-sm">
+              <UserCheck className="h-4 w-4 shrink-0 text-amber-300" />
+              <span>
+                ผู้พัฒนาระบบ: <strong className="font-semibold text-white">{developerName}</strong>
+              </span>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3 pt-1">
               <button
                 type="button"
                 onClick={() => onNavigate('catalog')}

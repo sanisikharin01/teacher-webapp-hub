@@ -1,7 +1,11 @@
 {
   "project": {
-    "name": "คลังเว็บแอพแจกครู",
-    "subtitle": "ศูนย์รวมเว็บแอพสำหรับครูไทย พัฒนาด้วย Google Sheets + Apps Script สร้างชีตอัตโนมัติ พร้อมคัดลอกใช้งานได้ทันที",
+    "name": "KruHub",
+    "tagline": "คลังเว็บแอพแจกครูฟรี",
+    "subtitle": "ศูนย์รวมเว็บแอพสำหรับครูไทย พัฒนาด้วย Google Sheets + Apps Script สร้างชีตอัตโนมัติ พร้อมคัดลอกใช้งานได้ทันที แจกฟรีเพื่อการศึกษา",
+    "developer": "ว่าที่ร้อยตรีศนิศิขรินทร์ ประหารภาพ",
+    "copyright": "สงวนลิขสิทธิ์ © ว่าที่ร้อยตรีศนิศิขรินทร์ ประหารภาพ — แจกฟรีเพื่อการศึกษา ห้ามนำไปซื้อ-ขาย หรือจำหน่ายเชิงพาณิชย์โดยเด็ดขาด",
+    "licenseNotice": "แจกฟรีเพื่อการศึกษา • ห้ามนำไปซื้อ-ขาย",
     "cadence": "สัปดาห์ละ 1 เว็บแอพ",
     "driveRootFolderId": "1bfm-3Av_DmQmlX58plwtCOU5iahgk5mq",
     "driveRootUrl": "https://drive.google.com/drive/folders/1bfm-3Av_DmQmlX58plwtCOU5iahgk5mq",
@@ -9,7 +13,7 @@
     "masterSheetId": "1XGfWUXqMFzMYPm6BY4ZG1ZF0-euzjZ1V40DnxJfVFio",
     "masterCopyUrl": "https://docs.google.com/spreadsheets/d/1XGfWUXqMFzMYPm6BY4ZG1ZF0-euzjZ1V40DnxJfVFio/copy",
     "liveJsonApiUrl": "",
-    "lastUpdated": "2026-12-31T03:19:11Z",
+    "lastUpdated": "2026-12-31T03:52:00Z",
     "templateSheetId": "1BQcvuqCFnWNXgh84N0LtugrSbTVOcKEZ1fcZIbBAVcI"
   },
   "months": [

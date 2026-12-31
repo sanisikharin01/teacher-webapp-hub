@@ -4,7 +4,11 @@ export type DashboardSection = 'overview' | 'calendar' | 'catalog' | 'architectu
 
 export interface ProjectInfo {
   name: string;
+  tagline?: string;
   subtitle: string;
+  developer?: string;
+  copyright?: string;
+  licenseNotice?: string;
   cadence: string;
   driveRootFolderId: string;
   driveRootUrl: string;

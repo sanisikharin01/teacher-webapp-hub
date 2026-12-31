@@ -418,6 +418,16 @@ export function AppDetailModal({ app, project, onClose }: AppDetailModalProps) {
                 ))}
               </ol>
             </div>
+
+            {/* Copyright & Non-Commercial License Notice */}
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-200/80 bg-rose-50/70 px-4 py-3 text-xs text-rose-900">
+              <span className="font-semibold">
+                🚫 แจกฟรีเพื่อการศึกษาเท่านั้น ห้ามนำไปซื้อ-ขาย หรือจำหน่ายเชิงพาณิชย์โดยเด็ดขาด
+              </span>
+              <span className="font-medium text-rose-800">
+                พัฒนาโดย ว่าที่ร้อยตรีศนิศิขรินทร์ ประหารภาพ (KruHub)
+              </span>
+            </div>
           </div>
 
           {/* Sticky Footer */}

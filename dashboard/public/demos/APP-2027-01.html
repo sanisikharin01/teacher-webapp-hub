@@ -358,7 +358,7 @@
   <!-- Footer -->
   <footer class="border-t border-slate-200 bg-white mt-auto no-print">
     <div class="max-w-6xl mx-auto px-4 py-3.5 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
-      <span id="footerText">พัฒนาด้วย Google Apps Script • คลังเว็บแอพแจกครู</span>
+      <span id="footerText">KruHub • พัฒนาโดย ว่าที่ร้อยตรีศนิศิขรินทร์ ประหารภาพ | แจกฟรีเพื่อการศึกษา ห้ามนำไปซื้อ-ขาย</span>
       <span id="footerMeta"></span>
     </div>
   </footer>
@@ -443,7 +443,7 @@
         (cfg.schoolName || 'โรงเรียนตัวอย่างวิทยาคม') +
         ' • ภาคเรียนที่ ' + (cfg.semester || '1') + '/' + (cfg.academicYear || '2570');
       document.getElementById('headerTeacherBadge').textContent = '👩‍🏫 ' + (cfg.teacherName || 'คุณครูประจำชั้น');
-      document.getElementById('footerText').textContent = cfg.footerText || 'พัฒนาด้วย Google Apps Script • คลังเว็บแอพแจกครู';
+      document.getElementById('footerText').textContent = cfg.footerText || 'KruHub • พัฒนาโดย ว่าที่ร้อยตรีศนิศิขรินทร์ ประหารภาพ | แจกฟรีเพื่อการศึกษา ห้ามนำไปซื้อ-ขาย';
       document.getElementById('footerMeta').textContent =
         'เวลาตัดมาสาย ' + (cfg.lateCutoffTime || '08:15') + ' น. • เกณฑ์แจ้งเตือน ' + (cfg.attendanceAlertThreshold || 80) + '%';
 
@@ -1116,7 +1116,7 @@
             academicYear: '2570',
             semester: '1',
             teacherName: 'คุณครูประจำชั้น ม.1/1',
-            footerText: 'พัฒนาด้วย Google Apps Script • คลังเว็บแอพแจกครู',
+            footerText: 'KruHub • พัฒนาโดย ว่าที่ร้อยตรีศนิศิขรินทร์ ประหารภาพ | แจกฟรีเพื่อการศึกษา ห้ามนำไปซื้อ-ขาย',
             allowPublic: true,
             lateCutoffTime: '08:15',
             defaultClassroom: 'ม.1/1',
@@ -1130,7 +1130,7 @@
             { key: 'ACADEMIC_YEAR', label: 'ปีการศึกษา', value: '2570', description: 'ปีการศึกษา พ.ศ.' },
             { key: 'SEMESTER', label: 'ภาคเรียน', value: '1', description: 'ภาคเรียนปัจจุบัน' },
             { key: 'TEACHER_NAME', label: 'ชื่อครูผู้รับผิดชอบ', value: 'คุณครูประจำชั้น ม.1/1', description: 'ชื่อครูผู้เช็คชื่อ' },
-            { key: 'FOOTER_TEXT', label: 'ข้อความส่วนท้ายเว็บ', value: 'พัฒนาด้วย Google Apps Script • คลังเว็บแอพแจกครู', description: 'ข้อความด้านล่าง' },
+            { key: 'FOOTER_TEXT', label: 'ข้อความส่วนท้ายเว็บ', value: 'KruHub • พัฒนาโดย ว่าที่ร้อยตรีศนิศิขรินทร์ ประหารภาพ | แจกฟรีเพื่อการศึกษา ห้ามนำไปซื้อ-ขาย', description: 'ข้อความด้านล่าง' },
             { key: 'ALLOW_PUBLIC', label: 'เปิดใช้งานแบบสาธารณะ', value: 'TRUE', description: 'TRUE = เปิด, FALSE = ปิด' },
             { key: 'LATE_CUTOFF_TIME', label: 'เวลาตัดมาสาย', value: '08:15', description: 'เวลาเริ่มนับว่ามาสาย' },
             { key: 'DEFAULT_CLASSROOM', label: 'ห้องเรียนเริ่มต้น', value: 'ม.1/1', description: 'ห้องเรียนค่าเริ่มต้น' },

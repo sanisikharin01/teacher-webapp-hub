@@ -33,10 +33,26 @@
           "minLength": 1,
           "description": "ชื่อโครงการหลัก"
         },
+        "tagline": {
+          "type": "string",
+          "description": "คำโปรยสั้นของระบบหลัก"
+        },
         "subtitle": {
           "type": "string",
           "minLength": 1,
           "description": "คำอธิบายสั้นของโครงการ"
+        },
+        "developer": {
+          "type": "string",
+          "description": "ชื่อผู้พัฒนาระบบ"
+        },
+        "copyright": {
+          "type": "string",
+          "description": "ข้อความลิขสิทธิ์และเงื่อนไขการใช้งาน (ห้ามนำไปซื้อ-ขาย)"
+        },
+        "licenseNotice": {
+          "type": "string",
+          "description": "ข้อความย่อเงื่อนไขการใช้งาน"
         },
         "cadence": {
           "type": "string",
