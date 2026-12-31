@@ -9,18 +9,23 @@ import { IdeaLabSection } from './components/IdeaLabSection';
 import { ArchitectureSection } from './components/ArchitectureSection';
 import { AppDetailModal } from './components/AppDetailModal';
 import { SyncModal } from './components/SyncModal';
+import { AdminConsolePage } from './components/AdminConsolePage';
 import { Footer } from './components/Footer';
 import type {
   CatalogData,
   DashboardSection,
   IdeaBankData,
+  IdeaItem,
   SettingsStandard,
   WebAppItem,
 } from './types/catalog';
 import {
+  ADMIN_CATALOG_OVERRIDE_KEY,
+  ADMIN_IDEAS_OVERRIDE_KEY,
   FALLBACK_IDEA_BANK,
   FALLBACK_SETTINGS_STANDARD,
   LIVE_API_STORAGE_KEY,
+  USER_IDEAS_STORAGE_KEY,
   formatThaiDateTime,
   validateCatalogPayload,
   validateIdeaBankPayload,
@@ -54,9 +59,35 @@ function saveLiveUrl(url: string): void {
   }
 }
 
+function readJsonStorage<T>(key: string): T | null {
+  try {
+    const raw = window.localStorage.getItem(key);
+    if (!raw) return null;
+    return JSON.parse(raw) as T;
+  } catch {
+    return null;
+  }
+}
+
+function writeJsonStorage(key: string, value: unknown | null): void {
+  try {
+    if (value === null) {
+      window.localStorage.removeItem(key);
+    } else {
+      window.localStorage.setItem(key, JSON.stringify(value));
+    }
+  } catch {
+    // Ignore storage errors
+  }
+}
+
 export function App() {
   const [catalog, setCatalog] = useState<CatalogData | null>(null);
   const [ideaBank, setIdeaBank] = useState<IdeaBankData>(FALLBACK_IDEA_BANK);
+  const [userIdeas, setUserIdeas] = useState<IdeaItem[]>(() => {
+    const saved = readJsonStorage<IdeaItem[]>(USER_IDEAS_STORAGE_KEY);
+    return Array.isArray(saved) ? saved : [];
+  });
   const [settingsStandard, setSettingsStandard] = useState<SettingsStandard>(
     FALLBACK_SETTINGS_STANDARD,
   );
@@ -67,7 +98,16 @@ export function App() {
 
   const [liveApiUrl, setLiveApiUrl] = useState<string>(() => readSavedLiveUrl());
   const [isLiveSynced, setIsLiveSynced] = useState(false);
+  const [hasCatalogOverride, setHasCatalogOverride] = useState<boolean>(() =>
+    Boolean(readJsonStorage<CatalogData>(ADMIN_CATALOG_OVERRIDE_KEY)),
+  );
+  const [hasIdeasOverride, setHasIdeasOverride] = useState<boolean>(() =>
+    Boolean(readJsonStorage<IdeaBankData>(ADMIN_IDEAS_OVERRIDE_KEY)),
+  );
 
+  const [isAdminMode, setIsAdminMode] = useState<boolean>(
+    () => window.location.hash.toLowerCase() === '#admin',
+  );
   const [activeSection, setActiveSection] = useState<DashboardSection>('overview');
   const [selectedApp, setSelectedApp] = useState<WebAppItem | null>(null);
   const [syncModalOpen, setSyncModalOpen] = useState(false);
@@ -86,7 +126,7 @@ export function App() {
     setFatalError(null);
     setFallbackNotice(null);
 
-    // Load settings standard & idea bank in parallel (non-blocking)
+    // Load settings standard in parallel (non-blocking)
     fetch('./settings-standard.json')
       .then((res) => (res.ok ? res.json() : null))
       .then((data: SettingsStandard | null) => {
@@ -98,16 +138,38 @@ export function App() {
         // Fallback constant already set
       });
 
-    fetch('./idea-bank.json', { cache: 'no-store' })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: unknown) => {
-        if (data) {
-          setIdeaBank(validateIdeaBankPayload(data));
-        }
-      })
-      .catch(() => {
-        // Fallback constant already set
-      });
+    // Load idea bank: prefer saved Admin override if present, else ./idea-bank.json
+    const savedIdeasOverride = readJsonStorage<unknown>(ADMIN_IDEAS_OVERRIDE_KEY);
+    if (savedIdeasOverride) {
+      setIdeaBank(validateIdeaBankPayload(savedIdeasOverride));
+      setHasIdeasOverride(true);
+    } else {
+      fetch('./idea-bank.json', { cache: 'no-store' })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data: unknown) => {
+          if (data) {
+            setIdeaBank(validateIdeaBankPayload(data));
+          }
+        })
+        .catch(() => {
+          // Fallback constant already set
+        });
+    }
+
+    // Check Admin catalog override first so owner sees edits immediately across site
+    const savedCatalogOverride = readJsonStorage<unknown>(ADMIN_CATALOG_OVERRIDE_KEY);
+    if (savedCatalogOverride) {
+      try {
+        const parsedOverride = validateCatalogPayload(savedCatalogOverride);
+        setCatalog(parsedOverride);
+        setHasCatalogOverride(true);
+        setLoading(false);
+        return;
+      } catch {
+        writeJsonStorage(ADMIN_CATALOG_OVERRIDE_KEY, null);
+        setHasCatalogOverride(false);
+      }
+    }
 
     const savedUrl = readSavedLiveUrl();
     if (savedUrl) {
@@ -145,8 +207,18 @@ export function App() {
     void loadInitialData();
   }, [loadInitialData]);
 
-  // Lightweight scroll spy for active nav highlighting
+  // Listen for #admin URL hash changes
   useEffect(() => {
+    const handleHashChange = () => {
+      setIsAdminMode(window.location.hash.toLowerCase() === '#admin');
+    };
+    window.addEventListener('hashchange', handleHashChange);
+    return () => window.removeEventListener('hashchange', handleHashChange);
+  }, []);
+
+  // Lightweight scroll spy for active nav highlighting (public mode only)
+  useEffect(() => {
+    if (isAdminMode) return;
     const handleScroll = () => {
       const scrollY = window.scrollY + 140;
       const ordered: DashboardSection[] = [
@@ -168,7 +240,25 @@ export function App() {
 
     window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
+  }, [isAdminMode]);
+
+  const handleOpenAdmin = () => {
+    setSelectedApp(null);
+    setSyncModalOpen(false);
+    setIsAdminMode(true);
+    if (window.location.hash.toLowerCase() !== '#admin') {
+      window.history.replaceState(null, '', '#admin');
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleExitAdmin = () => {
+    setIsAdminMode(false);
+    if (window.location.hash.toLowerCase() === '#admin') {
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
   const handleNavigate = (section: DashboardSection) => {
     setActiveSection(section);
@@ -177,6 +267,23 @@ export function App() {
       const top = el.getBoundingClientRect().top + window.scrollY - 72;
       window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
     }
+  };
+
+  const handleUpdateCatalogFromAdmin = (next: CatalogData) => {
+    setCatalog(next);
+    writeJsonStorage(ADMIN_CATALOG_OVERRIDE_KEY, next);
+    setHasCatalogOverride(true);
+  };
+
+  const handleUpdateIdeaBankFromAdmin = (next: IdeaBankData) => {
+    setIdeaBank(next);
+    writeJsonStorage(ADMIN_IDEAS_OVERRIDE_KEY, next);
+    setHasIdeasOverride(true);
+  };
+
+  const handleUpdateUserIdeas = (next: IdeaItem[]) => {
+    setUserIdeas(next);
+    writeJsonStorage(USER_IDEAS_STORAGE_KEY, next);
   };
 
   const handleConnectLiveUrl = async (url: string) => {
@@ -219,6 +326,28 @@ export function App() {
     }
   };
 
+  const handleResetAllOverrides = async () => {
+    writeJsonStorage(ADMIN_CATALOG_OVERRIDE_KEY, null);
+    writeJsonStorage(ADMIN_IDEAS_OVERRIDE_KEY, null);
+    setHasCatalogOverride(false);
+    setHasIdeasOverride(false);
+
+    try {
+      const [freshCatalog, freshIdeasRes] = await Promise.all([
+        fetchCatalogFrom('./catalog.json'),
+        fetch('./idea-bank.json', { cache: 'no-store' }),
+      ]);
+      setCatalog(freshCatalog);
+      setIsLiveSynced(false);
+      if (freshIdeasRes.ok) {
+        const freshIdeasJson: unknown = await freshIdeasRes.json();
+        setIdeaBank(validateIdeaBankPayload(freshIdeasJson));
+      }
+    } catch {
+      await loadInitialData();
+    }
+  };
+
   if (loading) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center bg-[#F8FAFC] px-4">
@@ -226,10 +355,10 @@ export function App() {
           <RefreshCw className="h-6 w-6 animate-spin" />
         </div>
         <p className="font-display mt-4 text-base font-semibold text-slate-800">
-          กำลังโหลดคลังเว็บแอพแจกครู...
+          กำลังโหลด KruHub คลังเว็บแอพแจกครูฟรี...
         </p>
         <p className="mt-1 text-xs text-slate-500">
-          กำลังเตรียมปฏิทินแผนรายเดือนและโครงสร้างมาตรฐาน Google Sheets
+          กำลังเตรียมปฏิทินแผนรายเดือน ห้องคิดค้นไอเดีย และโครงสร้างมาตรฐาน Google Sheets
         </p>
       </div>
     );
@@ -257,6 +386,28 @@ export function App() {
     );
   }
 
+  const hasLocalOverrides = hasCatalogOverride || hasIdeasOverride;
+
+  // Render full-page KruHub Admin Console when in Admin Mode
+  if (isAdminMode) {
+    return (
+      <AdminConsolePage
+        catalog={catalog}
+        ideaBank={ideaBank}
+        userIdeas={userIdeas}
+        hasLocalOverrides={hasLocalOverrides}
+        liveApiUrl={liveApiUrl}
+        isLiveSynced={isLiveSynced}
+        onExitAdmin={handleExitAdmin}
+        onUpdateCatalog={handleUpdateCatalogFromAdmin}
+        onUpdateIdeaBank={handleUpdateIdeaBankFromAdmin}
+        onUpdateUserIdeas={handleUpdateUserIdeas}
+        onConnectLiveUrl={handleConnectLiveUrl}
+        onResetAllOverrides={handleResetAllOverrides}
+      />
+    );
+  }
+
   const completedCount = catalog.apps.filter((a) => a.status === 'completed').length;
 
   return (
@@ -266,8 +417,10 @@ export function App() {
         activeSection={activeSection}
         onNavigate={handleNavigate}
         onOpenSyncModal={() => setSyncModalOpen(true)}
+        onOpenAdmin={handleOpenAdmin}
         isLiveSynced={isLiveSynced}
         isRefreshing={isRefreshing}
+        hasLocalOverrides={hasLocalOverrides}
       />
 
       {fallbackNotice && (
@@ -323,6 +476,8 @@ export function App() {
           ideaBank={ideaBank}
           project={catalog.project}
           liveJsonApiUrl={liveApiUrl || catalog.project.liveJsonApiUrl || ''}
+          userIdeas={userIdeas}
+          onUpdateUserIdeas={handleUpdateUserIdeas}
         />
 
         <ArchitectureSection settingsStandard={settingsStandard} />

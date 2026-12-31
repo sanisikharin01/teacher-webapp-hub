@@ -914,6 +914,12 @@ function runGate2SerializationCheck(appDir) {
     submissionsSheet._grid[1][9] = new Date('2027-01-10T09:15:00.000Z'); // real JS Date in updated_at!
   }
 
+  // W02A: Inject real JS Date object into "ประวัติแต้มความดี" (recorded_at col 2)
+  const pointsLogSheet = env.activeSpreadsheet.getSheetByName('ประวัติแต้มความดี');
+  if (pointsLogSheet && pointsLogSheet._grid.length >= 2) {
+    pointsLogSheet._grid[1][1] = new Date('2027-01-04T09:10:00.000Z'); // real JS Date in recorded_at!
+  }
+
   // Discover all top-level api*() functions
   const apiFunctions = Array.from(env.declaredFunctions).filter(
     (fn) => fn.startsWith('api') && !fn.endsWith('_') && typeof env.context[fn] === 'function'
@@ -927,11 +933,12 @@ function runGate2SerializationCheck(appDir) {
       const updates = { SCHOOL_NAME: 'โรงเรียนทดสอบ Serialization' };
       if (settingsKeys.has('LATE_CUTOFF_TIME')) updates.LATE_CUTOFF_TIME = '08:15';
       if (settingsKeys.has('SUBJECT_NAME')) updates.SUBJECT_NAME = 'วิทยาการคำนวณ QA';
+      if (settingsKeys.has('DEFAULT_GROUP_SIZE')) updates.DEFAULT_GROUP_SIZE = '4';
       return [updates];
     },
     apiRunSetup: () => [],
 
-    // W01A (Student Attendance) APIs
+    // W01A (Student Attendance) & W02A shared Student APIs
     apiGetAttendanceByDate: () => ['2027-01-04', 'ม.1/1'],
     apiSaveAttendanceBatch: () => [
       {
@@ -951,6 +958,7 @@ function runGate2SerializationCheck(appDir) {
         prefix: 'ด.ช.',
         full_name: 'ทดสอบ ซีเรียลไลซ์',
         classroom: 'ม.1/1',
+        group_name: 'กลุ่ม 1',
         parent_phone: '080-000-0000',
       },
     ],
@@ -982,6 +990,27 @@ function runGate2SerializationCheck(appDir) {
     ],
     apiDeleteAssignment: () => ['HW99'],
     apiGetScoreboard: () => ['ม.1/1'],
+
+    // W02A (Classroom Gamification: Wheel, Groups & Points) APIs
+    apiAddPoints: () => [
+      {
+        studentIds: ['67001'],
+        points: 2,
+        category: 'ตอบคำถามดีเด่น',
+        reason: 'ทดสอบ Date serialization',
+        classroom: 'ม.1/1',
+      },
+    ],
+    apiSaveGroups: () => [
+      {
+        classroom: 'ม.1/1',
+        groups: [
+          { groupName: 'กลุ่ม 1', studentIds: ['67001', '67002', '67003', '67004'] },
+          { groupName: 'กลุ่ม 2', studentIds: ['67005', '67006', '67007', '67008'] },
+        ],
+      },
+    ],
+    apiGetLeaderboard: () => ['ม.1/1'],
   };
 
   // Order create/add APIs before their corresponding delete APIs

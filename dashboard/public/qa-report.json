@@ -1,9 +1,9 @@
 {
   "schemaVersion": "1.0.0",
-  "generatedAt": "2026-12-31T04:46:41.045Z",
+  "generatedAt": "2026-12-31T05:22:57.390Z",
   "summary": {
-    "appsAudited": 2,
-    "codeQaPassedCount": 2,
+    "appsAudited": 3,
+    "codeQaPassedCount": 3,
     "codeQaFailedCount": 0,
     "readyForPublicCount": 0
   },
@@ -13,7 +13,7 @@
       "week": "W01A",
       "title": "ระบบเช็คชื่อนักเรียนและสรุปสถิติการมาเรียน",
       "localPath": "apps/2027-01/W01-student-attendance",
-      "checkedAt": "2026-12-31T04:46:41.045Z",
+      "checkedAt": "2026-12-31T05:22:57.390Z",
       "codeQaStatus": "passed",
       "codeQaPassed": true,
       "codeGatesPassed": 5,
@@ -158,7 +158,7 @@
       "week": "W01B",
       "title": "ระบบส่งงานออนไลน์และตรวจให้คะแนนเก็บ",
       "localPath": "apps/2027-01/W01B-homework-tracker",
-      "checkedAt": "2026-12-31T04:46:41.045Z",
+      "checkedAt": "2026-12-31T05:22:57.390Z",
       "codeQaStatus": "passed",
       "codeQaPassed": true,
       "codeGatesPassed": 5,
@@ -283,6 +283,143 @@
           "driveCheckResult": null,
           "details": [
             "Drive Spreadsheet linked: 18wnkagSxxUGPfkQIq-8fLdYhv2HAOrU0fvw00vBvw8Y (/copy URL valid)",
+            "Recorded release flags: boundScriptInstalled=false, driveSharedPublicly=false"
+          ],
+          "warnings": [
+            "Manual step pending: paste Code.gs, Index.html, appsscript.json into Bound Apps Script editor",
+            "Manual step pending: share Google Sheet as \"Anyone with the link → Viewer\" so /copy works for teachers"
+          ],
+          "errors": []
+        }
+      ]
+    },
+    {
+      "appId": "APP-2027-03",
+      "week": "W02A",
+      "title": "ระบบสุ่มชื่อ แบ่งกลุ่ม และสะสมแต้มความดี",
+      "localPath": "apps/2027-01/W02A-classroom-gamification",
+      "checkedAt": "2026-12-31T05:22:57.390Z",
+      "codeQaStatus": "passed",
+      "codeQaPassed": true,
+      "codeGatesPassed": 5,
+      "codeGatesTotal": 5,
+      "gatesPassed": 5,
+      "gatesTotal": 6,
+      "boundScriptInstalled": false,
+      "driveSharedPublicly": false,
+      "releaseState": "code_verified_pending_script_bind",
+      "gates": [
+        {
+          "gate": 1,
+          "id": "gate_1_contract_audit",
+          "name": "Contract Audit (Index.html ↔ Code.gs & onOpen Menu)",
+          "passed": true,
+          "rpcMethods": [
+            "apiGetLeaderboard",
+            "apiSaveGroups",
+            "apiAddPoints",
+            "apiAddStudent",
+            "apiUpdateSettings",
+            "apiRunSetup",
+            "apiGetBootstrapData"
+          ],
+          "menuCallbacks": [
+            "setupAllSheets",
+            "syncMissingSettings",
+            "checkDatabaseHealth"
+          ],
+          "details": [
+            "Verified 7 google.script.run call(s) across 7 unique API method(s): apiGetLeaderboard, apiSaveGroups, apiAddPoints, apiAddStudent, apiUpdateSettings, apiRunSetup, apiGetBootstrapData",
+            "Verified 3 onOpen() menu callback(s): setupAllSheets, syncMissingSettings, checkDatabaseHealth"
+          ],
+          "errors": []
+        },
+        {
+          "gate": 2,
+          "id": "gate_2_serialization_trap",
+          "name": "GAS Serialization Trap Check (Real Date Cells → API Payloads)",
+          "passed": true,
+          "checkedApis": [
+            "apiAddPoints",
+            "apiGetBootstrapData",
+            "apiGetLeaderboard",
+            "apiRunSetup",
+            "apiSaveGroups",
+            "apiUpdateSettings",
+            "apiAddStudent"
+          ],
+          "details": [
+            "apiAddPoints(): clean GAS JSON payload (0 Date/type leaks)",
+            "apiGetBootstrapData(): clean GAS JSON payload (0 Date/type leaks)",
+            "apiGetLeaderboard(): clean GAS JSON payload (0 Date/type leaks)",
+            "apiRunSetup(): clean GAS JSON payload (0 Date/type leaks)",
+            "apiSaveGroups(): clean GAS JSON payload (0 Date/type leaks)",
+            "apiUpdateSettings(): clean GAS JSON payload (0 Date/type leaks)",
+            "apiAddStudent(): clean GAS JSON payload (0 Date/type leaks)"
+          ],
+          "errors": []
+        },
+        {
+          "gate": 3,
+          "id": "gate_3_v8_runtime_manifest",
+          "name": "V8 Runtime, Zero Node Globals & WebApp Manifest",
+          "passed": true,
+          "details": [
+            "appsscript.json valid (V8, Asia/Bangkok, executeAs=USER_DEPLOYING, access=ANYONE_ANONYMOUS)",
+            "Scanned 1 .gs file(s): 0 unguarded Node-only APIs",
+            "doGet({}) -> createTemplateFromFile('Index') maps to existing Index.html with viewport meta",
+            "HtmlOutput verified: title=\"ระบบสุ่มชื่อ แบ่งกลุ่ม และสะสมแต้มความดี\", XFrameOptionsMode=ALLOWALL, viewport metaTag set"
+          ],
+          "errors": []
+        },
+        {
+          "gate": 4,
+          "id": "gate_4_cold_start_simulation",
+          "name": "Cold-Start Copy Simulation (Blank \"ชีต1\" → Setup → Edit → Re-Setup)",
+          "passed": true,
+          "details": [
+            "Cold start onOpen(): created menu \"⚙️ ตั้งค่าระบบเว็บแอพ\" (3 items)",
+            "First setupAllSheets(): created 4 sheet(s): ตั้งค่า, รายชื่อนักเรียน, ประวัติแต้มความดี, เกณฑ์รางวัลและเหรียญตรา",
+            "Cold start apiGetBootstrapData(): healthy=true, schoolName=\"โรงเรียนตัวอย่างวิทยาคม\"",
+            "Idempotency verified: teacher edit SCHOOL_NAME=\"โรงเรียนวัดทดสอบ QA\" preserved after re-running setupAllSheets()"
+          ],
+          "errors": []
+        },
+        {
+          "gate": 5,
+          "id": "gate_5_browser_e2e_gas_bridge",
+          "name": "Full Browser E2E GAS Bridge (Playwright Chromium ↔ Live Code.gs VM)",
+          "appId": "APP-2027-03",
+          "passed": true,
+          "details": [
+            "Step (a): Confirmed window.appState.isGasEnv === true (real GAS RPC bridge active, NOT demo mode)",
+            "Step (b): Loaded 8 initial students & 8-row leaderboard via real apiGetBootstrapData() (สุ่มแล้ว 0 / 8 คน)",
+            "Step (c): Balanced Group Splitter saved 3 balanced groups -> verified group_name persisted for all 8 students in \"รายชื่อนักเรียน\"",
+            "Step (d): Clicked +2 quick-point for 67001 -> verified row 7 persisted in \"ประวัติแต้มความดี\" (points=+2)",
+            "Step (e): Leaderboard rendered Top 3 podium (3 slots), 8 ranked students, and updated class total (82 แต้ม)",
+            "Step (f): Updated SCHOOL_NAME -> persisted in \"ตั้งค่า\" sheet & verified after full page reload (\"โรงเรียนทดสอบ QA กิจกรรม • ภาคเรียนที่ 1/2570\")",
+            "Step (g): Verified 5 live GAS RPC call(s) (apiAddPoints, apiGetBootstrapData, apiSaveGroups, apiUpdateSettings) with 0 serialization violations",
+            "Step (b1): Zero browser console errors across entire E2E flow",
+            "Step (b2): Zero uncaught page errors across entire E2E flow"
+          ],
+          "errors": [],
+          "consoleErrors": [],
+          "pageErrors": []
+        },
+        {
+          "gate": 6,
+          "id": "gate_6_release_readiness",
+          "name": "Drive & Bound-Script Release Readiness Gate",
+          "passed": false,
+          "codeQaPassed": true,
+          "hasSheetFileId": true,
+          "copyUrlValid": true,
+          "boundScriptInstalled": false,
+          "driveSharedPublicly": false,
+          "releaseState": "code_verified_pending_script_bind",
+          "driveCheckResult": null,
+          "details": [
+            "Drive Spreadsheet linked: 1CTi-rZgYrLPpxa60C7UrU9QqViyyILivWdKL5eWyiU4 (/copy URL valid)",
             "Recorded release flags: boundScriptInstalled=false, driveSharedPublicly=false"
           ],
           "warnings": [

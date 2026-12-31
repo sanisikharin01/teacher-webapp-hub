@@ -18,7 +18,7 @@
     "masterSheetId": "1XGfWUXqMFzMYPm6BY4ZG1ZF0-euzjZ1V40DnxJfVFio",
     "masterCopyUrl": "https://docs.google.com/spreadsheets/d/1XGfWUXqMFzMYPm6BY4ZG1ZF0-euzjZ1V40DnxJfVFio/copy",
     "liveJsonApiUrl": "",
-    "lastUpdated": "2026-12-31T04:45:37Z",
+    "lastUpdated": "2026-12-31T05:22:04Z",
     "templateSheetId": "1BQcvuqCFnWNXgh84N0LtugrSbTVOcKEZ1fcZIbBAVcI"
   },
   "months": [
@@ -159,7 +159,7 @@
         "gatesTotal": 6,
         "codeGatesPassed": 5,
         "codeGatesTotal": 5,
-        "lastCheckedAt": "2026-12-31T04:46:41.045Z",
+        "lastCheckedAt": "2026-12-31T05:22:57.390Z",
         "boundScriptInstalled": false,
         "driveSharedPublicly": false,
         "releaseState": "code_verified_pending_script_bind",
@@ -293,7 +293,7 @@
         "gatesTotal": 6,
         "codeGatesPassed": 5,
         "codeGatesTotal": 5,
-        "lastCheckedAt": "2026-12-31T04:46:41.045Z",
+        "lastCheckedAt": "2026-12-31T05:22:57.390Z",
         "boundScriptInstalled": false,
         "driveSharedPublicly": false,
         "releaseState": "code_verified_pending_script_bind",
@@ -365,8 +365,8 @@
       "title": "ระบบสุ่มชื่อ แบ่งกลุ่ม และสะสมแต้มความดี",
       "shortTitle": "สุ่มชื่อและแต้มความดี",
       "category": "กิจกรรมในชั้นเรียน",
-      "status": "in_progress",
-      "progress": 25,
+      "status": "completed",
+      "progress": 100,
       "slug": "W02A-classroom-gamification",
       "localPath": "apps/2027-01/W02A-classroom-gamification",
       "description": "เว็บแอพช่วยสร้างบรรยากาศการเรียนรู้เชิงรุกในห้องเรียน ครบทั้งวงล้อสุ่มชื่อนักเรียน แบ่งกลุ่มอัตโนมัติแบบสมดุล และระบบบวก/ลดแต้มความดีพร้อมกระดานผู้นำ (Leaderboard)",
@@ -387,19 +387,107 @@
         "ENABLE_SOUND_FX",
         "POINTS_PER_BADGE"
       ],
-      "assignedAgent": "gas-architect + dashboard-ui-builder",
-      "driveFolderId": "",
-      "driveFolderUrl": "",
-      "sheetFileId": "",
-      "copyUrl": "",
+      "assignedAgent": "gas-architect + dashboard-ui-builder + gas-qa-auditor",
+      "driveFolderId": "1edCiROvOC-jO6aWsFanPZttr_vwvV8dd",
+      "driveFolderUrl": "https://drive.google.com/drive/folders/1edCiROvOC-jO6aWsFanPZttr_vwvV8dd",
+      "sheetFileId": "1CTi-rZgYrLPpxa60C7UrU9QqViyyILivWdKL5eWyiU4",
+      "copyUrl": "https://docs.google.com/spreadsheets/d/1CTi-rZgYrLPpxa60C7UrU9QqViyyILivWdKL5eWyiU4/copy",
       "setupSteps": [
         "คัดลอกไฟล์ต้นฉบับเข้า Google Drive และรันคำสั่งสร้างโครงสร้างชีตอัตโนมัติ",
         "ปรับแต่งสีธีม ชื่อห้องเรียน และเกณฑ์แต้มรางวัลในชีต \"ตั้งค่า\" พร้อมวางรายชื่อนักเรียน",
         "Deploy เป็น Web App และเปิดหน้าจอกิจกรรมขึ้นโปรเจกเตอร์เพื่อใช้งานในคาบเรียนได้ทันที"
       ],
-      "previewImage": "",
-      "previewGallery": [],
-      "demoUrl": ""
+      "previewImage": "./previews/APP-2027-03-main.png",
+      "previewGallery": [
+        {
+          "url": "./previews/APP-2027-03-main.png",
+          "label": "สุ่มชื่อและแบ่งกลุ่ม",
+          "caption": "หน้าวงล้อสุ่มชื่อนักเรียนแบบไม่ซ้ำและเครื่องมือแบ่งกลุ่มอัตโนมัติแบบสมดุล"
+        },
+        {
+          "url": "./previews/APP-2027-03-points.png",
+          "label": "ให้แต้มความดี",
+          "caption": "หน้าบวก/ลดแต้มความดีรายบุคคลหรือทั้งห้อง พร้อมบันทึกเหตุผลและประวัติย้อนหลัง"
+        },
+        {
+          "url": "./previews/APP-2027-03-leaderboard.png",
+          "label": "กระดานผู้นำ",
+          "caption": "กระดานผู้นำ Top 3 Podium และระบบเหรียญตราความดี พร้อมโหมดแสดงบนโปรเจกเตอร์"
+        },
+        {
+          "url": "./previews/APP-2027-03-settings.png",
+          "label": "ตั้งค่าระบบ",
+          "caption": "หน้าตั้งค่าระบบ — แก้ชื่อโรงเรียน สีธีม ขนาดกลุ่ม และเกณฑ์เหรียญตรา เชื่อมตรงกับชีต 'ตั้งค่า'"
+        }
+      ],
+      "demoUrl": "./demos/APP-2027-03.html",
+      "qa": {
+        "codeQaStatus": "passed",
+        "gatesPassed": 5,
+        "gatesTotal": 6,
+        "codeGatesPassed": 5,
+        "codeGatesTotal": 5,
+        "lastCheckedAt": "2026-12-31T05:22:57.390Z",
+        "boundScriptInstalled": false,
+        "driveSharedPublicly": false,
+        "releaseState": "code_verified_pending_script_bind",
+        "gates": [
+          {
+            "gate": 1,
+            "id": "gate_1_contract_audit",
+            "name": "Contract Audit (Index.html ↔ Code.gs & onOpen Menu)",
+            "status": "passed",
+            "passed": true,
+            "errorCount": 0,
+            "warningCount": 0
+          },
+          {
+            "gate": 2,
+            "id": "gate_2_serialization_trap",
+            "name": "GAS Serialization Trap Check (Real Date Cells → API Payloads)",
+            "status": "passed",
+            "passed": true,
+            "errorCount": 0,
+            "warningCount": 0
+          },
+          {
+            "gate": 3,
+            "id": "gate_3_v8_runtime_manifest",
+            "name": "V8 Runtime, Zero Node Globals & WebApp Manifest",
+            "status": "passed",
+            "passed": true,
+            "errorCount": 0,
+            "warningCount": 0
+          },
+          {
+            "gate": 4,
+            "id": "gate_4_cold_start_simulation",
+            "name": "Cold-Start Copy Simulation (Blank \"ชีต1\" → Setup → Edit → Re-Setup)",
+            "status": "passed",
+            "passed": true,
+            "errorCount": 0,
+            "warningCount": 0
+          },
+          {
+            "gate": 5,
+            "id": "gate_5_browser_e2e_gas_bridge",
+            "name": "Full Browser E2E GAS Bridge (Playwright Chromium ↔ Live Code.gs VM)",
+            "status": "passed",
+            "passed": true,
+            "errorCount": 0,
+            "warningCount": 0
+          },
+          {
+            "gate": 6,
+            "id": "gate_6_release_readiness",
+            "name": "Drive & Bound-Script Release Readiness Gate",
+            "status": "pending",
+            "passed": false,
+            "errorCount": 0,
+            "warningCount": 2
+          }
+        ]
+      }
     },
     {
       "id": "APP-2027-04",
@@ -411,8 +499,8 @@
       "title": "ระบบออกเกียรติบัตรออนไลน์อัตโนมัติ (PDF)",
       "shortTitle": "ออกเกียรติบัตร PDF",
       "category": "งานเอกสาร/กิจกรรม",
-      "status": "planned",
-      "progress": 0,
+      "status": "in_progress",
+      "progress": 25,
       "slug": "W02B-certificate-generator",
       "localPath": "apps/2027-01/W02B-certificate-generator",
       "description": "เว็บแอพออกเกียรติบัตรออนไลน์อัตโนมัติจากเทมเพลต Google Slides แปลงเป็นไฟล์ PDF รันเลขที่เกียรติบัตรอัตโนมัติ พร้อมหน้าเว็บให้ผู้เข้าร่วมค้นหาและดาวน์โหลดด้วยตนเอง",

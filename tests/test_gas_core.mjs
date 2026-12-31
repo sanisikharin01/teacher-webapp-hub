@@ -944,6 +944,118 @@ test('W01B Homework Tracker: end-to-end CRUD, score upsert, scoreboard missing-w
   assert.equal(updSettings.config.maxTotalScore, 80);
 });
 
+/* ---------- SUITE 5: WEEK 2A CLASSROOM GAMIFICATION (APP-2027-03) ---------- */
+
+test('W02A Classroom Gamification: auto-setup, points (single + group), balanced groups, addStudent, leaderboard badges & zero Date leaks', () => {
+  const env = createMockEnv();
+  loadGsFiles(env.context, ['apps/2027-01/W02A-classroom-gamification/Code.gs']);
+
+  // 1. Auto-setup creates all 4 exact sheets
+  const setupRes = env.context.setupAllSheets();
+  assert.equal(setupRes.ok, true);
+  assert.deepEqual(Array.from(setupRes.createdSheets), [
+    'ตั้งค่า',
+    'รายชื่อนักเรียน',
+    'ประวัติแต้มความดี',
+    'เกณฑ์รางวัลและเหรียญตรา'
+  ]);
+
+  // Inject real Date object into ประวัติแต้มความดี recorded_at column to verify zero Date leaks
+  const logsSheet = env.activeSpreadsheet.getSheetByName('ประวัติแต้มความดี');
+  logsSheet.getRange(2, 2, 1, 1).setValue(new Date('2027-01-04T09:10:00Z'));
+
+  // 2. Bootstrap returns 8 students, 4 badge tiers, initial leaderboard with zero Date leaks
+  const boot = env.context.apiGetBootstrapData();
+  assertNoDateObjects(boot, 'w02a.bootstrap');
+  assert.equal(boot.ok, true);
+  assert.equal(boot.health.healthy, true);
+  assert.equal(boot.students.length, 8);
+  assert.equal(boot.badges.length, 4);
+  assert.equal(boot.config.primaryColor, '#7C3AED');
+  assert.equal(boot.config.defaultGroupSize, 4);
+  assert.equal(boot.config.enableSoundFx, true);
+  assert.equal(boot.config.pointsPerBadge, 10);
+
+  // Top student initially is 67002 with 35 points -> เหรียญทอง (>= 30)
+  assert.equal(boot.leaderboard.topThree[0].student_id, '67002');
+  assert.equal(boot.leaderboard.topThree[0].totalPoints, 35);
+  assert.equal(boot.leaderboard.topThree[0].badgeName, 'เหรียญทอง');
+
+  // 3. apiAddPoints (single + group bonus)
+  const addSingle = env.context.apiAddPoints({
+    studentId: '67002',
+    points: 20,
+    category: 'จิตอาสา',
+    reason: 'ช่วยจัดกิจกรรมห้องเรียน'
+  });
+  assertNoDateObjects(addSingle, 'w02a.addPointsSingle');
+  assert.equal(addSingle.ok, true);
+  assert.equal(addSingle.addedCount, 1);
+
+  // Now 67002 has 35 + 20 = 55 points -> ดาวเด่นประจำห้อง (>= 50)!
+  const topAfter = addSingle.leaderboard.rankings.find((r) => r.student_id === '67002');
+  assert.equal(topAfter.totalPoints, 55);
+  assert.equal(topAfter.badgeName, 'ดาวเด่นประจำห้อง');
+  assert.equal(topAfter.badgeIcon, '🌟');
+
+  const addGroup = env.context.apiAddPoints({
+    studentIds: ['67003', '67006'],
+    points: 5,
+    category: 'ช่วยเหลืองานห้อง',
+    reason: 'โบนัสกลุ่ม'
+  });
+  assertNoDateObjects(addGroup, 'w02a.addPointsGroup');
+  assert.equal(addGroup.addedCount, 2);
+  const st67003 = addGroup.leaderboard.rankings.find((r) => r.student_id === '67003');
+  assert.equal(st67003.totalPoints, 5);
+  assert.equal(st67003.badgeName, 'เหรียญทองแดง');
+
+  // 4. apiSaveGroups persists balanced groups to รายชื่อนักเรียน
+  const saveGroupsRes = env.context.apiSaveGroups({
+    classroom: 'ม.1/1',
+    groups: [
+      { groupName: 'กลุ่ม A', studentIds: ['67001', '67002', '67003', '67004'] },
+      { groupName: 'กลุ่ม B', studentIds: ['67005', '67006', '67007', '67008'] }
+    ]
+  });
+  assertNoDateObjects(saveGroupsRes, 'w02a.saveGroups');
+  assert.equal(saveGroupsRes.ok, true);
+  assert.equal(saveGroupsRes.updatedCount, 8);
+  assert.equal(saveGroupsRes.students.find((s) => s.student_id === '67001').group_name, 'กลุ่ม A');
+  assert.equal(saveGroupsRes.students.find((s) => s.student_id === '67008').group_name, 'กลุ่ม B');
+
+  // 5. apiAddStudent adds 9th student & prevents duplicate student_id
+  const addStRes = env.context.apiAddStudent({
+    student_id: '67009',
+    prefix: 'ด.ช.',
+    full_name: 'ณภัทร สร้างสรรค์',
+    classroom: 'ม.1/1'
+  });
+  assertNoDateObjects(addStRes, 'w02a.addStudent');
+  assert.equal(addStRes.ok, true);
+  assert.equal(addStRes.students.length, 9);
+  assert.equal(addStRes.student.number, 9);
+  assert.throws(() => {
+    env.context.apiAddStudent({ student_id: '67009', full_name: 'ซ้ำ' });
+  }, /ซ้ำในระบบ/);
+
+  // 6. apiGetLeaderboard & apiUpdateSettings
+  const lb = env.context.apiGetLeaderboard('ม.1/1');
+  assertNoDateObjects(lb, 'w02a.leaderboard');
+  assert.equal(lb.totalStudents, 9);
+  assert.equal(lb.rankings[0].student_id, '67002');
+
+  const updSet = env.context.apiUpdateSettings({
+    DEFAULT_GROUP_SIZE: '3',
+    ENABLE_SOUND_FX: false,
+    PRIMARY_COLOR: '#4F46E5'
+  });
+  assertNoDateObjects(updSet, 'w02a.updateSettings');
+  assert.equal(updSet.config.defaultGroupSize, 3);
+  assert.equal(updSet.config.enableSoundFx, false);
+  assert.equal(updSet.config.primaryColor, '#4F46E5');
+});
+
 /* ============================================================================
  * EXECUTE ALL TESTS
  * ============================================================================ */
@@ -951,7 +1063,7 @@ test('W01B Homework Tracker: end-to-end CRUD, score upsert, scoreboard missing-w
 let passed = 0;
 let failed = 0;
 
-console.log('🧪 Running Google Apps Script Core, Master Automation, W01 & W01B Unit Tests...\n');
+console.log('🧪 Running Google Apps Script Core, Master Automation, W01, W01B & W02A Unit Tests...\n');
 
 for (const t of tests) {
   try {

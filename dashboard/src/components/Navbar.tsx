@@ -9,6 +9,7 @@ import {
   Lightbulb,
   Menu,
   RefreshCw,
+  Shield,
   X,
 } from 'lucide-react';
 import type { DashboardSection, ProjectInfo } from '../types/catalog';
@@ -18,8 +19,10 @@ interface NavbarProps {
   activeSection: DashboardSection;
   onNavigate: (section: DashboardSection) => void;
   onOpenSyncModal: () => void;
+  onOpenAdmin: () => void;
   isLiveSynced: boolean;
   isRefreshing: boolean;
+  hasLocalOverrides?: boolean;
 }
 
 const NAV_ITEMS: { id: DashboardSection; label: string; icon: typeof LayoutDashboard }[] = [
@@ -27,7 +30,7 @@ const NAV_ITEMS: { id: DashboardSection; label: string; icon: typeof LayoutDashb
   { id: 'calendar', label: 'ปฏิทิน', icon: CalendarDays },
   { id: 'catalog', label: 'คลังแอพ', icon: LayoutGrid },
   { id: 'ideas', label: 'ห้องไอเดีย', icon: Lightbulb },
-  { id: 'architecture', label: 'ระบบอัตโนมัติ', icon: Layers },
+  { id: 'architecture', label: 'อัตโนมัติ', icon: Layers },
 ];
 
 export function Navbar({
@@ -35,8 +38,10 @@ export function Navbar({
   activeSection,
   onNavigate,
   onOpenSyncModal,
+  onOpenAdmin,
   isLiveSynced,
   isRefreshing,
+  hasLocalOverrides = false,
 }: NavbarProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -101,19 +106,19 @@ export function Navbar({
           </nav>
 
           {/* Action Buttons */}
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5">
             <button
               type="button"
               onClick={onOpenSyncModal}
-              className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-3 py-2 text-xs font-semibold transition-all cursor-pointer sm:text-sm ${
+              className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 py-2 text-xs font-semibold transition-all cursor-pointer sm:text-[13px] ${
                 isLiveSynced
                   ? 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
                   : 'border-slate-200 bg-white text-slate-700 hover:border-blue-300 hover:bg-blue-50/50 hover:text-blue-700'
               }`}
               title="เชื่อมต่อหรือตั้งค่าซิงค์ข้อมูลสดจาก Master Google Sheet"
             >
-              <RefreshCw className={`h-4 w-4 shrink-0 ${isRefreshing ? 'animate-spin' : ''}`} />
-              <span className="hidden sm:inline">ซิงค์ข้อมูลสด</span>
+              <RefreshCw className={`h-3.5 w-3.5 shrink-0 ${isRefreshing ? 'animate-spin' : ''}`} />
+              <span className="hidden sm:inline">ซิงค์</span>
               <span
                 className={`h-2 w-2 rounded-full ${
                   isLiveSynced ? 'bg-emerald-500 animate-pulse' : 'bg-slate-300'
@@ -121,16 +126,32 @@ export function Navbar({
               />
             </button>
 
+            <button
+              type="button"
+              onClick={onOpenAdmin}
+              className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-indigo-200 bg-indigo-50/80 px-2.5 py-2 text-xs font-semibold text-indigo-800 transition-all hover:border-indigo-300 hover:bg-indigo-100 cursor-pointer sm:text-[13px]"
+              title="เปิดหน้า KruHub Admin Console สำหรับผู้ดูแลระบบ"
+            >
+              <Shield className="h-3.5 w-3.5 shrink-0 text-indigo-600" />
+              <span className="hidden sm:inline">ดูแลระบบ</span>
+              {hasLocalOverrides && (
+                <span
+                  className="h-2 w-2 rounded-full bg-amber-500"
+                  title="มีข้อมูลแก้ไขในเครื่อง"
+                />
+              )}
+            </button>
+
             {project.driveRootUrl && (
               <a
                 href={project.driveRootUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#1E3A8A] px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition-all hover:bg-[#1D4ED8] hover:shadow sm:text-sm"
+                className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#1E3A8A] px-3 py-2 text-xs font-semibold text-white shadow-sm transition-all hover:bg-[#1D4ED8] hover:shadow sm:text-[13px]"
+                title="เปิดโฟลเดอร์ Google Drive กลาง"
               >
-                <FolderOpen className="h-4 w-4 shrink-0" />
-                <span className="hidden md:inline">Google Drive</span>
-                <span className="md:hidden">Drive</span>
+                <FolderOpen className="h-3.5 w-3.5 shrink-0" />
+                <span>Drive</span>
               </a>
             )}
 
@@ -150,7 +171,7 @@ export function Navbar({
           <div className="border-t border-slate-100 py-3 lg:hidden">
             <div className="mb-2 sm:hidden">
               <span className="inline-flex items-center rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-semibold text-blue-700 ring-1 ring-blue-200/70">
-                {project.cadence} • Google Sheets + Apps Script
+                {project.cadence} • แจกฟรี
               </span>
             </div>
             <nav className="grid grid-cols-1 gap-1 sm:grid-cols-2">
@@ -173,6 +194,17 @@ export function Navbar({
                   </button>
                 );
               })}
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  onOpenAdmin();
+                }}
+                className="flex items-center gap-2 rounded-lg bg-indigo-50 px-3 py-2.5 text-left text-sm font-semibold text-indigo-800 ring-1 ring-indigo-200/80 hover:bg-indigo-100 cursor-pointer"
+              >
+                <Shield className="h-4 w-4 shrink-0 text-indigo-600" />
+                <span>ดูแลระบบ (Admin Console)</span>
+              </button>
             </nav>
           </div>
         )}

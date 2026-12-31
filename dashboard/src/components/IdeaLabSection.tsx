@@ -32,6 +32,8 @@ interface IdeaLabSectionProps {
   ideaBank: IdeaBankData;
   project: ProjectInfo;
   liveJsonApiUrl: string;
+  userIdeas?: IdeaItem[];
+  onUpdateUserIdeas?: (next: IdeaItem[]) => void;
 }
 
 type IdeaFilterStatus = 'all' | 'approved_queue' | 'proposed' | 'researching' | 'user_submitted';
@@ -126,8 +128,19 @@ export function IdeaLabSection({
   ideaBank,
   project,
   liveJsonApiUrl,
+  userIdeas: controlledUserIdeas,
+  onUpdateUserIdeas,
 }: IdeaLabSectionProps) {
-  const [userIdeas, setUserIdeas] = useState<IdeaItem[]>(() => loadUserIdeas());
+  const [internalUserIdeas, setInternalUserIdeas] = useState<IdeaItem[]>(() => loadUserIdeas());
+  const userIdeas = controlledUserIdeas ?? internalUserIdeas;
+  const updateUserIdeasState = (next: IdeaItem[]) => {
+    if (onUpdateUserIdeas) {
+      onUpdateUserIdeas(next);
+    } else {
+      setInternalUserIdeas(next);
+      saveUserIdeas(next);
+    }
+  };
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<IdeaFilterStatus>('all');
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
@@ -302,8 +315,7 @@ export function IdeaLabSection({
     };
 
     const updated = [newIdea, ...userIdeas];
-    setUserIdeas(updated);
-    saveUserIdeas(updated);
+    updateUserIdeasState(updated);
 
     // Reset form & switch filter so user sees their newly submitted idea clearly
     setFormTitle('');
@@ -317,8 +329,7 @@ export function IdeaLabSection({
 
   const handleDeleteUserIdea = (id: string) => {
     const updated = userIdeas.filter((i) => i.id !== id);
-    setUserIdeas(updated);
-    saveUserIdeas(updated);
+    updateUserIdeasState(updated);
   };
 
   const handlePostToMasterSheet = async (idea: IdeaItem) => {

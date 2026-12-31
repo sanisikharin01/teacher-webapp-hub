@@ -368,6 +368,139 @@ def run_w01b_e2e(page, base_url: str, steps: list, errors: list):
     )
 
 
+def run_w02a_e2e(page, base_url: str, steps: list, errors: list):
+    def check(condition: bool, ok_msg: str, err_msg: str):
+        if condition:
+            steps.append(ok_msg)
+        else:
+            errors.append(err_msg)
+
+    # Open Index.html served through live GAS bridge
+    page.goto(f"{base_url}/Index.html", wait_until="networkidle", timeout=30000)
+    page.wait_for_selector("#appMain:not(.hidden)", timeout=10000)
+
+    # (a) Confirm window.appState.isGasEnv === true (REAL GAS bridge, NOT demo mode)
+    env_info = page.evaluate(
+        """() => ({
+            hasWindowAppState: typeof window.appState === 'object' && window.appState !== null,
+            isGasEnvStrictTrue: !!(window.appState && window.appState.isGasEnv === true),
+            studentCount: window.appState && Array.isArray(window.appState.students) ? window.appState.students.length : 0,
+            lbRankingCount: window.appState && window.appState.leaderboard && Array.isArray(window.appState.leaderboard.rankings)
+                ? window.appState.leaderboard.rankings.length : 0
+        })"""
+    )
+    check(
+        env_info["hasWindowAppState"] and env_info["isGasEnvStrictTrue"],
+        "Step (a): Confirmed window.appState.isGasEnv === true (real GAS RPC bridge active, NOT demo mode)",
+        f"Step (a) FAILED: Expected window.appState.isGasEnv === true, got {env_info}",
+    )
+
+    # (b) Confirm 8 initial students & leaderboard load via real apiGetBootstrapData()
+    drawn_text = page.locator("#drawnCounter").inner_text().strip()
+    state_init = http_get_json(f"{base_url}/__qa_state")
+    rpc_fns_init = [c["fn"] for c in state_init.get("rpcCalls", [])]
+    check(
+        env_info["studentCount"] == 8 and env_info["lbRankingCount"] == 8 and "/ 8 คน" in drawn_text and "apiGetBootstrapData" in rpc_fns_init,
+        f"Step (b): Loaded 8 initial students & 8-row leaderboard via real apiGetBootstrapData() ({drawn_text})",
+        f"Step (b) FAILED: Expected 8 students & leaderboard via apiGetBootstrapData, got env={env_info}, drawn='{drawn_text}', rpcs={rpc_fns_init}",
+    )
+
+    # (c) Balanced Group Splitter (#btnGenerateGroups + #btnSaveGroups) -> verify group_name persisted in "รายชื่อนักเรียน"
+    page.fill("#groupSplitValue", "3")
+    page.locator("#btnGenerateGroups").click()
+    page.wait_for_timeout(150)
+    page.locator("#btnSaveGroups").click()
+    page.wait_for_function(
+        """() => {
+            const t = document.getElementById('toast');
+            return t && !t.classList.contains('hidden') && t.textContent.includes('บันทึกกลุ่มลงชีต');
+        }""",
+        timeout=10000,
+    )
+    state_after_groups = http_get_json(f"{base_url}/__qa_state")
+    st_rows = state_after_groups.get("sheets", {}).get("รายชื่อนักเรียน", {}).get("rows", [])
+    group_names = [str(r[5]) for r in st_rows if len(r) >= 6]
+    check(
+        len(st_rows) == 8 and all(g.startswith("กลุ่ม ") for g in group_names) and "กลุ่ม 3" in group_names,
+        f"Step (c): Balanced Group Splitter saved 3 balanced groups -> verified group_name persisted for all 8 students in \"รายชื่อนักเรียน\"",
+        f"Step (c) FAILED: Expected 8 students with 'กลุ่ม 1..3', got group_names={group_names}",
+    )
+
+    # (d) Switch to #tabBtn-points -> click +2 quick-point button -> verify new row persisted in "ประวัติแต้มความดี"
+    page.locator("#tabBtn-points").click()
+    page.wait_for_selector("#panel-points:not(.hidden)", timeout=5000)
+    page.locator('#pointsStudentGrid [data-student-id="67001"] button:has-text("+2")').click()
+    page.wait_for_function(
+        """() => {
+            const t = document.getElementById('toast');
+            return t && !t.classList.contains('hidden') && t.textContent.includes('+2 แต้ม');
+        }""",
+        timeout=10000,
+    )
+    state_after_pts = http_get_json(f"{base_url}/__qa_state")
+    pts_rows = state_after_pts.get("sheets", {}).get("ประวัติแต้มความดี", {}).get("rows", [])
+    last_pts_row = pts_rows[-1] if pts_rows else []
+    check(
+        len(pts_rows) == 7 and len(last_pts_row) >= 6 and str(last_pts_row[3]) == "67001" and float(last_pts_row[5]) == 2.0,
+        "Step (d): Clicked +2 quick-point for 67001 -> verified row 7 persisted in \"ประวัติแต้มความดี\" (points=+2)",
+        f"Step (d) FAILED: Expected 7 rows with 67001 +2 at row 7, got {len(pts_rows)} rows, last={last_pts_row}",
+    )
+
+    # (e) Switch to #tabBtn-leaderboard -> confirm podium & ranked leaderboard render cleanly from real Code.gs
+    page.locator("#tabBtn-leaderboard").click()
+    page.wait_for_selector("#panel-leaderboard:not(.hidden)", timeout=5000)
+    page.wait_for_timeout(150)
+    podium_slots = page.locator("#topThreePodium > div").count()
+    lb_rows_count = page.locator("#leaderboardTbody tr").count()
+    lb_total_pts = page.locator("#lbTotalPoints").inner_text().strip()
+    check(
+        podium_slots == 3 and lb_rows_count == 8 and "82 แต้ม" in lb_total_pts,
+        f"Step (e): Leaderboard rendered Top 3 podium ({podium_slots} slots), {lb_rows_count} ranked students, and updated class total ({lb_total_pts})",
+        f"Step (e) FAILED: Expected 3 podium slots, 8 rows, '82 แต้ม', got podium={podium_slots}, rows={lb_rows_count}, total='{lb_total_pts}'",
+    )
+
+    # (f) Switch to #tabBtn-settings -> update SCHOOL_NAME -> save -> reload -> verify persistence
+    page.locator("#tabBtn-settings").click()
+    page.wait_for_selector("#panel-settings:not(.hidden)", timeout=5000)
+    school_input = page.locator('input[data-setting-key="SCHOOL_NAME"]')
+    school_input.wait_for(state="visible", timeout=5000)
+    new_school_name = "โรงเรียนทดสอบ QA กิจกรรม"
+    school_input.fill(new_school_name)
+    page.locator("#btnSaveSettings").click()
+
+    page.wait_for_function(
+        f"""() => {{
+            const sub = document.getElementById('headerSubtitle');
+            return sub && sub.textContent.includes({json.dumps(new_school_name)});
+        }}""",
+        timeout=10000,
+    )
+
+    page.reload(wait_until="networkidle", timeout=30000)
+    page.wait_for_selector("#appMain:not(.hidden)", timeout=10000)
+    subtitle_after_reload = page.locator("#headerSubtitle").inner_text().strip()
+    state_final = http_get_json(f"{base_url}/__qa_state")
+    settings_rows = state_final.get("sheets", {}).get("ตั้งค่า", {}).get("rows", [])
+    school_row = next((r for r in settings_rows if len(r) >= 3 and r[0] == "SCHOOL_NAME"), None)
+
+    check(
+        new_school_name in subtitle_after_reload and school_row is not None and school_row[2] == new_school_name,
+        f"Step (f): Updated SCHOOL_NAME -> persisted in \"ตั้งค่า\" sheet & verified after full page reload (\"{subtitle_after_reload}\")",
+        f"Step (f) FAILED: After reload headerSubtitle=\"{subtitle_after_reload}\", sheet row={school_row}",
+    )
+
+    # (g) Verify live GAS RPC calls & 0 serialization violations
+    ser_violations = state_final.get("serializationViolations", [])
+    rpc_names = [c["fn"] for c in state_final.get("rpcCalls", [])]
+    expected_rpcs = {"apiGetBootstrapData", "apiSaveGroups", "apiAddPoints", "apiUpdateSettings"}
+    missing_rpcs = sorted(expected_rpcs - set(rpc_names))
+    check(
+        len(ser_violations) == 0 and len(missing_rpcs) == 0,
+        f"Step (g): Verified {len(rpc_names)} live GAS RPC call(s) ({', '.join(sorted(set(rpc_names)))}) with 0 serialization violations",
+        f"Step (g) FAILED: violations={ser_violations}, missing_rpcs={missing_rpcs}, recorded={rpc_names}",
+    )
+
+
 def run_generic_e2e(page, base_url: str, steps: list, errors: list):
     page.goto(f"{base_url}/Index.html", wait_until="networkidle", timeout=30000)
     page.wait_for_timeout(1200)
@@ -418,6 +551,8 @@ def run_gate5(app_id: str, port: int = 0) -> dict:
                     run_w01_e2e(page, base_url, steps, errors)
                 elif app_id == "APP-2027-02":
                     run_w01b_e2e(page, base_url, steps, errors)
+                elif app_id == "APP-2027-03":
+                    run_w02a_e2e(page, base_url, steps, errors)
                 else:
                     run_generic_e2e(page, base_url, steps, errors)
 

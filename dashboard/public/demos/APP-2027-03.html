@@ -1,0 +1,1334 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ระบบสุ่มชื่อ แบ่งกลุ่ม และสะสมแต้มความดี</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700;800&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --primary-color: #7C3AED;
+    }
+    body {
+      font-family: 'Sarabun', sans-serif;
+      background-color: #F5F3FF;
+      color: #0F172A;
+    }
+    h1, h2, h3, h4, .font-heading {
+      font-family: 'Prompt', sans-serif;
+    }
+    .bg-theme {
+      background-color: var(--primary-color);
+    }
+    .text-theme {
+      color: var(--primary-color);
+    }
+    .border-theme {
+      border-color: var(--primary-color);
+    }
+    .btn-theme {
+      background-color: var(--primary-color);
+      color: #FFFFFF;
+      transition: filter 0.15s ease, transform 0.1s ease;
+    }
+    .btn-theme:hover {
+      filter: brightness(0.92);
+    }
+    .btn-theme:active {
+      transform: scale(0.97);
+    }
+    .tab-btn.active {
+      background-color: var(--primary-color);
+      color: #FFFFFF;
+      box-shadow: 0 4px 12px rgba(124, 58, 237, 0.25);
+    }
+    .spinner-glow {
+      background: radial-gradient(circle at top, rgba(124, 58, 237, 0.14), rgba(255, 255, 255, 0.96) 65%);
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.86); opacity: 0.5; }
+      70% { transform: scale(1.04); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop {
+      animation: popIn 0.35s ease-out;
+    }
+    body.projector-mode header,
+    body.projector-mode footer {
+      display: none !important;
+    }
+    body.projector-mode main {
+      max-width: 100% !important;
+      padding: 1.5rem 2.5rem !important;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <!-- Header -->
+  <header class="bg-theme text-white shadow-md sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-4 py-3.5 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div id="logoBox" class="w-11 h-11 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0 overflow-hidden text-xl">
+          🎯
+        </div>
+        <div class="min-w-0">
+          <h1 id="headerTitle" class="text-base sm:text-xl font-semibold truncate leading-tight">
+            ระบบสุ่มชื่อ แบ่งกลุ่ม และสะสมแต้มความดี
+          </h1>
+          <p id="headerSubtitle" class="text-xs sm:text-sm text-white/90 truncate">
+            โรงเรียนตัวอย่างวิทยาคม • ภาคเรียนที่ 1/2570
+          </p>
+        </div>
+      </div>
+      <div class="hidden md:flex items-center gap-2 shrink-0">
+        <span id="headerTeacherBadge" class="px-3 py-1 rounded-full bg-white/15 border border-white/25 text-xs font-medium">
+          👩‍🏫 คุณครูประจำชั้น ม.1/1
+        </span>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="bg-white/95 backdrop-blur border-b border-violet-100 text-slate-700">
+      <div class="max-w-6xl mx-auto px-3 py-2 flex items-center gap-1.5 overflow-x-auto">
+        <button id="tabBtn-wheel" onclick="switchTab('wheel')" class="tab-btn active flex items-center gap-1.5 px-3.5 py-2 rounded-xl font-heading text-xs sm:text-sm font-medium whitespace-nowrap">
+          <span>🎡</span><span>สุ่มชื่อและแบ่งกลุ่ม</span>
+        </button>
+        <button id="tabBtn-points" onclick="switchTab('points')" class="tab-btn flex items-center gap-1.5 px-3.5 py-2 rounded-xl font-heading text-xs sm:text-sm font-medium whitespace-nowrap hover:bg-violet-50">
+          <span>⭐</span><span>ให้แต้มความดี</span>
+        </button>
+        <button id="tabBtn-leaderboard" onclick="switchTab('leaderboard')" class="tab-btn flex items-center gap-1.5 px-3.5 py-2 rounded-xl font-heading text-xs sm:text-sm font-medium whitespace-nowrap hover:bg-violet-50">
+          <span>🏆</span><span>กระดานผู้นำ</span>
+        </button>
+        <button id="tabBtn-settings" onclick="switchTab('settings')" class="tab-btn flex items-center gap-1.5 px-3.5 py-2 rounded-xl font-heading text-xs sm:text-sm font-medium whitespace-nowrap hover:bg-violet-50">
+          <span>⚙️</span><span>ตั้งค่าระบบ</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Public Mode Notice -->
+  <div id="publicNotice" class="hidden bg-amber-50 border-b border-amber-200 text-amber-900">
+    <div class="max-w-6xl mx-auto px-4 py-2.5 text-xs sm:text-sm flex items-center gap-2">
+      <span>🔒</span>
+      <span>ขณะนี้ <strong>ALLOW_PUBLIC = FALSE</strong> (โหมดปิดใช้งานสาธารณะชั่วคราว) สามารถปรับได้ที่แท็บตั้งค่าระบบ</span>
+    </div>
+  </div>
+
+  <!-- Loading Banner -->
+  <div id="loadingBanner" class="max-w-6xl w-full mx-auto px-4 pt-6">
+    <div class="bg-white rounded-2xl border border-violet-200 p-8 text-center shadow-sm">
+      <div class="inline-block w-8 h-8 border-4 border-violet-200 border-t-violet-600 rounded-full animate-spin"></div>
+      <p class="font-heading text-sm text-slate-600 mt-3">กำลังโหลดรายชื่อนักเรียนและกระดานแต้มความดีจาก Google Sheets...</p>
+    </div>
+  </div>
+
+  <!-- Main Workspace -->
+  <main id="appMain" class="hidden flex-1 max-w-6xl w-full mx-auto px-4 py-5 space-y-5">
+
+    <!-- ==================== TAB 1: WHEEL & GROUP SPLITTER ==================== -->
+    <section id="panel-wheel" class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <!-- Left: Fair Random Student Picker -->
+      <div class="lg:col-span-6 bg-white rounded-2xl shadow-sm border border-violet-200 p-5 flex flex-col justify-between space-y-4">
+        <div>
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h2 class="font-heading text-lg font-bold text-slate-900">🎡 สุ่มชื่อนักเรียนในห้องเรียน</h2>
+              <p class="text-xs text-slate-500">เลือกผู้โชคดีตอบคำถามหรือทำกิจกรรมแบบยุติธรรม</p>
+            </div>
+            <select id="wheelClassSelect" onchange="handleClassChange(this.value)" class="rounded-xl border border-slate-300 px-3 py-1.5 text-sm bg-white font-medium"></select>
+          </div>
+
+          <!-- Spinner Stage -->
+          <div class="spinner-glow mt-4 rounded-2xl border-2 border-violet-200 p-6 text-center relative overflow-hidden">
+            <div class="text-xs font-semibold uppercase tracking-wider text-violet-600 mb-1">ผู้โชคดีประจำรอบนี้</div>
+            <div id="pickedNumberBadge" class="inline-flex items-center justify-center px-3 py-0.5 rounded-full bg-violet-100 text-violet-800 font-heading text-xs font-bold mb-2">
+              พร้อมสุ่มชื่อ
+            </div>
+            <div id="spinnerDisplayName" class="font-heading text-2xl sm:text-3xl font-extrabold text-slate-900 min-h-[2.75rem] flex items-center justify-center">
+              กดปุ่ม "สุ่มชื่อเลย!"
+            </div>
+            <div id="spinnerSubMeta" class="text-xs text-slate-500 mt-1">
+              โหมดสุ่มแบบยุติธรรม • รองรับเสียงเอฟเฟกต์
+            </div>
+
+            <div class="flex flex-wrap items-center justify-center gap-2.5 mt-5">
+              <button id="btnSpinWheel" type="button" onclick="spinRandomStudent()" class="btn-theme px-6 py-3 rounded-2xl font-heading text-base font-bold shadow-md flex items-center gap-2">
+                <span>🎲</span><span>สุ่มชื่อเลย!</span>
+              </button>
+              <button id="btnRewardPicked" type="button" onclick="rewardPickedStudent()" disabled class="px-4 py-3 rounded-2xl bg-amber-50 hover:bg-amber-100 disabled:opacity-45 disabled:cursor-not-allowed text-amber-800 border border-amber-300 font-heading text-sm font-semibold transition">
+                ⭐ +2 แต้มให้ผู้ถูกสุ่ม
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Fair No-Repeat Controls -->
+        <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <label class="inline-flex items-center gap-2 cursor-pointer select-none font-medium text-slate-700">
+            <input type="checkbox" id="chkNoRepeat" checked class="w-4 h-4 rounded accent-violet-600" />
+            <span>ไม่สุ่มซ้ำจนกว่าจะครบทั้งห้อง</span>
+          </label>
+          <div class="flex items-center gap-2">
+            <span id="drawnCounter" class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 font-semibold">สุ่มแล้ว 0 / 0 คน</span>
+            <button type="button" onclick="resetDrawnPool()" class="text-violet-700 hover:underline font-semibold">รีเซ็ตรอบ</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Balanced Group Splitter -->
+      <div class="lg:col-span-6 bg-white rounded-2xl shadow-sm border border-violet-200 p-5 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h2 class="font-heading text-lg font-bold text-slate-900">🧩 แบ่งกลุ่มอัตโนมัติแบบสมดุล</h2>
+            <p class="text-xs text-slate-500">สุ่มจัดกลุ่มเท่าๆ กัน และบันทึกลงชีต "รายชื่อนักเรียน" ได้ทันที</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+          <div class="sm:col-span-5">
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">รูปแบบการแบ่ง</label>
+            <select id="groupSplitMode" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm bg-white">
+              <option value="size">กำหนดจำนวนคนต่อกลุ่ม</option>
+              <option value="count">กำหนดจำนวนกลุ่มทั้งหมด</option>
+            </select>
+          </div>
+          <div class="sm:col-span-3">
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">จำนวน</label>
+            <input type="number" id="groupSplitValue" min="2" max="20" value="4" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-center font-bold" />
+          </div>
+          <div class="sm:col-span-4 flex gap-1.5">
+            <button id="btnGenerateGroups" type="button" onclick="generateBalancedGroups()" class="flex-1 btn-theme px-3 py-2 rounded-xl font-heading text-xs sm:text-sm font-semibold">
+              🔀 สุ่มกลุ่ม
+            </button>
+            <button id="btnSaveGroups" type="button" onclick="saveGeneratedGroups()" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-heading text-xs sm:text-sm font-semibold">
+              💾 บันทึก
+            </button>
+          </div>
+        </div>
+
+        <!-- Group Cards Grid -->
+        <div id="groupsPreviewGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[380px] overflow-y-auto pr-1"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: AWARD POINTS ==================== -->
+    <section id="panel-points" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl shadow-sm border border-violet-200 p-4 sm:p-5 space-y-3.5">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div>
+            <h2 class="font-heading text-lg font-bold text-slate-900">⭐ บวก / ลดแต้มความดีรายบุคคลหรือทั้งห้อง</h2>
+            <p class="text-xs text-slate-500">เลือกหมวดหมู่และเหตุผล แล้วแตะปุ่มแต้มบนการ์ดนักเรียน — บันทึกลงชีต "ประวัติแต้มความดี" ทันที</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="awardWholeClass(1)" class="px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 font-heading text-xs sm:text-sm font-semibold">
+              🎉 +1 แต้มทั้งห้อง
+            </button>
+            <button type="button" onclick="openAddStudentModal()" class="btn-theme px-3.5 py-2 rounded-xl font-heading text-xs sm:text-sm font-semibold">
+              ➕ เพิ่มนักเรียน
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+          <div class="sm:col-span-2">
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">ห้องเรียน</label>
+            <select id="pointsClassSelect" onchange="handleClassChange(this.value)" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white"></select>
+          </div>
+          <div class="sm:col-span-3">
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">หมวดหมู่ความดี</label>
+            <select id="pointCategorySelect" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+              <option value="ตอบคำถามดีเด่น">ตอบคำถามดีเด่น</option>
+              <option value="ช่วยเหลืองานห้อง">ช่วยเหลืองานห้อง</option>
+              <option value="ส่งงานตรงเวลา">ส่งงานตรงเวลา</option>
+              <option value="จิตอาสา">จิตอาสา</option>
+              <option value="หักคะแนนพฤติกรรม">หักคะแนนพฤติกรรม</option>
+            </select>
+          </div>
+          <div class="sm:col-span-4">
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">เหตุผลประกอบ (ไม่บังคับ)</label>
+            <input type="text" id="pointReasonInput" placeholder="เช่น อาสาช่วยครูจัดห้อง / ตอบคำถามดีมาก..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+          <div class="sm:col-span-3">
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">ค้นหานักเรียน</label>
+            <input type="text" id="pointsSearchInput" oninput="renderPointsGrid()" placeholder="🔍 พิมพ์ชื่อหรือเลขที่..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Student Points Cards -->
+      <div id="pointsStudentGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+
+      <!-- Recent Points Log -->
+      <div class="bg-white rounded-2xl shadow-sm border border-violet-200 overflow-hidden">
+        <div class="p-4 border-b border-slate-100 flex items-center justify-between">
+          <h3 class="font-heading font-semibold text-slate-900 text-base">📜 ประวัติการให้แต้มความดีล่าสุด</h3>
+          <span class="text-xs text-slate-500">อัปเดตเรียลไทม์จากชีต "ประวัติแต้มความดี"</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-slate-50 text-slate-600 text-xs uppercase border-b border-slate-200">
+              <tr>
+                <th class="px-4 py-2.5">เวลา</th>
+                <th class="px-4 py-2.5">นักเรียน</th>
+                <th class="px-3 py-2.5 text-center">แต้ม</th>
+                <th class="px-4 py-2.5">หมวดหมู่</th>
+                <th class="px-4 py-2.5">เหตุผล</th>
+              </tr>
+            </thead>
+            <tbody id="recentLogsTbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: LEADERBOARD & PODIUM ==================== -->
+    <section id="panel-leaderboard" class="space-y-5 hidden">
+      <div class="bg-white rounded-2xl shadow-sm border border-violet-200 p-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-0.5">ห้องเรียน</label>
+            <select id="lbClassSelect" onchange="handleClassChange(this.value)" class="rounded-xl border border-slate-300 px-3 py-1.5 text-sm bg-white font-medium"></select>
+          </div>
+          <div class="hidden sm:block pl-3 border-l border-slate-200">
+            <div class="text-[11px] text-slate-500">แต้มความดีสะสมรวมทั้งห้อง</div>
+            <div id="lbTotalPoints" class="font-heading text-lg font-extrabold text-theme">0 แต้ม</div>
+          </div>
+        </div>
+        <button id="btnProjectorMode" type="button" onclick="toggleProjectorMode()" class="btn-theme px-4 py-2 rounded-xl font-heading text-xs sm:text-sm font-semibold shadow-sm flex items-center gap-1.5">
+          <span>🖥️</span><span id="projectorBtnText">โหมดโปรเจกเตอร์หน้าชั้น</span>
+        </button>
+      </div>
+
+      <!-- Top 3 Visual Podium -->
+      <div class="bg-gradient-to-br from-violet-700 via-purple-700 to-indigo-800 rounded-3xl p-5 sm:p-7 text-white shadow-lg">
+        <div class="text-center mb-5">
+          <span class="inline-block px-3 py-1 rounded-full bg-white/15 border border-white/25 text-xs font-semibold">🏆 HALL OF FAME • กระดานผู้นำความดี</span>
+          <h2 id="podiumHeading" class="font-heading text-xl sm:text-2xl font-extrabold mt-2">สุดยอดนักเรียนดีเด่นประจำห้อง</h2>
+        </div>
+        <div id="topThreePodium" class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end max-w-4xl mx-auto"></div>
+      </div>
+
+      <!-- Badge Tiers Legend -->
+      <div id="badgeTiersLegend" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
+
+      <!-- Full Ranked Leaderboard Table -->
+      <div class="bg-white rounded-2xl shadow-sm border border-violet-200 overflow-hidden">
+        <div class="p-4 sm:p-5 border-b border-slate-100 flex items-center justify-between">
+          <h3 class="font-heading font-semibold text-slate-900 text-base">📊 อันดับแต้มความดีทั้งหมดในห้อง</h3>
+          <span id="lbCountTag" class="text-xs text-slate-500"></span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-slate-50 text-slate-600 text-xs uppercase border-b border-slate-200">
+              <tr>
+                <th class="px-4 py-3 text-center w-16">อันดับ</th>
+                <th class="px-4 py-3">ชื่อ-นามสกุล</th>
+                <th class="px-3 py-3 text-center">กลุ่ม</th>
+                <th class="px-3 py-3">เหรียญตราปัจจุบัน</th>
+                <th class="px-3 py-3 text-center">แต้มสะสม</th>
+                <th class="px-4 py-3 w-52">สู่เหรียญถัดไป</th>
+              </tr>
+            </thead>
+            <tbody id="leaderboardTbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: SYSTEM SETTINGS ==================== -->
+    <section id="panel-settings" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl shadow-sm border border-violet-200 p-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
+          <div>
+            <h2 class="font-heading text-lg font-semibold text-slate-900">⚙️ ตั้งค่าระบบ (เชื่อมตรงกับชีต "ตั้งค่า")</h2>
+            <p class="text-xs text-slate-500 mt-0.5">ปรับสีธีม ขนาดกลุ่มเริ่มต้น เสียงเอฟเฟกต์ และเกณฑ์เหรียญตราได้ทันทีโดยไม่ต้องแก้โค้ด</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="runAutoSetupFromUI()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-heading text-xs sm:text-sm font-medium">
+              🚀 ตรวจสอบ/สร้างชีตอัตโนมัติ
+            </button>
+            <button id="btnSaveSettings" type="button" onclick="saveSettingsForm()" class="btn-theme px-4 py-2 rounded-xl font-heading text-xs sm:text-sm font-medium shadow-sm">
+              💾 บันทึกการตั้งค่า
+            </button>
+          </div>
+        </div>
+        <form id="settingsForm" onsubmit="event.preventDefault(); saveSettingsForm();" class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-5"></form>
+      </div>
+    </section>
+  </main>
+
+  <!-- Add Student Modal -->
+  <div id="addStudentModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="px-5 py-4 bg-theme text-white flex items-center justify-between">
+        <h3 class="font-heading font-semibold text-base">➕ เพิ่มรายชื่อนักเรียนใหม่</h3>
+        <button type="button" onclick="closeAddStudentModal()" class="text-white/80 hover:text-white text-xl leading-none">&times;</button>
+      </div>
+      <form id="addStudentForm" onsubmit="submitAddStudent(event)" class="p-5 space-y-3.5">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">รหัสนักเรียน *</label>
+            <input type="text" id="newStId" required placeholder="เช่น 67009" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">คำนำหน้า</label>
+            <select id="newStPrefix" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+              <option value="ด.ช.">ด.ช.</option>
+              <option value="ด.ญ.">ด.ญ.</option>
+              <option value="นาย">นาย</option>
+              <option value="นางสาว">นางสาว</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">ชื่อ-นามสกุล *</label>
+          <input type="text" id="newStName" required placeholder="เช่น ณภัทร สร้างสรรค์" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">ห้องเรียน *</label>
+            <input type="text" id="newStClass" required placeholder="เช่น ม.1/1" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">เลขที่</label>
+            <input type="number" id="newStNumber" min="1" placeholder="อัตโนมัติ" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+          <button type="button" onclick="closeAddStudentModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium">ยกเลิก</button>
+          <button type="submit" id="btnSubmitStudent" class="btn-theme px-4 py-2 rounded-xl font-heading text-sm font-medium">บันทึกนักเรียน</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="border-t border-violet-100 bg-white mt-auto">
+    <div class="max-w-6xl mx-auto px-4 py-3.5 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <span id="footerText">KruHub • พัฒนาโดย ว่าที่ร้อยตรีศนิศิขรินทร์ ประหารภาพ | แจกฟรีเพื่อการศึกษา ห้ามนำไปซื้อ-ขาย</span>
+      <span id="footerMeta"></span>
+    </div>
+  </footer>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden max-w-sm px-4 py-3 rounded-xl shadow-lg text-sm font-medium text-white"></div>
+
+  <script>
+    const GROUP_PALETTES = [
+      'border-violet-200 bg-violet-50/70 text-violet-900',
+      'border-sky-200 bg-sky-50/70 text-sky-900',
+      'border-emerald-200 bg-emerald-50/70 text-emerald-900',
+      'border-amber-200 bg-amber-50/70 text-amber-900',
+      'border-rose-200 bg-rose-50/70 text-rose-900',
+      'border-indigo-200 bg-indigo-50/70 text-indigo-900'
+    ];
+
+    const appState = {
+      config: null,
+      settingsList: [],
+      classrooms: [],
+      activeClassroom: 'ม.1/1',
+      students: [],
+      recentLogs: [],
+      badges: [],
+      leaderboard: null,
+      drawnIds: [],
+      lastPickedStudent: null,
+      generatedGroups: [],
+      isSpinning: false,
+      isProjectorMode: false,
+      isGasEnv: Boolean(typeof google !== 'undefined' && google.script && google.script.run)
+    };
+    window.appState = appState;
+
+    function escapeHtml(str) {
+      return String(str === null || str === undefined ? '' : str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showToast(msg, isError) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.className = 'fixed bottom-5 right-5 z-50 max-w-sm px-4 py-3 rounded-xl shadow-lg text-sm font-medium text-white ' +
+        (isError ? 'bg-rose-600' : 'bg-emerald-600');
+      el.classList.remove('hidden');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(function () {
+        el.classList.add('hidden');
+      }, 3500);
+    }
+
+    function playChime(freq) {
+      if (appState.config && appState.config.enableSoundFx === false) return;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq || 660, ctx.currentTime);
+        gain.gain.setValueAtTime(0.08, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.18);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.19);
+      } catch (e) {}
+    }
+
+    function getActiveStudents() {
+      return appState.students.filter(function (s) {
+        return !appState.activeClassroom || s.classroom === appState.activeClassroom;
+      });
+    }
+
+    function switchTab(tabName) {
+      ['wheel', 'points', 'leaderboard', 'settings'].forEach(function (t) {
+        const panel = document.getElementById('panel-' + t);
+        const btn = document.getElementById('tabBtn-' + t);
+        if (t === tabName) {
+          panel.classList.remove('hidden');
+          btn.classList.add('active');
+          btn.classList.remove('hover:bg-violet-50');
+        } else {
+          panel.classList.add('hidden');
+          btn.classList.remove('active');
+          btn.classList.add('hover:bg-violet-50');
+        }
+      });
+      if (tabName === 'wheel') renderWheelAndGroups();
+      else if (tabName === 'points') renderPointsTab();
+      else if (tabName === 'leaderboard') renderLeaderboardTab();
+      else if (tabName === 'settings') renderSettingsForm();
+    }
+
+    function applyConfigToUI(cfg) {
+      if (!cfg) return;
+      appState.config = cfg;
+      const color = cfg.primaryColor || '#7C3AED';
+      document.documentElement.style.setProperty('--primary-color', color);
+      document.title = cfg.appTitle || 'ระบบสุ่มชื่อ แบ่งกลุ่ม และสะสมแต้มความดี';
+      document.getElementById('headerTitle').textContent = cfg.appTitle || 'ระบบสุ่มชื่อ แบ่งกลุ่ม และสะสมแต้มความดี';
+      document.getElementById('headerSubtitle').textContent =
+        (cfg.schoolName || 'โรงเรียนตัวอย่างวิทยาคม') +
+        ' • ภาคเรียนที่ ' + (cfg.semester || '1') + '/' + (cfg.academicYear || '2570');
+      document.getElementById('headerTeacherBadge').textContent = '👩‍🏫 ' + (cfg.teacherName || 'คุณครูประจำชั้น');
+      document.getElementById('footerText').textContent =
+        cfg.footerText || 'KruHub • พัฒนาโดย ว่าที่ร้อยตรีศนิศิขรินทร์ ประหารภาพ | แจกฟรีเพื่อการศึกษา ห้ามนำไปซื้อ-ขาย';
+      document.getElementById('footerMeta').textContent =
+        'ขนาดกลุ่มเริ่มต้น ' + (cfg.defaultGroupSize || 4) + ' คน • แต้มต่อเหรียญ ' + (cfg.pointsPerBadge || 10) + ' แต้ม';
+
+      const sizeInput = document.getElementById('groupSplitValue');
+      if (sizeInput && !sizeInput.dataset.touched) {
+        sizeInput.value = cfg.defaultGroupSize || 4;
+      }
+
+      const logoBox = document.getElementById('logoBox');
+      if (cfg.logoUrl) {
+        logoBox.innerHTML = '<img src="' + escapeHtml(cfg.logoUrl) + '" alt="โลโก้โรงเรียน" class="w-full h-full object-contain bg-white p-1" />';
+      }
+
+      const notice = document.getElementById('publicNotice');
+      if (cfg.allowPublic === false) notice.classList.remove('hidden');
+      else notice.classList.add('hidden');
+    }
+
+    function populateClassSelectors() {
+      const classes = appState.classrooms.length > 0 ? appState.classrooms : ['ม.1/1'];
+      const html = classes.map(function (c) {
+        return '<option value="' + escapeHtml(c) + '">' + escapeHtml(c) + '</option>';
+      }).join('');
+
+      ['wheelClassSelect', 'pointsClassSelect', 'lbClassSelect'].forEach(function (id) {
+        const el = document.getElementById(id);
+        if (el) {
+          el.innerHTML = html;
+          if (classes.indexOf(appState.activeClassroom) !== -1) el.value = appState.activeClassroom;
+        }
+      });
+    }
+
+    function handleClassChange(classroom) {
+      appState.activeClassroom = classroom;
+      appState.drawnIds = [];
+      appState.lastPickedStudent = null;
+      populateClassSelectors();
+      syncGroupsFromStudents();
+
+      if (appState.isGasEnv) {
+        google.script.run
+          .withSuccessHandler(function (lb) {
+            if (lb && lb.ok) appState.leaderboard = lb;
+            renderWheelAndGroups();
+            renderPointsTab();
+            renderLeaderboardTab();
+          })
+          .apiGetLeaderboard(classroom);
+      } else {
+        renderWheelAndGroups();
+        renderPointsTab();
+        renderLeaderboardTab();
+      }
+    }
+
+    /* ======================== TAB 1: WHEEL & GROUPS ======================== */
+    function syncGroupsFromStudents() {
+      const students = getActiveStudents();
+      const map = {};
+      students.forEach(function (s) {
+        const g = s.group_name || 'ยังไม่จัดกลุ่ม';
+        if (!map[g]) map[g] = [];
+        map[g].push(s);
+      });
+      appState.generatedGroups = Object.keys(map)
+        .sort(function (a, b) { return a.localeCompare(b, 'th'); })
+        .map(function (name) {
+          return { groupName: name, members: map[name] };
+        });
+    }
+
+    function renderWheelAndGroups() {
+      const students = getActiveStudents();
+      document.getElementById('drawnCounter').textContent =
+        'สุ่มแล้ว ' + appState.drawnIds.length + ' / ' + students.length + ' คน';
+      renderGroupsGrid();
+    }
+
+    function spinRandomStudent() {
+      if (appState.isSpinning) return;
+      const students = getActiveStudents();
+      if (students.length === 0) {
+        showToast('ยังไม่มีรายชื่อนักเรียนในห้องนี้', true);
+        return;
+      }
+
+      const noRepeat = document.getElementById('chkNoRepeat').checked;
+      let pool = noRepeat
+        ? students.filter(function (s) { return appState.drawnIds.indexOf(s.student_id) === -1; })
+        : students.slice();
+
+      if (pool.length === 0) {
+        appState.drawnIds = [];
+        pool = students.slice();
+        showToast('สุ่มครบทั้งห้องแล้ว! เริ่มรอบใหม่อัตโนมัติ', false);
+      }
+
+      appState.isSpinning = true;
+      const btn = document.getElementById('btnSpinWheel');
+      btn.disabled = true;
+
+      const nameEl = document.getElementById('spinnerDisplayName');
+      const badgeEl = document.getElementById('pickedNumberBadge');
+      const metaEl = document.getElementById('spinnerSubMeta');
+
+      let ticks = 0;
+      const totalTicks = 14;
+      const timer = setInterval(function () {
+        const preview = pool[Math.floor(Math.random() * pool.length)];
+        nameEl.textContent = preview.display_name;
+        badgeEl.textContent = 'กำลังสุ่ม... เลขที่ ' + preview.number;
+        playChime(440 + ticks * 25);
+        ticks++;
+
+        if (ticks >= totalTicks) {
+          clearInterval(timer);
+          const winner = pool[Math.floor(Math.random() * pool.length)];
+          appState.lastPickedStudent = winner;
+          if (noRepeat && appState.drawnIds.indexOf(winner.student_id) === -1) {
+            appState.drawnIds.push(winner.student_id);
+          }
+          nameEl.textContent = winner.display_name;
+          nameEl.classList.remove('animate-pop');
+          void nameEl.offsetWidth;
+          nameEl.classList.add('animate-pop');
+          badgeEl.textContent = '🎉 เลขที่ ' + winner.number + ' • รหัส ' + winner.student_id;
+          metaEl.textContent = 'ห้อง ' + winner.classroom + (winner.group_name ? ' • ' + winner.group_name : '');
+          document.getElementById('btnRewardPicked').disabled = false;
+          appState.isSpinning = false;
+          btn.disabled = false;
+          playChime(880);
+          renderWheelAndGroups();
+        }
+      }, 65);
+    }
+
+    function resetDrawnPool() {
+      appState.drawnIds = [];
+      appState.lastPickedStudent = null;
+      document.getElementById('pickedNumberBadge').textContent = 'พร้อมสุ่มชื่อ';
+      document.getElementById('spinnerDisplayName').textContent = 'กดปุ่ม "สุ่มชื่อเลย!"';
+      document.getElementById('btnRewardPicked').disabled = true;
+      renderWheelAndGroups();
+      showToast('รีเซ็ตรอบการสุ่มเรียบร้อยแล้ว', false);
+    }
+
+    function rewardPickedStudent() {
+      if (!appState.lastPickedStudent) return;
+      awardPointsToStudents([appState.lastPickedStudent.student_id], 2, 'ตอบคำถามดีเด่น', 'ผู้ถูกสุ่มตอบคำถามหน้าชั้นเรียน');
+    }
+
+    function generateBalancedGroups() {
+      const students = getActiveStudents().slice();
+      if (students.length === 0) {
+        showToast('ไม่มีนักเรียนให้แบ่งกลุ่ม', true);
+        return;
+      }
+      // Fisher-Yates shuffle
+      for (let i = students.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const tmp = students[i];
+        students[i] = students[j];
+        students[j] = tmp;
+      }
+
+      const mode = document.getElementById('groupSplitMode').value;
+      const val = Math.max(2, Number(document.getElementById('groupSplitValue').value) || 4);
+      const numGroups = mode === 'count' ? Math.min(val, students.length) : Math.max(1, Math.ceil(students.length / val));
+
+      const buckets = [];
+      for (let g = 0; g < numGroups; g++) {
+        buckets.push({ groupName: 'กลุ่ม ' + (g + 1), members: [] });
+      }
+      students.forEach(function (st, idx) {
+        buckets[idx % numGroups].members.push(st);
+      });
+
+      appState.generatedGroups = buckets;
+      playChime(720);
+      renderGroupsGrid();
+      showToast('แบ่งกลุ่มอัตโนมัติ ' + numGroups + ' กลุ่มแบบสมดุลแล้ว! กด "บันทึก" เพื่อเก็บลงชีต', false);
+    }
+
+    function renderGroupsGrid() {
+      const grid = document.getElementById('groupsPreviewGrid');
+      if (!appState.generatedGroups || appState.generatedGroups.length === 0) {
+        grid.innerHTML = '<div class="col-span-full text-center text-xs text-slate-400 py-8">กดปุ่ม "สุ่มกลุ่ม" เพื่อจัดกลุ่มอัตโนมัติ</div>';
+        return;
+      }
+
+      grid.innerHTML = appState.generatedGroups.map(function (g, idx) {
+        const palette = GROUP_PALETTES[idx % GROUP_PALETTES.length];
+        const memberIdsJson = escapeHtml(JSON.stringify(g.members.map(function (m) { return m.student_id; })));
+        const membersHtml = g.members.map(function (m) {
+          return '<li class="flex items-center justify-between text-xs py-0.5"><span>' + escapeHtml(m.number) + '. ' + escapeHtml(m.display_name) + '</span></li>';
+        }).join('');
+
+        return (
+          '<div class="rounded-2xl border p-3.5 ' + palette + '">' +
+            '<div class="flex items-center justify-between gap-2 mb-2">' +
+              '<div class="font-heading font-bold text-sm">' + escapeHtml(g.groupName) + ' <span class="text-xs font-normal opacity-75">(' + g.members.length + ' คน)</span></div>' +
+              '<button type="button" data-group-ids="' + memberIdsJson + '" onclick="awardGroupBonus(this)" class="px-2 py-0.5 rounded-lg bg-white/80 hover:bg-white text-xs font-semibold shadow-2xs">+2 ทั้งกลุ่ม</button>' +
+            '</div>' +
+            '<ul class="space-y-0.5">' + membersHtml + '</ul>' +
+          '</div>'
+        );
+      }).join('');
+    }
+
+    function awardGroupBonus(btnEl) {
+      try {
+        const ids = JSON.parse(btnEl.getAttribute('data-group-ids') || '[]');
+        if (ids.length > 0) {
+          awardPointsToStudents(ids, 2, 'ช่วยเหลืองานห้อง', 'โบนัสการทำงานกลุ่มยอดเยี่ยม');
+        }
+      } catch (e) {}
+    }
+
+    function saveGeneratedGroups() {
+      if (!appState.generatedGroups || appState.generatedGroups.length === 0) return;
+      const btn = document.getElementById('btnSaveGroups');
+      btn.disabled = true;
+      btn.textContent = '⏳...';
+
+      const payload = {
+        classroom: appState.activeClassroom,
+        groups: appState.generatedGroups.map(function (g) {
+          return {
+            groupName: g.groupName,
+            studentIds: g.members.map(function (m) { return m.student_id; })
+          };
+        })
+      };
+
+      if (appState.isGasEnv) {
+        google.script.run
+          .withSuccessHandler(function (res) {
+            btn.disabled = false;
+            btn.textContent = '💾 บันทึก';
+            if (res && res.students) appState.students = res.students;
+            if (res && res.leaderboard) appState.leaderboard = res.leaderboard;
+            showToast('บันทึกกลุ่มลงชีต "รายชื่อนักเรียน" (' + (res ? res.updatedCount : 0) + ' คน) เรียบร้อย!', false);
+          })
+          .withFailureHandler(function (err) {
+            btn.disabled = false;
+            btn.textContent = '💾 บันทึก';
+            showToast('บันทึกกลุ่มไม่สำเร็จ: ' + err.message, true);
+          })
+          .apiSaveGroups(payload);
+      } else {
+        setTimeout(function () {
+          btn.disabled = false;
+          btn.textContent = '💾 บันทึก';
+          appState.generatedGroups.forEach(function (g) {
+            g.members.forEach(function (m) {
+              const target = appState.students.find(function (s) { return s.student_id === m.student_id; });
+              if (target) target.group_name = g.groupName;
+            });
+          });
+          showToast('โหมดตัวอย่าง: บันทึกกลุ่มนักเรียนลงตารางแล้ว', false);
+        }, 250);
+      }
+    }
+
+    /* ======================== TAB 2: POINTS ======================== */
+    function renderPointsTab() {
+      renderPointsGrid();
+      renderRecentLogs();
+    }
+
+    function getStudentPointsMap() {
+      const map = {};
+      if (appState.leaderboard && Array.isArray(appState.leaderboard.rankings)) {
+        appState.leaderboard.rankings.forEach(function (r) {
+          map[r.student_id] = r;
+        });
+      }
+      return map;
+    }
+
+    function renderPointsGrid() {
+      const q = String(document.getElementById('pointsSearchInput').value || '').trim().toLowerCase();
+      const students = getActiveStudents().filter(function (s) {
+        if (!q) return true;
+        return (
+          String(s.display_name).toLowerCase().indexOf(q) !== -1 ||
+          String(s.student_id).toLowerCase().indexOf(q) !== -1 ||
+          String(s.number).indexOf(q) !== -1
+        );
+      });
+      const rankMap = getStudentPointsMap();
+
+      const grid = document.getElementById('pointsStudentGrid');
+      if (students.length === 0) {
+        grid.innerHTML = '<div class="col-span-full bg-white rounded-2xl p-8 text-center text-slate-400 text-sm">ไม่พบรายชื่อนักเรียน</div>';
+        return;
+      }
+
+      grid.innerHTML = students.map(function (s) {
+        const info = rankMap[s.student_id] || { totalPoints: 0, badgeIcon: '🌱', badgeName: 'กำลังสะสมแต้ม' };
+        return (
+          '<div data-student-id="' + escapeHtml(s.student_id) + '" class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs flex flex-col justify-between gap-3 hover:border-violet-300 transition">' +
+            '<div class="flex items-start justify-between gap-2">' +
+              '<div class="min-w-0">' +
+                '<div class="text-[11px] font-semibold text-violet-600">เลขที่ ' + escapeHtml(s.number) + (s.group_name ? ' • ' + escapeHtml(s.group_name) : '') + '</div>' +
+                '<div class="font-heading font-bold text-slate-900 text-sm truncate mt-0.5">' + escapeHtml(s.display_name) + '</div>' +
+                '<div class="text-[11px] text-slate-500 mt-0.5">' + escapeHtml(info.badgeIcon) + ' ' + escapeHtml(info.badgeName) + '</div>' +
+              '</div>' +
+              '<div class="px-2.5 py-1 rounded-xl bg-violet-100 text-violet-800 font-heading font-extrabold text-sm shrink-0">' +
+                info.totalPoints +
+              '</div>' +
+            '</div>' +
+            '<div class="grid grid-cols-4 gap-1.5 pt-2 border-t border-slate-100">' +
+              '<button type="button" onclick="quickPoint(\'' + escapeHtml(s.student_id) + '\', 1)" class="py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-heading text-xs font-bold">+1</button>' +
+              '<button type="button" onclick="quickPoint(\'' + escapeHtml(s.student_id) + '\', 2)" class="py-1.5 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-800 font-heading text-xs font-bold">+2</button>' +
+              '<button type="button" onclick="quickPoint(\'' + escapeHtml(s.student_id) + '\', 5)" class="py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-800 font-heading text-xs font-bold">+5</button>' +
+              '<button type="button" onclick="quickPoint(\'' + escapeHtml(s.student_id) + '\', -1)" class="py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-heading text-xs font-bold">-1</button>' +
+            '</div>' +
+          '</div>'
+        );
+      }).join('');
+    }
+
+    function quickPoint(studentId, pts) {
+      const cat = pts < 0 ? 'หักคะแนนพฤติกรรม' : document.getElementById('pointCategorySelect').value;
+      const reason = document.getElementById('pointReasonInput').value.trim();
+      awardPointsToStudents([studentId], pts, cat, reason);
+    }
+
+    function awardWholeClass(pts) {
+      const ids = getActiveStudents().map(function (s) { return s.student_id; });
+      if (ids.length === 0) return;
+      const cat = document.getElementById('pointCategorySelect').value;
+      const reason = document.getElementById('pointReasonInput').value.trim() || 'ความร่วมมือยอดเยี่ยมทั้งห้อง';
+      awardPointsToStudents(ids, pts, cat, reason);
+    }
+
+    function awardPointsToStudents(studentIds, points, category, reason) {
+      playChime(points > 0 ? 780 : 300);
+      const payload = {
+        studentIds: studentIds,
+        points: points,
+        category: category,
+        reason: reason,
+        classroom: appState.activeClassroom
+      };
+
+      if (appState.isGasEnv) {
+        google.script.run
+          .withSuccessHandler(function (res) {
+            if (res && res.leaderboard) appState.leaderboard = res.leaderboard;
+            if (res && res.recentLogs) appState.recentLogs = res.recentLogs;
+            renderPointsTab();
+            renderLeaderboardTab();
+            showToast((points > 0 ? 'มอบ +' : 'ปรับ ') + points + ' แต้ม (' + studentIds.length + ' คน) บันทึกลงชีตแล้ว!', false);
+          })
+          .withFailureHandler(function (err) {
+            showToast('บันทึกแต้มไม่สำเร็จ: ' + err.message, true);
+          })
+          .apiAddPoints(payload);
+      } else {
+        // Update local demo state
+        const nowIso = new Date().toISOString();
+        studentIds.forEach(function (sid) {
+          const st = appState.students.find(function (s) { return s.student_id === sid; });
+          const name = st ? st.display_name : sid;
+          appState.recentLogs.unshift({
+            recorded_at: nowIso,
+            student_id: sid,
+            full_name: name,
+            points: points,
+            category: category,
+            reason: reason || 'สะสมแต้มความดี'
+          });
+          if (appState.leaderboard && Array.isArray(appState.leaderboard.rankings)) {
+            const r = appState.leaderboard.rankings.find(function (x) { return x.student_id === sid; });
+            if (r) r.totalPoints += points;
+          }
+        });
+        if (appState.leaderboard && Array.isArray(appState.leaderboard.rankings)) {
+          appState.leaderboard.rankings.sort(function (a, b) { return b.totalPoints - a.totalPoints; });
+          appState.leaderboard.rankings.forEach(function (r, idx) { r.rank = idx + 1; });
+          appState.leaderboard.topThree = appState.leaderboard.rankings.slice(0, 3);
+          appState.leaderboard.totalClassPoints += points * studentIds.length;
+        }
+        renderPointsTab();
+        renderLeaderboardTab();
+        showToast('โหมดตัวอย่าง: บันทึก ' + (points > 0 ? '+' : '') + points + ' แต้มแล้ว!', false);
+      }
+    }
+
+    function renderRecentLogs() {
+      const tbody = document.getElementById('recentLogsTbody');
+      const logs = appState.recentLogs || [];
+      if (logs.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" class="px-4 py-6 text-center text-slate-400">ยังไม่มีประวัติการให้แต้ม</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = logs.slice(0, 15).map(function (l) {
+        const ptCls = l.points >= 0 ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700';
+        const timeShort = String(l.recorded_at || '').replace('T', ' ').slice(0, 16);
+        return (
+          '<tr>' +
+            '<td class="px-4 py-2.5 text-xs font-mono text-slate-500 whitespace-nowrap">' + escapeHtml(timeShort) + '</td>' +
+            '<td class="px-4 py-2.5 font-medium text-slate-900">' + escapeHtml(l.full_name) + '</td>' +
+            '<td class="px-3 py-2.5 text-center"><span class="px-2 py-0.5 rounded-lg font-heading font-bold text-xs ' + ptCls + '">' + (l.points > 0 ? '+' : '') + l.points + '</span></td>' +
+            '<td class="px-4 py-2.5 text-xs text-slate-600">' + escapeHtml(l.category) + '</td>' +
+            '<td class="px-4 py-2.5 text-xs text-slate-500">' + escapeHtml(l.reason || '-') + '</td>' +
+          '</tr>'
+        );
+      }).join('');
+    }
+
+    /* ======================== TAB 3: LEADERBOARD ======================== */
+    function renderLeaderboardTab() {
+      const lb = appState.leaderboard;
+      if (!lb) return;
+
+      document.getElementById('lbTotalPoints').textContent = (lb.totalClassPoints || 0) + ' แต้ม';
+      document.getElementById('lbCountTag').textContent = 'ทั้งหมด ' + (lb.totalStudents || 0) + ' คน • ' + (lb.totalLogEvents || 0) + ' รายการ';
+      document.getElementById('podiumHeading').textContent = 'สุดยอดนักเรียนดีเด่น ห้อง ' + (appState.activeClassroom || '');
+
+      // Top 3 Podium (order visually: #2 Left, #1 Center Tall, #3 Right)
+      const top = lb.topThree || [];
+      const slots = [
+        { item: top[1], medal: '🥈', rankLabel: 'อันดับ 2', heightCls: 'sm:pt-4', cardCls: 'bg-white/15 border-white/25' },
+        { item: top[0], medal: '👑', rankLabel: 'อันดับ 1', heightCls: 'sm:-mt-3', cardCls: 'bg-amber-400/25 border-amber-300/60 ring-2 ring-amber-300/50' },
+        { item: top[2], medal: '🥉', rankLabel: 'อันดับ 3', heightCls: 'sm:pt-6', cardCls: 'bg-white/10 border-white/20' }
+      ];
+
+      document.getElementById('topThreePodium').innerHTML = slots.map(function (slot) {
+        if (!slot.item) {
+          return '<div class="rounded-2xl border border-white/15 bg-white/5 p-4 text-center text-white/60 text-xs">รอผู้ท้าชิง ' + slot.rankLabel + '</div>';
+        }
+        return (
+          '<div class="' + slot.heightCls + '">' +
+            '<div class="rounded-2xl border p-4 sm:p-5 text-center backdrop-blur ' + slot.cardCls + '">' +
+              '<div class="text-3xl sm:text-4xl mb-1">' + slot.medal + '</div>' +
+              '<div class="text-[11px] uppercase tracking-wider text-white/80 font-semibold">' + slot.rankLabel + '</div>' +
+              '<div class="font-heading font-bold text-base sm:text-lg text-white mt-1 truncate">' + escapeHtml(slot.item.display_name) + '</div>' +
+              '<div class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-white text-violet-800 font-heading font-extrabold text-sm mt-2.5 shadow-sm">' +
+                '<span>⭐</span><span>' + slot.item.totalPoints + ' แต้ม</span>' +
+              '</div>' +
+              '<div class="text-xs text-white/85 mt-2">' + escapeHtml(slot.item.badgeIcon) + ' ' + escapeHtml(slot.item.badgeName) + '</div>' +
+            '</div>' +
+          '</div>'
+        );
+      }).join('');
+
+      // Badge Tiers Legend
+      const badges = lb.badges || appState.badges || [];
+      document.getElementById('badgeTiersLegend').innerHTML = badges.map(function (b) {
+        return (
+          '<div class="bg-white rounded-2xl border border-violet-200 p-3.5 shadow-xs flex items-start gap-2.5">' +
+            '<div class="text-2xl leading-none">' + escapeHtml(b.icon) + '</div>' +
+            '<div class="min-w-0">' +
+              '<div class="font-heading font-bold text-sm text-slate-900">' + escapeHtml(b.badge_name) + ' <span class="text-xs text-violet-700">(' + b.min_points + '+)</span></div>' +
+              '<div class="text-[11px] text-slate-500 mt-0.5">' + escapeHtml(b.reward_desc) + '</div>' +
+            '</div>' +
+          '</div>'
+        );
+      }).join('');
+
+      // Full Table
+      const tbody = document.getElementById('leaderboardTbody');
+      const rankings = lb.rankings || [];
+      tbody.innerHTML = rankings.map(function (r) {
+        const rankBadge =
+          r.rank === 1 ? '🥇' : r.rank === 2 ? '🥈' : r.rank === 3 ? '🥉' : '#' + r.rank;
+        return (
+          '<tr class="hover:bg-violet-50/40">' +
+            '<td class="px-4 py-3 text-center font-heading font-bold text-base">' + rankBadge + '</td>' +
+            '<td class="px-4 py-3 font-medium text-slate-900">' + escapeHtml(r.display_name) + '</td>' +
+            '<td class="px-3 py-3 text-center text-xs"><span class="px-2 py-0.5 rounded-lg bg-slate-100 text-slate-700">' + escapeHtml(r.group_name || '-') + '</span></td>' +
+            '<td class="px-3 py-3 text-xs font-semibold text-violet-800">' + escapeHtml(r.badgeIcon) + ' ' + escapeHtml(r.badgeName) + '</td>' +
+            '<td class="px-3 py-3 text-center font-heading font-extrabold text-violet-700 text-base">' + r.totalPoints + '</td>' +
+            '<td class="px-4 py-3">' +
+              '<div class="flex items-center gap-2">' +
+                '<div class="flex-1 bg-slate-100 rounded-full h-2.5 overflow-hidden">' +
+                  '<div class="h-full bg-theme rounded-full" style="width:' + Math.min(100, r.progressPct || 0) + '%"></div>' +
+                '</div>' +
+                '<span class="text-[11px] text-slate-500 whitespace-nowrap">' + escapeHtml(r.nextBadgeName) + '</span>' +
+              '</div>' +
+            '</td>' +
+          '</tr>'
+        );
+      }).join('');
+    }
+
+    function toggleProjectorMode() {
+      appState.isProjectorMode = !appState.isProjectorMode;
+      document.body.classList.toggle('projector-mode', appState.isProjectorMode);
+      document.getElementById('projectorBtnText').textContent = appState.isProjectorMode
+        ? 'ออกจากโหมดโปรเจกเตอร์'
+        : 'โหมดโปรเจกเตอร์หน้าชั้น';
+    }
+
+    /* ======================== ADD STUDENT MODAL ======================== */
+    function openAddStudentModal() {
+      document.getElementById('newStClass').value = appState.activeClassroom || 'ม.1/1';
+      document.getElementById('addStudentModal').classList.remove('hidden');
+    }
+
+    function closeAddStudentModal() {
+      document.getElementById('addStudentModal').classList.add('hidden');
+      document.getElementById('addStudentForm').reset();
+    }
+
+    function submitAddStudent(e) {
+      e.preventDefault();
+      const student = {
+        student_id: document.getElementById('newStId').value.trim(),
+        prefix: document.getElementById('newStPrefix').value,
+        full_name: document.getElementById('newStName').value.trim(),
+        classroom: document.getElementById('newStClass').value.trim(),
+        number: document.getElementById('newStNumber').value ? Number(document.getElementById('newStNumber').value) : 0
+      };
+
+      const btn = document.getElementById('btnSubmitStudent');
+      btn.disabled = true;
+      btn.textContent = 'กำลังบันทึก...';
+
+      if (appState.isGasEnv) {
+        google.script.run
+          .withSuccessHandler(function (res) {
+            btn.disabled = false;
+            btn.textContent = 'บันทึกนักเรียน';
+            if (res && res.students) appState.students = res.students;
+            if (res && res.leaderboard) appState.leaderboard = res.leaderboard;
+            closeAddStudentModal();
+            syncGroupsFromStudents();
+            renderPointsTab();
+            renderWheelAndGroups();
+            showToast('เพิ่มนักเรียน "' + student.full_name + '" สำเร็จ!', false);
+          })
+          .withFailureHandler(function (err) {
+            btn.disabled = false;
+            btn.textContent = 'บันทึกนักเรียน';
+            showToast('เพิ่มนักเรียนไม่สำเร็จ: ' + err.message, true);
+          })
+          .apiAddStudent(student);
+      } else {
+        btn.disabled = false;
+        btn.textContent = 'บันทึกนักเรียน';
+        student.number = student.number || appState.students.length + 1;
+        student.display_name = student.prefix + student.full_name;
+        student.group_name = '';
+        appState.students.push(student);
+        closeAddStudentModal();
+        syncGroupsFromStudents();
+        renderPointsTab();
+        showToast('โหมดตัวอย่าง: เพิ่มนักเรียนแล้ว', false);
+      }
+    }
+
+    /* ======================== TAB 4: SETTINGS ======================== */
+    function renderSettingsForm() {
+      const form = document.getElementById('settingsForm');
+      if (!appState.settingsList || appState.settingsList.length === 0) {
+        form.innerHTML = '<div class="text-sm text-slate-400">ไม่พบข้อมูลการตั้งค่า</div>';
+        return;
+      }
+
+      form.innerHTML = appState.settingsList.map(function (item) {
+        let inputHtml = '';
+        if (item.key === 'PRIMARY_COLOR') {
+          inputHtml =
+            '<div class="flex items-center gap-2">' +
+              '<input type="color" id="colorPickerPreview" value="' + escapeHtml(item.value || '#7C3AED') + '" ' +
+              'oninput="previewPrimaryColor(this.value)" class="w-11 h-10 rounded-xl border border-slate-300 cursor-pointer p-0.5 bg-white" />' +
+              '<input type="text" data-setting-key="PRIMARY_COLOR" id="settingInput-PRIMARY_COLOR" value="' + escapeHtml(item.value) + '" ' +
+              'oninput="previewPrimaryColor(this.value)" class="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono" />' +
+            '</div>';
+        } else if (item.key === 'SEMESTER') {
+          inputHtml =
+            '<select data-setting-key="SEMESTER" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">' +
+              ['1', '2', 'ฤดูร้อน'].map(function (opt) {
+                return '<option value="' + opt + '"' + (item.value === opt ? ' selected' : '') + '>' + opt + '</option>';
+              }).join('') +
+            '</select>';
+        } else if (item.key === 'ALLOW_PUBLIC' || item.key === 'ENABLE_SOUND_FX') {
+          inputHtml =
+            '<select data-setting-key="' + escapeHtml(item.key) + '" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">' +
+              '<option value="TRUE"' + (String(item.value).toUpperCase() !== 'FALSE' ? ' selected' : '') + '>TRUE (เปิดใช้งาน)</option>' +
+              '<option value="FALSE"' + (String(item.value).toUpperCase() === 'FALSE' ? ' selected' : '') + '>FALSE (ปิดใช้งาน)</option>' +
+            '</select>';
+        } else if (item.key === 'DEFAULT_GROUP_SIZE' || item.key === 'POINTS_PER_BADGE') {
+          inputHtml =
+            '<input type="number" min="1" max="100" data-setting-key="' + escapeHtml(item.key) + '" value="' + escapeHtml(item.value) + '" ' +
+            'class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />';
+        } else {
+          inputHtml =
+            '<input type="text" data-setting-key="' + escapeHtml(item.key) + '" value="' + escapeHtml(item.value) + '" ' +
+            'class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />';
+        }
+
+        return (
+          '<div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">' +
+            '<div class="flex items-center justify-between gap-2 mb-1">' +
+              '<label class="font-heading text-xs sm:text-sm font-semibold text-slate-800">' + escapeHtml(item.label) + '</label>' +
+              '<span class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-slate-200 text-slate-600">' + escapeHtml(item.key) + '</span>' +
+            '</div>' +
+            inputHtml +
+            '<p class="text-[11px] text-slate-500 mt-1.5">' + escapeHtml(item.description) + '</p>' +
+          '</div>'
+        );
+      }).join('');
+    }
+
+    function previewPrimaryColor(val) {
+      if (/^#[0-9A-Fa-f]{6}$/.test(val)) {
+        document.documentElement.style.setProperty('--primary-color', val);
+        const picker = document.getElementById('colorPickerPreview');
+        const input = document.getElementById('settingInput-PRIMARY_COLOR');
+        if (picker && picker.value.toLowerCase() !== val.toLowerCase()) picker.value = val;
+        if (input && input.value !== val) input.value = val;
+      }
+    }
+
+    function saveSettingsForm() {
+      const inputs = document.querySelectorAll('[data-setting-key]');
+      const updates = {};
+      inputs.forEach(function (el) {
+        updates[el.getAttribute('data-setting-key')] = el.value;
+      });
+
+      const btn = document.getElementById('btnSaveSettings');
+      btn.disabled = true;
+      btn.textContent = '⏳ กำลังบันทึก...';
+
+      if (appState.isGasEnv) {
+        google.script.run
+          .withSuccessHandler(function (res) {
+            btn.disabled = false;
+            btn.textContent = '💾 บันทึกการตั้งค่า';
+            if (res && res.settingsList) appState.settingsList = res.settingsList;
+            if (res && res.config) applyConfigToUI(res.config);
+            showToast('บันทึกการตั้งค่าลงชีต "ตั้งค่า" เรียบร้อยแล้ว!', false);
+          })
+          .withFailureHandler(function (err) {
+            btn.disabled = false;
+            btn.textContent = '💾 บันทึกการตั้งค่า';
+            showToast('บันทึกการตั้งค่าไม่สำเร็จ: ' + err.message, true);
+          })
+          .apiUpdateSettings(updates);
+      } else {
+        btn.disabled = false;
+        btn.textContent = '💾 บันทึกการตั้งค่า';
+        appState.settingsList.forEach(function (item) {
+          if (updates[item.key] !== undefined) item.value = updates[item.key];
+        });
+        applyConfigToUI({
+          appTitle: updates.APP_TITLE,
+          schoolName: updates.SCHOOL_NAME,
+          logoUrl: updates.LOGO_URL,
+          primaryColor: updates.PRIMARY_COLOR,
+          academicYear: updates.ACADEMIC_YEAR,
+          semester: updates.SEMESTER,
+          teacherName: updates.TEACHER_NAME,
+          footerText: updates.FOOTER_TEXT,
+          allowPublic: String(updates.ALLOW_PUBLIC).toUpperCase() !== 'FALSE',
+          defaultGroupSize: Number(updates.DEFAULT_GROUP_SIZE) || 4,
+          enableSoundFx: String(updates.ENABLE_SOUND_FX).toUpperCase() !== 'FALSE',
+          pointsPerBadge: Number(updates.POINTS_PER_BADGE) || 10
+        });
+        showToast('โหมดตัวอย่าง: บันทึกการตั้งค่าเรียบร้อย', false);
+      }
+    }
+
+    function runAutoSetupFromUI() {
+      if (!appState.isGasEnv) {
+        showToast('โหมดตัวอย่าง: ตรวจสอบโครงสร้าง 4 ชีตเรียบร้อย', false);
+        return;
+      }
+      google.script.run
+        .withSuccessHandler(function (res) {
+          if (res && res.bootstrap) handleBootstrapData(res.bootstrap);
+          showToast('ตรวจสอบและสร้างชีตอัตโนมัติเรียบร้อยแล้ว!', false);
+        })
+        .withFailureHandler(function (err) {
+          showToast('เกิดข้อผิดพลาด: ' + err.message, true);
+        })
+        .apiRunSetup();
+    }
+
+    /* ======================== BOOTSTRAP ======================== */
+    function handleBootstrapData(res) {
+      if (!res || !res.ok) {
+        document.getElementById('loadingBanner').innerHTML =
+          '<div class="bg-rose-50 border border-rose-200 rounded-2xl p-6 text-center text-rose-700 text-sm">' +
+          '❌ ไม่ได้รับข้อมูลตอบกลับจาก Google Apps Script กรุณารีเฟรชหน้าใหม่อีกครั้ง</div>';
+        return;
+      }
+
+      document.getElementById('loadingBanner').classList.add('hidden');
+      document.getElementById('appMain').classList.remove('hidden');
+
+      appState.settingsList = res.settingsList || [];
+      appState.classrooms = res.classrooms || ['ม.1/1'];
+      appState.activeClassroom = res.activeClassroom || appState.classrooms[0];
+      appState.students = res.students || [];
+      appState.recentLogs = res.recentLogs || [];
+      appState.badges = res.badges || [];
+      appState.leaderboard = res.leaderboard || null;
+
+      applyConfigToUI(res.config);
+      populateClassSelectors();
+      syncGroupsFromStudents();
+      renderWheelAndGroups();
+    }
+
+    function initApp() {
+      if (appState.isGasEnv) {
+        google.script.run
+          .withSuccessHandler(handleBootstrapData)
+          .withFailureHandler(function (err) {
+            document.getElementById('loadingBanner').innerHTML =
+              '<div class="bg-rose-50 border border-rose-200 rounded-2xl p-6 text-center text-rose-700 text-sm">' +
+              '❌ ไม่สามารถโหลดข้อมูลจาก Google Sheets ได้: ' + escapeHtml(err && err.message ? err.message : err) +
+              '</div>';
+          })
+          .apiGetBootstrapData();
+      } else {
+        // โหมดตัวอย่างสำหรับทดสอบและแสดงตัวอย่างสดบน KruHub
+        const demoStudents = [
+          { student_id: '67001', number: 1, prefix: 'ด.ช.', full_name: 'ธนกฤต ใจดี', display_name: 'ด.ช.ธนกฤต ใจดี', classroom: 'ม.1/1', group_name: 'กลุ่ม 1' },
+          { student_id: '67002', number: 2, prefix: 'ด.ช.', full_name: 'ปวริศร์ รักเรียน', display_name: 'ด.ช.ปวริศร์ รักเรียน', classroom: 'ม.1/1', group_name: 'กลุ่ม 1' },
+          { student_id: '67003', number: 3, prefix: 'ด.ช.', full_name: 'ภูมิพัฒน์ สุขสันต์', display_name: 'ด.ช.ภูมิพัฒน์ สุขสันต์', classroom: 'ม.1/1', group_name: 'กลุ่ม 1' },
+          { student_id: '67004', number: 4, prefix: 'ด.ญ.', full_name: 'ณัฐธิดา ศรีสวัสดิ์', display_name: 'ด.ญ.ณัฐธิดา ศรีสวัสดิ์', classroom: 'ม.1/1', group_name: 'กลุ่ม 1' },
+          { student_id: '67005', number: 5, prefix: 'ด.ญ.', full_name: 'พิมพ์ชนก มั่นคง', display_name: 'ด.ญ.พิมพ์ชนก มั่นคง', classroom: 'ม.1/1', group_name: 'กลุ่ม 2' },
+          { student_id: '67006', number: 6, prefix: 'ด.ญ.', full_name: 'อริสรา แก้วใส', display_name: 'ด.ญ.อริสรา แก้วใส', classroom: 'ม.1/1', group_name: 'กลุ่ม 2' },
+          { student_id: '67007', number: 7, prefix: 'ด.ช.', full_name: 'กิตติพงศ์ ใฝ่เรียน', display_name: 'ด.ช.กิตติพงศ์ ใฝ่เรียน', classroom: 'ม.1/1', group_name: 'กลุ่ม 2' },
+          { student_id: '67008', number: 8, prefix: 'ด.ญ.', full_name: 'ชญานิศ แสงทอง', display_name: 'ด.ญ.ชญานิศ แสงทอง', classroom: 'ม.1/1', group_name: 'กลุ่ม 2' }
+        ];
+        const demoBadges = [
+          { badge_id: 'BDG-01', badge_name: 'เหรียญทองแดง', min_points: 5, icon: '🥉', reward_desc: 'ผู้เริ่มต้นทำความดี — รับสติกเกอร์ดาวประจำสมุดบันทึก' },
+          { badge_id: 'BDG-02', badge_name: 'เหรียญเงิน', min_points: 15, icon: '🥈', reward_desc: 'นักเรียนจิตอาสาดีเด่น — รับบัตรสิทธิ์เลือกที่นั่ง/กลุ่มก่อน' },
+          { badge_id: 'BDG-03', badge_name: 'เหรียญทอง', min_points: 30, icon: '🥇', reward_desc: 'ต้นแบบความดีประจำห้อง — รับคะแนนจิตพิสัยพิเศษ' },
+          { badge_id: 'BDG-04', badge_name: 'ดาวเด่นประจำห้อง', min_points: 50, icon: '🌟', reward_desc: 'สุดยอดผู้นำความดี — ประกาศเกียรติคุณหน้าเสาธง' }
+        ];
+        const demoRankings = [
+          { rank: 1, student_id: '67002', display_name: 'ด.ช.ปวริศร์ รักเรียน', classroom: 'ม.1/1', group_name: 'กลุ่ม 1', totalPoints: 35, badgeName: 'เหรียญทอง', badgeIcon: '🥇', nextBadgeName: 'ดาวเด่นประจำห้อง', progressPct: 70 },
+          { rank: 2, student_id: '67004', display_name: 'ด.ญ.ณัฐธิดา ศรีสวัสดิ์', classroom: 'ม.1/1', group_name: 'กลุ่ม 1', totalPoints: 15, badgeName: 'เหรียญเงิน', badgeIcon: '🥈', nextBadgeName: 'เหรียญทอง', progressPct: 50 },
+          { rank: 3, student_id: '67001', display_name: 'ด.ช.ธนกฤต ใจดี', classroom: 'ม.1/1', group_name: 'กลุ่ม 1', totalPoints: 12, badgeName: 'เหรียญทองแดง', badgeIcon: '🥉', nextBadgeName: 'เหรียญเงิน', progressPct: 80 },
+          { rank: 4, student_id: '67005', display_name: 'ด.ญ.พิมพ์ชนก มั่นคง', classroom: 'ม.1/1', group_name: 'กลุ่ม 2', totalPoints: 10, badgeName: 'เหรียญทองแดง', badgeIcon: '🥉', nextBadgeName: 'เหรียญเงิน', progressPct: 67 },
+          { rank: 5, student_id: '67008', display_name: 'ด.ญ.ชญานิศ แสงทอง', classroom: 'ม.1/1', group_name: 'กลุ่ม 2', totalPoints: 8, badgeName: 'เหรียญทองแดง', badgeIcon: '🥉', nextBadgeName: 'เหรียญเงิน', progressPct: 53 },
+          { rank: 6, student_id: '67003', display_name: 'ด.ช.ภูมิพัฒน์ สุขสันต์', classroom: 'ม.1/1', group_name: 'กลุ่ม 1', totalPoints: 0, badgeName: 'กำลังสะสมแต้ม', badgeIcon: '🌱', nextBadgeName: 'เหรียญทองแดง', progressPct: 0 },
+          { rank: 7, student_id: '67006', display_name: 'ด.ญ.อริสรา แก้วใส', classroom: 'ม.1/1', group_name: 'กลุ่ม 2', totalPoints: 0, badgeName: 'กำลังสะสมแต้ม', badgeIcon: '🌱', nextBadgeName: 'เหรียญทองแดง', progressPct: 0 },
+          { rank: 8, student_id: '67007', display_name: 'ด.ช.กิตติพงศ์ ใฝ่เรียน', classroom: 'ม.1/1', group_name: 'กลุ่ม 2', totalPoints: 0, badgeName: 'กำลังสะสมแต้ม', badgeIcon: '🌱', nextBadgeName: 'เหรียญทองแดง', progressPct: 0 }
+        ];
+        handleBootstrapData({
+          ok: true,
+          config: {
+            appTitle: 'ระบบสุ่มชื่อ แบ่งกลุ่ม และสะสมแต้มความดี',
+            schoolName: 'โรงเรียนตัวอย่างวิทยาคม',
+            logoUrl: '',
+            primaryColor: '#7C3AED',
+            academicYear: '2570',
+            semester: '1',
+            teacherName: 'คุณครูประจำชั้น ม.1/1',
+            footerText: 'KruHub • พัฒนาโดย ว่าที่ร้อยตรีศนิศิขรินทร์ ประหารภาพ | แจกฟรีเพื่อการศึกษา ห้ามนำไปซื้อ-ขาย',
+            allowPublic: true,
+            defaultGroupSize: 4,
+            enableSoundFx: true,
+            pointsPerBadge: 10
+          },
+          settingsList: [
+            { key: 'APP_TITLE', label: 'ชื่อเว็บแอพ', value: 'ระบบสุ่มชื่อ แบ่งกลุ่ม และสะสมแต้มความดี', description: 'ชื่อที่แสดงบนหัวเว็บและโปรเจกเตอร์' },
+            { key: 'SCHOOL_NAME', label: 'ชื่อโรงเรียน/สถานศึกษา', value: 'โรงเรียนตัวอย่างวิทยาคม', description: 'ชื่อสถานศึกษา' },
+            { key: 'LOGO_URL', label: 'ลิงก์รูปภาพโลโก้โรงเรียน', value: '', description: 'URL รูปโลโก้ PNG/JPG' },
+            { key: 'PRIMARY_COLOR', label: 'สีหลักของธีม (Hex)', value: '#7C3AED', description: 'ปรับสีธีมได้ทันทีแบบเรียลไทม์' },
+            { key: 'ACADEMIC_YEAR', label: 'ปีการศึกษา', value: '2570', description: 'ปีการศึกษา พ.ศ.' },
+            { key: 'SEMESTER', label: 'ภาคเรียน', value: '1', description: 'ภาคเรียนปัจจุบัน' },
+            { key: 'TEACHER_NAME', label: 'ชื่อครูผู้รับผิดชอบ', value: 'คุณครูประจำชั้น ม.1/1', description: 'ชื่อครูผู้มอบแต้ม' },
+            { key: 'FOOTER_TEXT', label: 'ข้อความส่วนท้ายเว็บ', value: 'KruHub • พัฒนาโดย ว่าที่ร้อยตรีศนิศิขรินทร์ ประหารภาพ | แจกฟรีเพื่อการศึกษา ห้ามนำไปซื้อ-ขาย', description: 'ข้อความส่วนท้าย' },
+            { key: 'ALLOW_PUBLIC', label: 'เปิดใช้งานแบบสาธารณะ', value: 'TRUE', description: 'TRUE = เปิด, FALSE = ปิด' },
+            { key: 'DEFAULT_GROUP_SIZE', label: 'ขนาดกลุ่มเริ่มต้น (คน/กลุ่ม)', value: '4', description: 'จำนวนคนต่อกลุ่มเริ่มต้น' },
+            { key: 'ENABLE_SOUND_FX', label: 'เปิดเสียงเอฟเฟกต์สุ่มชื่อ', value: 'TRUE', description: 'เปิด/ปิดเสียงเอฟเฟกต์' },
+            { key: 'POINTS_PER_BADGE', label: 'แต้มต่อ 1 เหรียญตราความดี', value: '10', description: 'แต้มมาตรฐานต่อ 1 เหรียญ' }
+          ],
+          classrooms: ['ม.1/1'],
+          activeClassroom: 'ม.1/1',
+          students: demoStudents,
+          badges: demoBadges,
+          recentLogs: [
+            { recorded_at: '2027-01-08T14:05:00Z', full_name: 'ด.ญ.ชญานิศ แสงทอง', points: 8, category: 'ตอบคำถามดีเด่น', reason: 'ตอบคำถามท้ายบทได้อย่างรวดเร็ว' },
+            { recorded_at: '2027-01-07T13:20:00Z', full_name: 'ด.ช.ปวริศร์ รักเรียน', points: 15, category: 'จิตอาสา', reason: 'ช่วยเพื่อนติวข้อสอบและจัดบอร์ดหน้าห้อง' },
+            { recorded_at: '2027-01-06T11:00:00Z', full_name: 'ด.ญ.พิมพ์ชนก มั่นคง', points: 10, category: 'จิตอาสา', reason: 'อาสาเก็บอุปกรณ์ห้องคอมพิวเตอร์' },
+            { recorded_at: '2027-01-05T10:15:00Z', full_name: 'ด.ช.ธนกฤต ใจดี', points: 12, category: 'ส่งงานตรงเวลา', reason: 'ส่งใบงานครบก่อนกำหนด' }
+          ],
+          leaderboard: {
+            ok: true,
+            totalStudents: 8,
+            totalClassPoints: 80,
+            totalLogEvents: 6,
+            topThree: demoRankings.slice(0, 3),
+            rankings: demoRankings,
+            badges: demoBadges
+          }
+        });
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>
