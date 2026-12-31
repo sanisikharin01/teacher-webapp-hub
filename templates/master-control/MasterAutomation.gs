@@ -1,28 +1,45 @@
 /**
  * ============================================================================
- * MasterAutomation.gs — ศูนย์ควบคุมและระบบอัตโนมัติรายสัปดาห์ (00_Master_Control)
- * โครงการ: คลังเว็บแอพแจกครู (Teacher Web App Hub)
+ * MasterAutomation.gs — ศูนย์ควบคุมและระบบอัตโนมัติ KruHub (00_Master_Control)
+ * โครงการ: KruHub — คลังเว็บแอพแจกครูฟรี (สัปดาห์ละ 2 เว็บแอพ: จันทร์ & พฤหัสบดี)
+ * พัฒนาโดย: ว่าที่ร้อยตรีศนิศิขรินทร์ ประหารภาพ (แจกฟรีเพื่อการศึกษา ห้ามนำไปซื้อ-ขาย)
  * ============================================================================
  * ความสามารถหลัก:
- * 1. setupMasterSheets() — สร้างชีตมาตรฐาน 4 ชีต (ตั้งค่า, ปฏิทินพัฒนา, คลังเว็บแอพ, บันทึกการทำงาน)
+ * 1. setupMasterSheets() — สร้างชีตมาตรฐาน 5 ชีต (ตั้งค่า, ปฏิทินพัฒนา, คลังเว็บแอพ, บันทึกการทำงาน, คลังไอเดียแอพ)
  * 2. createWeeklyAppWorkspace(appCode) — สร้างโฟลเดอร์รายเดือน/รายสัปดาห์ + คัดลอก Template Sheet
  *    พร้อม Apps Script ผูกติด อัปเดตลิงก์ /copy และบันทึก Log อัตโนมัติ
- * 3. weeklyAutomationTrigger() + installWeeklyTrigger() — ทำงานอัตโนมัติทุกวันจันทร์ 07:00 น.
- * 4. doGet(e) — ส่งออก JSON Feed โครงสร้างเดียวกับ catalog.json เพื่อให้ Web Dashboard ซิงก์สด
+ * 3. biWeeklyAutomationTrigger() + installBiWeeklyTriggers() — ทำงานอัตโนมัติทุกวันจันทร์ & พฤหัสบดี 07:00 น.
+ * 4. doGet(e) — ส่งออก JSON Feed { project, months, apps, ideas } สำหรับ KruHub Web Dashboard
+ * 5. doPost(e) — รับข้อเสนอไอเดียเว็บแอพใหม่จากครูผ่านหน้า KruHub แล้วบันทึกลงชีต "คลังไอเดียแอพ" ทันที
  */
 
 const DEFAULT_DRIVE_ROOT_FOLDER_ID = '1bfm-3Av_DmQmlX58plwtCOU5iahgk5mq';
 const DEFAULT_MONTHLY_ROOT_NAME = '01_Monthly_Apps';
 
+const KRUHUB_DEFAULTS = {
+  NAME: 'KruHub',
+  TAGLINE: 'คลังเว็บแอพแจกครูฟรี',
+  SUBTITLE:
+    'ศูนย์รวมเว็บแอพสำหรับครูไทย พัฒนาด้วย Google Sheets + Apps Script สร้างชีตอัตโนมัติ พร้อมคัดลอกใช้งานได้ทันที แจกฟรีเพื่อการศึกษา',
+  DEVELOPER: 'ว่าที่ร้อยตรีศนิศิขรินทร์ ประหารภาพ',
+  COPYRIGHT:
+    'สงวนลิขสิทธิ์ © ว่าที่ร้อยตรีศนิศิขรินทร์ ประหารภาพ — แจกฟรีเพื่อการศึกษา ห้ามนำไปซื้อ-ขาย หรือจำหน่ายเชิงพาณิชย์โดยเด็ดขาด',
+  LICENSE_NOTICE: 'แจกฟรีเพื่อการศึกษา • ห้ามนำไปซื้อ-ขาย',
+  CADENCE: 'สัปดาห์ละ 2 เว็บแอพ (จันทร์ & พฤหัสบดี)',
+  APPS_PER_WEEK: 2,
+  RELEASE_DAYS: ['จันทร์', 'พฤหัสบดี']
+};
+
 const MASTER_SHEET_NAMES = {
   SETTINGS: 'ตั้งค่า',
   CALENDAR: 'ปฏิทินพัฒนา',
   CATALOG: 'คลังเว็บแอพ',
-  LOGS: 'บันทึกการทำงาน'
+  LOGS: 'บันทึกการทำงาน',
+  IDEAS: 'คลังไอเดียแอพ'
 };
 
 /**
- * โครงสร้างชีตศูนย์ควบคุมทั้ง 4 ชีต
+ * โครงสร้างชีตศูนย์ควบคุมทั้ง 5 ชีต
  */
 const MASTER_SCHEMAS = [
   {
@@ -31,11 +48,14 @@ const MASTER_SCHEMAS = [
     headerFontColor: '#FFFFFF',
     freezeRows: 1,
     headers: ['key', 'label', 'value', 'description'],
-    columnWidths: [220, 240, 320, 380],
+    columnWidths: [220, 240, 340, 380],
     defaultRows: [
-      ['PROJECT_NAME', 'ชื่อโครงการ', 'คลังเว็บแอพแจกครู', 'ชื่อหลักของโครงการที่แสดงบนแดชบอร์ด'],
-      ['PROJECT_SUBTITLE', 'คำอธิบายโครงการ', 'ศูนย์รวมเว็บแอพสำหรับครูไทย พัฒนาด้วย Google Sheets + Apps Script สร้างชีตอัตโนมัติ พร้อมคัดลอกใช้งานได้ทันที', 'คำอธิบายสั้นสำหรับหน้าเว็บแดชบอร์ด'],
-      ['CADENCE', 'รอบการเผยแพร่', 'สัปดาห์ละ 1 เว็บแอพ', 'ความถี่ในการปล่อยเว็บแอพใหม่'],
+      ['PROJECT_NAME', 'ชื่อโครงการ', KRUHUB_DEFAULTS.NAME, 'ชื่อแบรนด์หลักของโครงการที่แสดงบนแดชบอร์ด'],
+      ['PROJECT_TAGLINE', 'สโลแกนโครงการ', KRUHUB_DEFAULTS.TAGLINE, 'ข้อความกำกับแบรนด์'],
+      ['PROJECT_SUBTITLE', 'คำอธิบายโครงการ', KRUHUB_DEFAULTS.SUBTITLE, 'คำอธิบายสั้นสำหรับหน้าเว็บแดชบอร์ด'],
+      ['DEVELOPER_NAME', 'ผู้พัฒนาและเจ้าของลิขสิทธิ์', KRUHUB_DEFAULTS.DEVELOPER, 'ชื่อผู้พัฒนาที่แสดงบนทุกหน้าเว็บแอพ'],
+      ['LICENSE_NOTICE', 'เงื่อนไขลิขสิทธิ์', KRUHUB_DEFAULTS.LICENSE_NOTICE, 'ข้อความระบุสิทธิ์การใช้งานฟรีเพื่อการศึกษา'],
+      ['CADENCE', 'รอบการเผยแพร่', KRUHUB_DEFAULTS.CADENCE, 'ความถี่ในการปล่อยเว็บแอพใหม่ (สัปดาห์ละ 2 เว็บแอพ จันทร์ & พฤหัสบดี)'],
       ['DRIVE_ROOT_FOLDER_ID', 'รหัสโฟลเดอร์ Google Drive หลัก', DEFAULT_DRIVE_ROOT_FOLDER_ID, 'Folder ID ของโฟลเดอร์หลักโครงการใน Google Drive'],
       ['MONTHLY_APPS_FOLDER_NAME', 'ชื่อโฟลเดอร์เก็บแอพรายเดือน', DEFAULT_MONTHLY_ROOT_NAME, 'ชื่อโฟลเดอร์ย่อยสำหรับเก็บโฟลเดอร์เดือน เช่น 01_Monthly_Apps'],
       ['MASTER_FOLDER_ID', 'รหัสโฟลเดอร์ศูนย์ควบคุม', '', 'Folder ID ของ 00_Master_Control (กรอกเมื่อจัดเก็บลง Drive)'],
@@ -61,11 +81,11 @@ const MASTER_SCHEMAS = [
       'drive_folder_id',
       'drive_folder_url'
     ],
-    columnWidths: [110, 150, 110, 90, 90, 110, 320, 260, 210, 280],
+    columnWidths: [110, 150, 110, 90, 90, 110, 320, 300, 210, 280],
     sampleRows: [
-      ['2027-01', 'มกราคม 2570', 'ม.ค. 2570', 2570, 2027, 1, 'งานทะเบียนชั้นเรียน วัดผล และกิจกรรมห้องเรียน', 'APP-2027-01,APP-2027-02,APP-2027-03,APP-2027-04', '', ''],
-      ['2027-02', 'กุมภาพันธ์ 2570', 'ก.พ. 2570', 2570, 2027, 2, 'ระบบดูแลช่วยเหลือนักเรียน บริหารจัดการโรงเรียน และประเมินผล', 'APP-2027-05,APP-2027-06,APP-2027-07,APP-2027-08', '', ''],
-      ['2027-03', 'มีนาคม 2570', 'มี.ค. 2570', 2570, 2027, 3, 'กิจกรรมพัฒนาผู้เรียน สื่อการสอน งานบุคคล และรายงานผู้ปกครอง', 'APP-2027-09,APP-2027-10,APP-2027-11,APP-2027-12', '', '']
+      ['2027-01', 'มกราคม 2570', 'ม.ค. 2570', 2570, 2027, 1, 'งานทะเบียนชั้นเรียน วัดผล กิจกรรมห้องเรียน และกิจการนักเรียน', 'APP-2027-01,APP-2027-02,APP-2027-03,APP-2027-04,APP-2027-05,APP-2027-06,APP-2027-07,APP-2027-08', '', ''],
+      ['2027-02', 'กุมภาพันธ์ 2570', 'ก.พ. 2570', 2570, 2027, 2, 'ระบบดูแลช่วยเหลือนักเรียน บริหารจัดการโรงเรียน และประเมินผลสมรรถนะ', 'APP-2027-09,APP-2027-10,APP-2027-11,APP-2027-12,APP-2027-13,APP-2027-14,APP-2027-15,APP-2027-16', '', ''],
+      ['2027-03', 'มีนาคม 2570', 'มี.ค. 2570', 2570, 2027, 3, 'กิจกรรมพัฒนาผู้เรียน สื่อการสอน งานบุคคล และรายงานผลผู้ปกครอง', 'APP-2027-17,APP-2027-18,APP-2027-19,APP-2027-20,APP-2027-21,APP-2027-22,APP-2027-23,APP-2027-24', '', '']
     ]
   },
   {
@@ -98,7 +118,7 @@ const MASTER_SCHEMAS = [
       'setup_steps_json'
     ],
     columnWidths: [
-      120, 70, 100, 115, 115, 260, 170, 170, 120, 90,
+      120, 75, 100, 115, 115, 260, 170, 170, 120, 90,
       210, 240, 320, 260, 220, 220, 180, 210, 260, 210, 280, 260
     ],
     validations: [
@@ -106,7 +126,7 @@ const MASTER_SCHEMAS = [
     ],
     sampleRows: [
       [
-        'APP-2027-01', 'W01', '2027-01', '2027-01-04', '4 ม.ค. 2570',
+        'APP-2027-01', 'W01A', '2027-01', '2027-01-04', '4 ม.ค. 2570',
         'ระบบเช็คชื่อนักเรียนและสรุปสถิติการมาเรียน', 'เช็คชื่อนักเรียน', 'งานทะเบียน/ชั้นเรียน',
         'completed', 100, 'W01-student-attendance', 'apps/2027-01/W01-student-attendance',
         'เว็บแอพเช็คชื่อนักเรียนรายวันผ่านมือถือหรือคอมพิวเตอร์ รองรับสถานะมา ขาด ลา มาสาย พร้อมสรุปสถิติร้อยละการมาเรียนและแจ้งเตือนนักเรียนกลุ่มเสี่ยง',
@@ -118,21 +138,21 @@ const MASTER_SCHEMAS = [
         JSON.stringify(['ทำสำเนา Google Sheets ไปยัง Google Drive ของคุณครู', 'รันเมนู ตั้งค่าระบบเว็บแอพ > สร้างชีตและหัวตารางอัตโนมัติ', 'Deploy เป็น Web App และเริ่มใช้งานได้ทันที'])
       ],
       [
-        'APP-2027-02', 'W02', '2027-01', '2027-01-11', '11 ม.ค. 2570',
+        'APP-2027-02', 'W01B', '2027-01', '2027-01-07', '7 ม.ค. 2570',
         'ระบบส่งงานออนไลน์และตรวจให้คะแนนเก็บ', 'ส่งงานและคะแนนเก็บ', 'วัดผลและประเมินผล',
-        'in_progress', 50, 'W02-homework-tracker', 'apps/2027-01/W02-homework-tracker',
-        'เว็บแอพจัดการภาระงานและตรวจให้คะแนนเก็บรายวิชา นักเรียนตรวจสอบงานค้างและส่งลิงก์งานได้ด้วยตนเอง',
-        JSON.stringify(['สร้างรายการชิ้นงานพร้อมคะแนนเต็มและวันครบกำหนด', 'หน้านักเรียนตรวจสอบงานค้างและส่งลิงก์งาน', 'หน้าครูตรวจให้คะแนนรวดเร็วและสรุปตารางคะแนนเก็บ']),
-        'ตั้งค่า,รายชื่อนักเรียน,รายการภาระงาน,บันทึกการส่งงาน',
-        'SUBJECT_NAME,MAX_SCORE_TOTAL,ALLOW_LATE_SUBMISSION',
+        'completed', 100, 'W01B-homework-tracker', 'apps/2027-01/W01B-homework-tracker',
+        'เว็บแอพจัดการภาระงานและตรวจให้คะแนนเก็บรายวิชา ตรวจสถานะส่งงาน กรอกคะแนนเก็บแบบกลุ่ม และสรุปตารางคะแนนเก็บทั้งห้องพร้อมแจ้งเตือนงานค้าง',
+        JSON.stringify(['สร้างรายการชิ้นงานพร้อมคะแนนเต็มและวันครบกำหนด', 'ตรวจและให้คะแนนเก็บแบบกลุ่มพร้อมแนบลิงก์และฟีดแบ็ก', 'ตารางสรุปคะแนนเก็บรายห้องและแจ้งเตือนนักเรียนที่มีงานค้างส่ง']),
+        'ตั้งค่า,รายชื่อนักเรียน,รายการชิ้นงาน,บันทึกการส่งงานและคะแนน',
+        'SUBJECT_NAME,MAX_TOTAL_SCORE,ALLOW_LATE_SUBMISSION',
         'gas-architect + dashboard-ui-builder',
         '', '', '', '',
-        JSON.stringify(['คัดลอกไฟล์ Google Sheets ต้นฉบับ', 'ตั้งค่าชื่อวิชาและคะแนนเก็บรวมในชีตตั้งค่า', 'Deploy เป็น Web App แล้วแชร์ลิงก์ให้นักเรียน'])
+        JSON.stringify(['คัดลอกไฟล์ Google Sheets ต้นฉบับ', 'ตั้งค่าชื่อวิชาและคะแนนเก็บรวมในชีตตั้งค่า', 'Deploy เป็น Web App แล้วเริ่มตรวจให้คะแนนเก็บได้ทันที'])
       ],
       [
-        'APP-2027-03', 'W03', '2027-01', '2027-01-18', '18 ม.ค. 2570',
+        'APP-2027-03', 'W02A', '2027-01', '2027-01-11', '11 ม.ค. 2570',
         'ระบบสุ่มชื่อ แบ่งกลุ่ม และสะสมแต้มความดี', 'สุ่มชื่อและแต้มความดี', 'กิจกรรมในชั้นเรียน',
-        'planned', 0, 'W03-classroom-gamification', 'apps/2027-01/W03-classroom-gamification',
+        'planned', 0, 'W02A-classroom-gamification', 'apps/2027-01/W02A-classroom-gamification',
         'เว็บแอพช่วยสร้างบรรยากาศการเรียนรู้เชิงรุก วงล้อสุ่มชื่อ แบ่งกลุ่มอัตโนมัติ และกระดานแต้มความดี',
         JSON.stringify(['วงล้อสุ่มชื่อพร้อมโหมดไม่ซ้ำ', 'แบ่งกลุ่มอัตโนมัติแบบสมดุล', 'สะสมแต้มความดีและ Leaderboard']),
         'ตั้งค่า,รายชื่อนักเรียน,ประวัติแต้มความดี,เกณฑ์รางวัลและเหรียญตรา',
@@ -151,7 +171,58 @@ const MASTER_SCHEMAS = [
     headers: ['timestamp', 'action', 'app_code', 'status', 'message', 'details'],
     columnWidths: [180, 190, 130, 110, 320, 320],
     sampleRows: [
-      ['2027-01-01T00:00:00Z', 'INIT_MASTER', 'SYSTEM', 'SUCCESS', 'สร้างโครงสร้างศูนย์ควบคุมคลังเว็บแอพแจกครูเรียบร้อย', 'Master Control v1.0']
+      ['2027-01-01T00:00:00Z', 'INIT_MASTER', 'SYSTEM', 'SUCCESS', 'สร้างโครงสร้างศูนย์ควบคุม KruHub (2 เว็บแอพ/สัปดาห์ จันทร์ & พฤหัสบดี) เรียบร้อย', 'Master Control v2.0']
+    ]
+  },
+  {
+    name: MASTER_SHEET_NAMES.IDEAS,
+    headerBg: '#4F46E5',
+    headerFontColor: '#FFFFFF',
+    freezeRows: 1,
+    headers: [
+      'idea_id',
+      'title',
+      'category',
+      'target_quarter',
+      'status',
+      'score_total',
+      'complexity',
+      'pain_point',
+      'proposed_sheets',
+      'suggested_by',
+      'promoted_to_app_id'
+    ],
+    columnWidths: [125, 260, 175, 115, 130, 100, 140, 320, 260, 180, 140],
+    validations: [
+      { column: 5, values: ['approved_queue', 'brainstorming', 'promoted', 'archived'] }
+    ],
+    sampleRows: [
+      [
+        'IDEA-2027-01',
+        'ระบบบันทึก PLC และสะสมชั่วโมง วPA ครู',
+        'งานพัฒนาวิชาชีพ (วPA/PLC)',
+        'Q2 2027',
+        'approved_queue',
+        96,
+        'ปานกลาง (2-3 วัน)',
+        'ครูต้องจดบันทึกวงรอบ PLC ลงสมุดกระดาษและรวมชั่วโมงย้อนหลังเองทุกปลายปีงบประมาณเพื่อประกอบการประเมิน วPA',
+        'ตั้งค่า,รายชื่อครูและกลุ่ม PLC,บันทึกวงรอบ PLC,สรุปชั่วโมง วPA รายปี',
+        'SubAgent: idea-strategist',
+        ''
+      ],
+      [
+        'IDEA-2027-02',
+        'ระบบแบบทดสอบออนไลน์จับเวลาและตรวจคะแนนอัตโนมัติ',
+        'วัดผลและประเมินผล',
+        'Q2 2027',
+        'approved_queue',
+        95,
+        'ปานกลาง (2-3 วัน)',
+        'ครูต้องการจัดสอบเก็บคะแนนหรือทดสอบก่อน-หลังเรียนแบบจับเวลาและสรุปผลวิเคราะห์ข้อสอบรายข้อทันที',
+        'ตั้งค่า,คลังข้อสอบ,รอบการสอบ,ผลคะแนนและวิเคราะห์ข้อสอบ',
+        'SubAgent: idea-strategist',
+        ''
+      ]
     ]
   }
 ];
@@ -162,13 +233,13 @@ const MASTER_SCHEMAS = [
 function onOpen() {
   try {
     const ui = SpreadsheetApp.getUi();
-    ui.createMenu('🎛️ ศูนย์ควบคุมคลังเว็บแอพ')
-      .addItem('🚀 สร้างชีตศูนย์ควบคุมอัตโนมัติ', 'setupMasterSheets')
+    ui.createMenu('🎛️ ศูนย์ควบคุมคลังเว็บแอพ (KruHub)')
+      .addItem('🚀 สร้างชีตศูนย์ควบคุมอัตโนมัติ (5 ชีต)', 'setupMasterSheets')
       .addSeparator()
       .addItem('📁 สร้าง Workspace เว็บแอพตามรหัส...', 'promptCreateWeeklyAppWorkspace')
-      .addItem('⚡ รัน Automation สัปดาห์ถัดไปทันที', 'weeklyAutomationTrigger')
+      .addItem('⚡ รัน Automation รอบถัดไปทันที', 'biWeeklyAutomationTrigger')
       .addSeparator()
-      .addItem('⏰ ติดตั้ง Trigger ทุกวันจันทร์ 07:00', 'installWeeklyTrigger')
+      .addItem('⏰ ติดตั้ง Trigger อัตโนมัติ (จันทร์ & พฤหัสบดี 07:00)', 'installBiWeeklyTriggers')
       .addItem('🗑️ ลบ Trigger อัตโนมัติทั้งหมด', 'removeWeeklyTriggers')
       .addToUi();
   } catch (err) {
@@ -179,7 +250,7 @@ function onOpen() {
 }
 
 /**
- * สร้างชีตศูนย์ควบคุมทั้ง 4 ชีตแบบ Idempotent (ไม่ทับข้อมูลเดิม)
+ * สร้างชีตศูนย์ควบคุมทั้ง 5 ชีตแบบ Idempotent (ไม่ทับข้อมูลเดิม)
  * @returns {Object}
  */
 function setupMasterSheets() {
@@ -239,7 +310,6 @@ function setupMasterSheets() {
       });
     }
 
-    // สำหรับชีตตั้งค่า: ซิงค์คีย์ที่ขาดโดยไม่ทับค่าเดิม
     if (schema.name === MASTER_SHEET_NAMES.SETTINGS && Array.isArray(schema.defaultRows)) {
       const existingKeys = {};
       if (sheet.getLastRow() >= 2) {
@@ -270,10 +340,6 @@ function setupMasterSheets() {
   };
 }
 
-/**
- * อ่านค่าตั้งค่าของ Master Control จากชีต "ตั้งค่า"
- * @returns {Object}
- */
 function _getMasterConfig_() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   let sheet = ss.getSheetByName(MASTER_SHEET_NAMES.SETTINGS);
@@ -292,9 +358,6 @@ function _getMasterConfig_() {
   return config;
 }
 
-/**
- * บันทึกประวัติการทำงานลงชีต "บันทึกการทำงาน"
- */
 function _appendMasterLog_(action, appCode, status, message, details) {
   try {
     const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -316,12 +379,6 @@ function _appendMasterLog_(action, appCode, status, message, details) {
   }
 }
 
-/**
- * ค้นหาหรือสร้างโฟลเดอร์ย่อยภายในโฟลเดอร์แม่
- * @param {GoogleAppsScript.Drive.Folder} parentFolder
- * @param {string} folderName
- * @returns {GoogleAppsScript.Drive.Folder}
- */
 function _getOrCreateSubFolder_(parentFolder, folderName) {
   const iter = parentFolder.getFoldersByName(folderName);
   if (iter.hasNext()) {
@@ -330,9 +387,6 @@ function _getOrCreateSubFolder_(parentFolder, folderName) {
   return parentFolder.createFolder(folderName);
 }
 
-/**
- * แปลงแถวชีตเป็นอาเรย์ออบเจ็กต์ตามหัวตารางแถวที่ 1
- */
 function _sheetToObjects_(sheet) {
   if (!sheet || sheet.getLastRow() < 2) return [];
   const lastRow = sheet.getLastRow();
@@ -358,13 +412,10 @@ function _sheetToObjects_(sheet) {
   return rows;
 }
 
-/**
- * หน้าต่างกรอกรหัสเว็บแอพเมื่อเรียกจากเมนู Google Sheets
- */
 function promptCreateWeeklyAppWorkspace() {
   const ui = SpreadsheetApp.getUi();
   const res = ui.prompt(
-    'สร้าง Workspace เว็บแอพรายสัปดาห์',
+    'สร้าง Workspace เว็บแอพรายสัปดาห์ (KruHub)',
     'กรุณาระบุรหัสเว็บแอพจากชีต "คลังเว็บแอพ" (เช่น APP-2027-03):',
     ui.ButtonSet.OK_CANCEL
   );
@@ -383,13 +434,7 @@ function promptCreateWeeklyAppWorkspace() {
 }
 
 /**
- * สร้าง Workspace สำหรับเว็บแอพตาม appCode:
- * 1. ค้นหา appCode ในชีต "คลังเว็บแอพ"
- * 2. สร้างโฟลเดอร์ 01_Monthly_Apps/<YYYY-MM>/<slug> ในโฟลเดอร์หลักโครงการ
- * 3. คัดลอก TEMPLATE_SHEET_ID (รักษา Apps Script ผูกติด!) และสร้างลิงก์ /copy
- * 4. อัปเดตแถวใน "คลังเว็บแอพ" และอัปเดตโฟลเดอร์เดือนใน "ปฏิทินพัฒนา"
- * 5. บันทึก Log ลงชีต "บันทึกการทำงาน"
- *
+ * สร้าง Workspace สำหรับเว็บแอพตาม appCode
  * @param {string} appCode เช่น "APP-2027-03"
  * @returns {Object}
  */
@@ -456,7 +501,6 @@ function createWeeklyAppWorkspace(appCode) {
     const folderUrl = 'https://drive.google.com/drive/folders/' + folderId;
     const copyUrl = 'https://docs.google.com/spreadsheets/d/' + newSheetId + '/copy';
 
-    // อัปเดตคอลัมน์ในแถวของชีต "คลังเว็บแอพ"
     const rowNum = targetApp.__rowNumber;
     const updates = {
       status: 'in_progress',
@@ -474,7 +518,6 @@ function createWeeklyAppWorkspace(appCode) {
       }
     });
 
-    // อัปเดตโฟลเดอร์เดือนในชีต "ปฏิทินพัฒนา" หากยังว่าง
     _syncMonthFolderInCalendar_(ss, monthFolderName, monthFolder.getId());
 
     const result = {
@@ -505,9 +548,6 @@ function createWeeklyAppWorkspace(appCode) {
   }
 }
 
-/**
- * อัปเดต Folder ID และ URL ของเดือนในชีต "ปฏิทินพัฒนา"
- */
 function _syncMonthFolderInCalendar_(ss, monthId, monthFolderId) {
   const calSheet = ss.getSheetByName(MASTER_SHEET_NAMES.CALENDAR);
   if (!calSheet || calSheet.getLastRow() < 2) return;
@@ -536,17 +576,17 @@ function _syncMonthFolderInCalendar_(ss, monthId, monthFolderId) {
 }
 
 /**
- * ฟังก์ชันทำงานอัตโนมัติรายสัปดาห์ (รันทุกวันจันทร์ 07:00 น.)
- * ค้นหาเว็บแอพสถานะ "planned" ถัดไปที่ใกล้ถึงกำหนดปล่อยงาน แล้วสร้าง Workspace ให้อัตโนมัติ
- * @param {Date=} referenceDate สำหรับการทดสอบ (ค่าเริ่มต้นคือวันปัจจุบัน)
+ * ฟังก์ชันทำงานอัตโนมัติสัปดาห์ละ 2 ครั้ง (จันทร์ & พฤหัสบดี 07:00 น.)
+ * ค้นหาเว็บแอพสถานะ "planned" รอบถัดไป แล้วสร้าง Workspace ให้อัตโนมัติ
+ * @param {Date=} referenceDate
  * @returns {Object}
  */
-function weeklyAutomationTrigger(referenceDate) {
+function biWeeklyAutomationTrigger(referenceDate) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const catalogSheet = ss.getSheetByName(MASTER_SHEET_NAMES.CATALOG);
   if (!catalogSheet) {
     setupMasterSheets();
-    _appendMasterLog_('WEEKLY_TRIGGER', 'SYSTEM', 'SKIPPED', 'ไม่พบชีตคลังเว็บแอพ ระบบสร้างโครงสร้างใหม่แล้ว', '');
+    _appendMasterLog_('BIWEEKLY_TRIGGER', 'SYSTEM', 'SKIPPED', 'ไม่พบชีตคลังเว็บแอพ ระบบสร้างโครงสร้างใหม่แล้ว', '');
     return { ok: false, reason: 'CATALOG_INITIALIZED' };
   }
 
@@ -560,71 +600,98 @@ function weeklyAutomationTrigger(referenceDate) {
     });
 
   if (plannedApps.length === 0) {
-    _appendMasterLog_('WEEKLY_TRIGGER', 'SYSTEM', 'SKIPPED', 'ไม่มีเว็บแอพสถานะ planned คงเหลือในแผนพัฒนา', '');
+    _appendMasterLog_('BIWEEKLY_TRIGGER', 'SYSTEM', 'SKIPPED', 'ไม่มีเว็บแอพสถานะ planned คงเหลือในแผนพัฒนา', '');
     return { ok: true, skipped: true, reason: 'NO_PLANNED_APPS' };
   }
 
   const now = referenceDate instanceof Date ? referenceDate : new Date();
-  const nextWeekMs = now.getTime() + 7 * 24 * 60 * 60 * 1000;
+  const windowMs = now.getTime() + 4 * 24 * 60 * 60 * 1000;
 
-  // เลือกแอพที่ release_date อยู่ในช่วงสัปดาห์นี้หรือสัปดาห์หน้า ถ้าไม่มีให้เลือกแอพ planned ลำดับถัดไป
   const upcoming =
     plannedApps.find(function (a) {
       const d = new Date(String(a.release_date || ''));
-      return !isNaN(d.getTime()) && d.getTime() <= nextWeekMs;
+      return !isNaN(d.getTime()) && d.getTime() <= windowMs;
     }) || plannedApps[0];
 
   _appendMasterLog_(
-    'WEEKLY_TRIGGER',
+    'BIWEEKLY_TRIGGER',
     upcoming.id,
     'INFO',
-    'ตรวจพบเว็บแอพเป้าหมายสัปดาห์ถัดไป: ' + upcoming.title,
-    { releaseDate: upcoming.release_date }
+    'ตรวจพบเว็บแอพเป้าหมายรอบถัดไป (สัปดาห์ละ 2 แอพ): ' + upcoming.title,
+    { releaseDate: upcoming.release_date, week: upcoming.week }
   );
 
   return createWeeklyAppWorkspace(upcoming.id);
 }
 
 /**
- * ติดตั้ง Time-based Trigger ให้รัน weeklyAutomationTrigger() ทุกวันจันทร์ เวลา 07:00 น.
- * พร้อมลบ Trigger ซ้ำเดิมก่อนสร้างใหม่เสมอ
+ * Alias สำหรับความเข้ากันได้ย้อนหลัง (เรียก biWeeklyAutomationTrigger)
+ */
+function weeklyAutomationTrigger(referenceDate) {
+  return biWeeklyAutomationTrigger(referenceDate);
+}
+
+/**
+ * ติดตั้ง Time-based Trigger สัปดาห์ละ 2 ครั้ง:
+ * 1) ทุกวันจันทร์ 07:00 น. (Asia/Bangkok)
+ * 2) ทุกวันพฤหัสบดี 07:00 น. (Asia/Bangkok)
+ * ลบ Trigger เก่าที่ซ้ำซ้อนออกก่อนสร้างใหม่ทุกครั้ง
  * @returns {Object}
  */
-function installWeeklyTrigger() {
+function installBiWeeklyTriggers() {
   const removed = removeWeeklyTriggers();
 
-  const trigger = ScriptApp.newTrigger('weeklyAutomationTrigger')
+  const mondayTrigger = ScriptApp.newTrigger('biWeeklyAutomationTrigger')
     .timeBased()
     .onWeekDay(ScriptApp.WeekDay.MONDAY)
     .atHour(7)
     .create();
 
-  const triggerId = typeof trigger.getUniqueId === 'function' ? trigger.getUniqueId() : 'installed';
+  const thursdayTrigger = ScriptApp.newTrigger('biWeeklyAutomationTrigger')
+    .timeBased()
+    .onWeekDay(ScriptApp.WeekDay.THURSDAY)
+    .atHour(7)
+    .create();
+
+  const triggerIds = [
+    typeof mondayTrigger.getUniqueId === 'function' ? mondayTrigger.getUniqueId() : 'monday_07',
+    typeof thursdayTrigger.getUniqueId === 'function' ? thursdayTrigger.getUniqueId() : 'thursday_07'
+  ];
+
   _appendMasterLog_(
-    'INSTALL_TRIGGER',
+    'INSTALL_TRIGGERS',
     'SYSTEM',
     'SUCCESS',
-    'ติดตั้ง Trigger รายสัปดาห์ (ทุกวันจันทร์ 07:00 น.) สำเร็จ',
-    { removedOldCount: removed, triggerId: triggerId }
+    'ติดตั้ง Trigger อัตโนมัติสัปดาห์ละ 2 ครั้ง (จันทร์ & พฤหัสบดี 07:00 น.) สำเร็จ',
+    { removedOldCount: removed, triggerIds: triggerIds }
   );
 
   return {
     ok: true,
     removedOldCount: removed,
-    triggerId: triggerId,
-    schedule: 'EVERY_MONDAY_07_00_ASIA_BANGKOK'
+    triggerCount: 2,
+    triggerIds: triggerIds,
+    schedule: 'EVERY_MONDAY_AND_THURSDAY_07_00_ASIA_BANGKOK'
   };
 }
 
 /**
- * ลบ Trigger เดิมของ weeklyAutomationTrigger ทั้งหมดเพื่อป้องกันการรันซ้ำ
- * @returns {number} จำนวน Trigger ที่ลบออก
+ * Alias สำหรับความเข้ากันได้ย้อนหลัง
+ */
+function installWeeklyTrigger() {
+  return installBiWeeklyTriggers();
+}
+
+/**
+ * ลบ Trigger เดิมทั้งหมดของระบบ Automation
+ * @returns {number}
  */
 function removeWeeklyTriggers() {
   const triggers = ScriptApp.getProjectTriggers();
   let removed = 0;
   triggers.forEach(function (t) {
-    if (t.getHandlerFunction() === 'weeklyAutomationTrigger') {
+    const fn = t.getHandlerFunction();
+    if (fn === 'biWeeklyAutomationTrigger' || fn === 'weeklyAutomationTrigger') {
       ScriptApp.deleteTrigger(t);
       removed++;
     }
@@ -632,9 +699,6 @@ function removeWeeklyTriggers() {
   return removed;
 }
 
-/**
- * แปลง JSON string อย่างปลอดภัย (fallback เป็น array แยกด้วย comma หรือ array ว่าง)
- */
 function _safeParseJsonArray_(val) {
   if (Array.isArray(val)) return val;
   const str = String(val || '').trim();
@@ -652,9 +716,6 @@ function _safeParseJsonArray_(val) {
   }
 }
 
-/**
- * แปลง string คั่นด้วยลูกน้ำ (CSV) เป็น Array
- */
 function _splitCsv_(val) {
   if (Array.isArray(val)) return val;
   return String(val || '')
@@ -666,7 +727,7 @@ function _splitCsv_(val) {
 }
 
 /**
- * สร้างโครงสร้าง JSON Feed ที่ตรงกับ data/catalog.json สำหรับ Web Dashboard
+ * สร้าง JSON Feed { project, months, apps, ideas } สำหรับ KruHub Web Dashboard
  * @param {Object=} queryParams
  * @returns {Object}
  */
@@ -675,6 +736,7 @@ function buildCatalogFeedJson(queryParams) {
   const config = _getMasterConfig_();
   const calSheet = ss.getSheetByName(MASTER_SHEET_NAMES.CALENDAR);
   const catalogSheet = ss.getSheetByName(MASTER_SHEET_NAMES.CATALOG);
+  const ideasSheet = ss.getSheetByName(MASTER_SHEET_NAMES.IDEAS);
 
   const rootFolderId = config.DRIVE_ROOT_FOLDER_ID || DEFAULT_DRIVE_ROOT_FOLDER_ID;
   const masterSheetId = typeof ss.getId === 'function' ? ss.getId() : '';
@@ -721,6 +783,22 @@ function buildCatalogFeedJson(queryParams) {
     };
   });
 
+  const ideas = _sheetToObjects_(ideasSheet).map(function (idea) {
+    return {
+      id: String(idea.idea_id || '').trim(),
+      title: String(idea.title || '').trim(),
+      category: String(idea.category || '').trim(),
+      targetQuarter: String(idea.target_quarter || 'Q2 2027').trim(),
+      status: String(idea.status || 'brainstorming').trim(),
+      scoreTotal: Number(idea.score_total) || 0,
+      complexity: String(idea.complexity || '').trim(),
+      painPoint: String(idea.pain_point || '').trim(),
+      proposedSheets: _splitCsv_(idea.proposed_sheets),
+      suggestedBy: String(idea.suggested_by || '').trim(),
+      promotedToAppId: String(idea.promoted_to_app_id || '').trim()
+    };
+  });
+
   if (queryParams && queryParams.month) {
     const targetMonth = String(queryParams.month).trim();
     apps = apps.filter(function (a) {
@@ -736,11 +814,15 @@ function buildCatalogFeedJson(queryParams) {
 
   return {
     project: {
-      name: config.PROJECT_NAME || 'คลังเว็บแอพแจกครู',
-      subtitle:
-        config.PROJECT_SUBTITLE ||
-        'ศูนย์รวมเว็บแอพสำหรับครูไทย พัฒนาด้วย Google Sheets + Apps Script สร้างชีตอัตโนมัติ พร้อมคัดลอกใช้งานได้ทันที',
-      cadence: config.CADENCE || 'สัปดาห์ละ 1 เว็บแอพ',
+      name: config.PROJECT_NAME || KRUHUB_DEFAULTS.NAME,
+      tagline: config.PROJECT_TAGLINE || KRUHUB_DEFAULTS.TAGLINE,
+      subtitle: config.PROJECT_SUBTITLE || KRUHUB_DEFAULTS.SUBTITLE,
+      developer: config.DEVELOPER_NAME || KRUHUB_DEFAULTS.DEVELOPER,
+      copyright: KRUHUB_DEFAULTS.COPYRIGHT,
+      licenseNotice: config.LICENSE_NOTICE || KRUHUB_DEFAULTS.LICENSE_NOTICE,
+      cadence: config.CADENCE || KRUHUB_DEFAULTS.CADENCE,
+      appsPerWeek: KRUHUB_DEFAULTS.APPS_PER_WEEK,
+      releaseDays: KRUHUB_DEFAULTS.RELEASE_DAYS.slice(),
       driveRootFolderId: rootFolderId,
       driveRootUrl: 'https://drive.google.com/drive/folders/' + rootFolderId,
       masterFolderId: config.MASTER_FOLDER_ID || '',
@@ -752,15 +834,13 @@ function buildCatalogFeedJson(queryParams) {
       lastUpdated: new Date().toISOString()
     },
     months: months,
-    apps: apps
+    apps: apps,
+    ideas: ideas
   };
 }
 
 /**
- * Web App Endpoint ส่งออก JSON Feed โครงสร้างเดียวกับ catalog.json
- * รองรับพารามิเตอร์ ?month=2027-01 หรือ ?status=completed
- * @param {Object} e
- * @returns {GoogleAppsScript.Content.TextOutput}
+ * Web App GET Endpoint: ส่งออก JSON Feed { project, months, apps, ideas }
  */
 function doGet(e) {
   const params = e && e.parameter ? e.parameter : {};
@@ -778,18 +858,126 @@ function doGet(e) {
   );
 }
 
+/**
+ * Web App POST Endpoint: รับข้อเสนอไอเดียเว็บแอพใหม่จากหน้า KruHub UI แล้วบันทึกลงชีต "คลังไอเดียแอพ"
+ * @param {Object} e
+ * @returns {GoogleAppsScript.Content.TextOutput}
+ */
+function doPost(e) {
+  try {
+    let body = {};
+    if (e && e.postData && e.postData.contents) {
+      body = JSON.parse(e.postData.contents);
+    } else if (e && e.parameter) {
+      body = e.parameter;
+    }
+
+    const title = String(body.title || '').trim();
+    if (!title) {
+      return ContentService.createTextOutput(
+        JSON.stringify({ ok: false, error: 'กรุณาระบุชื่อไอเดียเว็บแอพ (title)' })
+      ).setMimeType(ContentService.MimeType.JSON);
+    }
+
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    let ideasSheet = ss.getSheetByName(MASTER_SHEET_NAMES.IDEAS);
+    if (!ideasSheet) {
+      setupMasterSheets();
+      ideasSheet = ss.getSheetByName(MASTER_SHEET_NAMES.IDEAS);
+    }
+
+    const existingIdeas = _sheetToObjects_(ideasSheet);
+    let ideaId = String(body.idea_id || body.id || '').trim();
+    if (!ideaId) {
+      ideaId = 'IDEA-2027-' + String(existingIdeas.length + 1).padStart(2, '0');
+      while (
+        existingIdeas.some(function (i) {
+          return String(i.idea_id || '').trim() === ideaId;
+        })
+      ) {
+        const num = Number(ideaId.replace(/^IDEA-2027-/, '')) || existingIdeas.length + 1;
+        ideaId = 'IDEA-2027-' + String(num + 1).padStart(2, '0');
+      }
+    }
+
+    const category = String(body.category || 'งานโรงเรียนทั่วไป').trim();
+    const targetQuarter = String(body.target_quarter || body.targetQuarter || 'Q2 2027').trim();
+    const status = String(body.status || 'brainstorming').trim();
+    const scoreTotal = Number(body.score_total || body.scoreTotal) || 80;
+    const complexity = String(body.complexity || 'ปานกลาง (2-3 วัน)').trim();
+    const painPoint = String(body.pain_point || body.painPoint || '').trim();
+    const proposedSheets = Array.isArray(body.proposed_sheets || body.proposedSheets)
+      ? (body.proposed_sheets || body.proposedSheets).join(',')
+      : String(body.proposed_sheets || body.proposedSheets || 'ตั้งค่า,ข้อมูลหลัก').trim();
+    const suggestedBy = String(body.suggested_by || body.suggestedBy || 'ครูผู้ใช้งาน KruHub').trim();
+    const promotedToAppId = String(body.promoted_to_app_id || body.promotedToAppId || '').trim();
+
+    const nextRow = Math.max(ideasSheet.getLastRow() + 1, 2);
+    ideasSheet
+      .getRange(nextRow, 1, 1, 11)
+      .setValues([[
+        ideaId,
+        title,
+        category,
+        targetQuarter,
+        status,
+        scoreTotal,
+        complexity,
+        painPoint,
+        proposedSheets,
+        suggestedBy,
+        promotedToAppId
+      ]]);
+
+    const savedIdea = {
+      id: ideaId,
+      title: title,
+      category: category,
+      targetQuarter: targetQuarter,
+      status: status,
+      scoreTotal: scoreTotal,
+      complexity: complexity,
+      painPoint: painPoint,
+      proposedSheets: _splitCsv_(proposedSheets),
+      suggestedBy: suggestedBy,
+      promotedToAppId: promotedToAppId
+    };
+
+    _appendMasterLog_(
+      'SUBMIT_IDEA',
+      ideaId,
+      'SUCCESS',
+      'บันทึกไอเดียใหม่จากครูลงชีต "คลังไอเดียแอพ": ' + title,
+      { suggestedBy: suggestedBy, category: category }
+    );
+
+    return ContentService.createTextOutput(
+      JSON.stringify({ ok: true, idea: savedIdea })
+    ).setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    _appendMasterLog_('SUBMIT_IDEA', 'IDEA', 'ERROR', 'ไม่สามารถบันทึกไอเดียได้: ' + err.message, '');
+    return ContentService.createTextOutput(
+      JSON.stringify({ ok: false, error: err.message })
+    ).setMimeType(ContentService.MimeType.JSON);
+  }
+}
+
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     DEFAULT_DRIVE_ROOT_FOLDER_ID: DEFAULT_DRIVE_ROOT_FOLDER_ID,
+    KRUHUB_DEFAULTS: KRUHUB_DEFAULTS,
     MASTER_SHEET_NAMES: MASTER_SHEET_NAMES,
     MASTER_SCHEMAS: MASTER_SCHEMAS,
     onOpen: onOpen,
     setupMasterSheets: setupMasterSheets,
     createWeeklyAppWorkspace: createWeeklyAppWorkspace,
+    biWeeklyAutomationTrigger: biWeeklyAutomationTrigger,
     weeklyAutomationTrigger: weeklyAutomationTrigger,
+    installBiWeeklyTriggers: installBiWeeklyTriggers,
     installWeeklyTrigger: installWeeklyTrigger,
     removeWeeklyTriggers: removeWeeklyTriggers,
     buildCatalogFeedJson: buildCatalogFeedJson,
-    doGet: doGet
+    doGet: doGet,
+    doPost: doPost
   };
 }

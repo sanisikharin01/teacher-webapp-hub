@@ -12,3 +12,5 @@ build/
 tmp/
 *.tmp.xlsx
 .wrangler/
+.drive-sync-cache.json
+

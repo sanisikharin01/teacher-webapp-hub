@@ -855,11 +855,13 @@ function runGate2SerializationCheck(appDir) {
   }
 
   // Explicitly inject real JS Date objects into date/time cells to stress-test GAS Date traps
+  const settingsKeys = new Set();
   const settingsSheet = env.activeSpreadsheet.getSheetByName('ตั้งค่า');
   if (settingsSheet && settingsSheet.getLastRow() >= 2) {
     const sRows = settingsSheet.getRange(2, 1, settingsSheet.getLastRow() - 1, 3).getValues();
     sRows.forEach((r, idx) => {
       const k = String(r[0] || '').trim();
+      if (k) settingsKeys.add(k);
       if (k === 'LATE_CUTOFF_TIME') {
         // Real Google Sheets epoch Date object for time "08:15"
         settingsSheet._grid[idx + 1][2] = new Date(1899, 11, 30, 8, 15, 0);
@@ -870,7 +872,7 @@ function runGate2SerializationCheck(appDir) {
     }
   }
 
-  // Seed an attendance row containing real Date objects (date col & recorded_at col)
+  // W01A: Seed an attendance row containing real Date objects (date col & recorded_at col)
   const attendanceSheet = env.activeSpreadsheet.getSheetByName('บันทึกเช็คชื่อ');
   if (attendanceSheet) {
     attendanceSheet._grid[1] = [
@@ -886,7 +888,7 @@ function runGate2SerializationCheck(appDir) {
     ];
   }
 
-  // Seed monthly summary row with real Date in month_key col (Google Sheets parses "2027-01" as Date!)
+  // W01A: Seed monthly summary row with real Date in month_key col (Google Sheets parses "2027-01" as Date!)
   const monthlySheet = env.activeSpreadsheet.getSheetByName('สรุปรายเดือน');
   if (monthlySheet) {
     monthlySheet._grid[1] = [
@@ -902,6 +904,16 @@ function runGate2SerializationCheck(appDir) {
     ];
   }
 
+  // W01B: Inject real JS Date objects into "รายการชิ้นงาน" (due_date col 4) & "บันทึกการส่งงานและคะแนน" (updated_at col 10)
+  const assignmentsSheet = env.activeSpreadsheet.getSheetByName('รายการชิ้นงาน');
+  if (assignmentsSheet && assignmentsSheet._grid.length >= 2) {
+    assignmentsSheet._grid[1][3] = new Date(2027, 0, 12, 0, 0, 0); // real JS Date in due_date!
+  }
+  const submissionsSheet = env.activeSpreadsheet.getSheetByName('บันทึกการส่งงานและคะแนน');
+  if (submissionsSheet && submissionsSheet._grid.length >= 2) {
+    submissionsSheet._grid[1][9] = new Date('2027-01-10T09:15:00.000Z'); // real JS Date in updated_at!
+  }
+
   // Discover all top-level api*() functions
   const apiFunctions = Array.from(env.declaredFunctions).filter(
     (fn) => fn.startsWith('api') && !fn.endsWith('_') && typeof env.context[fn] === 'function'
@@ -909,7 +921,17 @@ function runGate2SerializationCheck(appDir) {
 
   // Sample invocations tailored for known API signatures + safe fallback for generic APIs
   const argProviders = {
+    // Shared / Core APIs
     apiGetBootstrapData: () => [],
+    apiUpdateSettings: () => {
+      const updates = { SCHOOL_NAME: 'โรงเรียนทดสอบ Serialization' };
+      if (settingsKeys.has('LATE_CUTOFF_TIME')) updates.LATE_CUTOFF_TIME = '08:15';
+      if (settingsKeys.has('SUBJECT_NAME')) updates.SUBJECT_NAME = 'วิทยาการคำนวณ QA';
+      return [updates];
+    },
+    apiRunSetup: () => [],
+
+    // W01A (Student Attendance) APIs
     apiGetAttendanceByDate: () => ['2027-01-04', 'ม.1/1'],
     apiSaveAttendanceBatch: () => [
       {
@@ -933,15 +955,43 @@ function runGate2SerializationCheck(appDir) {
       },
     ],
     apiDeleteStudent: () => ['99901'],
-    apiUpdateSettings: () => [{ SCHOOL_NAME: 'โรงเรียนทดสอบ Serialization', LATE_CUTOFF_TIME: '08:15' }],
-    apiRunSetup: () => [],
+
+    // W01B (Homework Tracker & Grading) APIs
+    apiGetScoresByAssignment: () => ['HW01', 'ม.1/1'],
+    apiSaveScoreBatch: () => [
+      {
+        assignment_id: 'HW01',
+        classroom: 'ม.1/1',
+        records: [
+          { student_id: '67001', status: 'ส่งแล้ว', score: 9.5, work_link: 'https://example.com/1', feedback: 'ชัดเจนมาก' },
+          { student_id: '67003', status: 'ส่งแล้ว', score: 8, work_link: '', feedback: 'ส่งครบแล้ว' },
+        ],
+      },
+    ],
+    apiCreateAssignment: () => [
+      {
+        assignment_id: 'HW99',
+        title: 'ชิ้นงานทดสอบ Serialization QA',
+        classroom: 'ม.1/1',
+        due_date: '2027-02-01',
+        max_score: 15,
+        category: 'ใบงาน',
+        status: 'เปิดรับส่ง',
+        description: 'ทดสอบ Date cell serialization',
+      },
+    ],
+    apiDeleteAssignment: () => ['HW99'],
+    apiGetScoreboard: () => ['ม.1/1'],
   };
 
-  // Order apiAddStudent before apiDeleteStudent
+  // Order create/add APIs before their corresponding delete APIs
   const orderedApis = apiFunctions.slice().sort((a, b) => {
-    if (a === 'apiAddStudent' && b === 'apiDeleteStudent') return -1;
-    if (a === 'apiDeleteStudent' && b === 'apiAddStudent') return 1;
-    return a.localeCompare(b);
+    const rank = (name) => {
+      if (name === 'apiAddStudent' || name === 'apiCreateAssignment') return 1;
+      if (name === 'apiDeleteStudent' || name === 'apiDeleteAssignment') return 2;
+      return 0;
+    };
+    return rank(a) - rank(b) || a.localeCompare(b);
   });
 
   for (const fnName of orderedApis) {
@@ -958,7 +1008,7 @@ function runGate2SerializationCheck(appDir) {
         details.push(`${fnName}(): clean GAS JSON payload (0 Date/type leaks)`);
       }
 
-      // Additional W01 semantic sanity check when LATE_CUTOFF_TIME cell is a Date
+      // Additional W01A semantic sanity check when LATE_CUTOFF_TIME cell is a Date
       if (fnName === 'apiGetBootstrapData' && res && res.config && res.config.lateCutoffTime) {
         if (!/^\d{2}:\d{2}$/.test(res.config.lateCutoffTime)) {
           errors.push(
@@ -972,6 +1022,16 @@ function runGate2SerializationCheck(appDir) {
           errors.push(
             `apiGetBootstrapData(): settingsList[LATE_CUTOFF_TIME].value corrupted when sheet cell is Date object (got "${cutoffRow.value}", expected "HH:MM")`
           );
+        }
+      }
+      // Additional W01B semantic sanity check when due_date cell is a Date
+      if (fnName === 'apiGetBootstrapData' && res && Array.isArray(res.assignments)) {
+        for (const a of res.assignments) {
+          if (a.due_date && !/^\d{4}-\d{2}-\d{2}$/.test(a.due_date)) {
+            errors.push(
+              `apiGetBootstrapData(): assignments[${a.assignment_id}].due_date corrupted when sheet cell is Date object (got "${a.due_date}", expected "YYYY-MM-DD")`
+            );
+          }
         }
       }
       // Check monthly summary deduplication when month_key cell was parsed as Date

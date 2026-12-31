@@ -1,0 +1,230 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://teacher-webapp-hub.local/schemas/idea-bank.schema.json",
+  "title": "KruHub Idea Bank & Innovation Backlog Schema",
+  "description": "JSON Schema สำหรับตรวจสอบโครงสร้างไฟล์ data/idea-bank.json ของคลังไอเดียเว็บแอพแจกครู (KruHub)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "meta",
+    "ideas"
+  ],
+  "properties": {
+    "meta": {
+      "type": "object",
+      "description": "ข้อมูลเมตาของคลังไอเดีย เกณฑ์การให้คะแนน และรอบการผลิตเป้าหมาย",
+      "additionalProperties": false,
+      "required": [
+        "strategistAgent",
+        "cadenceTarget",
+        "lastBrainstormedAt",
+        "scoringCriteria",
+        "totalIdeas"
+      ],
+      "properties": {
+        "strategistAgent": {
+          "type": "string",
+          "const": "idea-strategist",
+          "description": "ชื่อ SubAgent ผู้วางกลยุทธ์และสร้างคลังไอเดีย"
+        },
+        "cadenceTarget": {
+          "type": "string",
+          "minLength": 1,
+          "description": "เป้าหมายความถี่ในการผลิตเว็บแอพ เช่น สัปดาห์ละ 2 เว็บแอพ (จันทร์ & พฤหัสบดี)"
+        },
+        "lastBrainstormedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "วันและเวลาที่ระดมสมองอัปเดตคลังไอเดียล่าสุดในรูปแบบ ISO 8601"
+        },
+        "scoringCriteria": {
+          "type": "string",
+          "minLength": 1,
+          "description": "คำอธิบายสูตรและน้ำหนักเกณฑ์การให้คะแนนไอเดีย"
+        },
+        "totalIdeas": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "จำนวนไอเดียทั้งหมดในรายการ ideas"
+        }
+      }
+    },
+    "ideas": {
+      "type": "array",
+      "description": "รายการข้อเสนอเว็บแอพสำหรับครูไทยที่ผ่านการออกแบบและประเมินคะแนนแล้ว",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "title",
+          "shortTitle",
+          "category",
+          "targetQuarter",
+          "status",
+          "scores",
+          "complexity",
+          "painPoint",
+          "solutionSummary",
+          "targetUsers",
+          "proposedSheets",
+          "proposedSettingsKeys",
+          "keyFeatures",
+          "suggestedBy",
+          "promotedToAppId"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^IDEA-\\d{4}-\\d{2}$",
+            "description": "รหัสประจำไอเดีย เช่น IDEA-2027-01"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "description": "ชื่อเต็มของเว็บแอพที่เสนอ (ภาษาไทย)"
+          },
+          "shortTitle": {
+            "type": "string",
+            "minLength": 1,
+            "description": "ชื่อย่อของเว็บแอพสำหรับแสดงในการ์ดหรือตาราง"
+          },
+          "category": {
+            "type": "string",
+            "minLength": 1,
+            "description": "หมวดหมู่งานโรงเรียนไทย"
+          },
+          "targetQuarter": {
+            "type": "string",
+            "enum": [
+              "Q2 2027",
+              "Q3 2027",
+              "Q4 2027"
+            ],
+            "description": "ไตรมาสเป้าหมายสำหรับการพัฒนาและปล่อยใช้งาน"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "approved_queue",
+              "proposed",
+              "researching",
+              "promoted"
+            ],
+            "description": "สถานะในคิวการคัดเลือกและพัฒนา"
+          },
+          "scores": {
+            "type": "object",
+            "description": "คะแนนประเมินศักยภาพไอเดียและคะแนนรวมถ่วงน้ำหนัก (0-100)",
+            "additionalProperties": false,
+            "required": [
+              "impact",
+              "demand",
+              "feasibility",
+              "total"
+            ],
+            "properties": {
+              "impact": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 10,
+                "description": "ผลกระทบเชิงบวกต่อภาระงานครู (น้ำหนัก 40%)"
+              },
+              "demand": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 10,
+                "description": "ความต้องการใช้งานจริงในโรงเรียนไทย (น้ำหนัก 35%)"
+              },
+              "feasibility": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 10,
+                "description": "ความเหมาะสมกับ Google Sheets & Apps Script (น้ำหนัก 25%)"
+              },
+              "total": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100,
+                "description": "คะแนนรวมถ่วงน้ำหนักจำนวนเต็ม 0-100"
+              }
+            }
+          },
+          "complexity": {
+            "type": "string",
+            "enum": [
+              "ง่าย (1-2 วัน)",
+              "ปานกลาง (2-3 วัน)",
+              "ท้าทาย (3-4 วัน)"
+            ],
+            "description": "ระดับความซับซ้อนและระยะเวลาพัฒนาโดยประมาณ"
+          },
+          "painPoint": {
+            "type": "string",
+            "minLength": 1,
+            "description": "ปัญหาหน้างานจริงของครูไทยที่เว็บแอพนี้เข้ามาแก้ไข"
+          },
+          "solutionSummary": {
+            "type": "string",
+            "minLength": 1,
+            "description": "แนวทางการแก้ปัญหาด้วย Google Sheets + Apps Script"
+          },
+          "targetUsers": {
+            "type": "string",
+            "minLength": 1,
+            "description": "กลุ่มผู้ใช้งานเป้าหมายในโรงเรียน"
+          },
+          "proposedSheets": {
+            "type": "array",
+            "minItems": 4,
+            "maxItems": 4,
+            "uniqueItems": true,
+            "prefixItems": [
+              {
+                "const": "ตั้งค่า"
+              }
+            ],
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "โครงสร้างชีตที่เสนอ โดยชีตแรกต้องเป็น \"ตั้งค่า\" ตามด้วยชีตข้อมูลเฉพาะทาง 3 ชีต"
+          },
+          "proposedSettingsKeys": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 3,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Z0-9_]+$"
+            },
+            "description": "คีย์การตั้งค่าเพิ่มเติมเฉพาะแอพในชีต \"ตั้งค่า\" (ตัวพิมพ์ใหญ่และขีดล่าง)"
+          },
+          "keyFeatures": {
+            "type": "array",
+            "minItems": 3,
+            "maxItems": 4,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "ฟีเจอร์เด่นของเว็บแอพ 3-4 รายการ"
+          },
+          "suggestedBy": {
+            "type": "string",
+            "minLength": 1,
+            "description": "ผู้เสนอหรือ SubAgent ที่จัดทำข้อเสนอ"
+          },
+          "promotedToAppId": {
+            "type": "string",
+            "pattern": "^(|APP-\\d{4}-\\d{2})$",
+            "description": "รหัสเว็บแอพใน catalog.json เมื่อถูกเลื่อนเข้าสู่แผนผลิต (ว่างไว้หากยังไม่เลื่อน)"
+          }
+        }
+      }
+    }
+  }
+}

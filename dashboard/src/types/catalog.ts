@@ -1,6 +1,6 @@
 export type AppStatus = 'completed' | 'in_progress' | 'planned';
 
-export type DashboardSection = 'overview' | 'calendar' | 'catalog' | 'architecture';
+export type DashboardSection = 'overview' | 'calendar' | 'catalog' | 'ideas' | 'architecture';
 
 export interface ProjectInfo {
   name: string;
@@ -10,6 +10,8 @@ export interface ProjectInfo {
   copyright?: string;
   licenseNotice?: string;
   cadence: string;
+  appsPerWeek?: number;
+  releaseDays?: string[];
   driveRootFolderId: string;
   driveRootUrl: string;
   masterFolderId?: string;
@@ -71,6 +73,7 @@ export interface WebAppItem {
   month: string;
   releaseDate: string;
   releaseDateTh: string;
+  releaseDay?: string;
   title: string;
   shortTitle: string;
   category: string;
@@ -98,6 +101,49 @@ export interface CatalogData {
   project: ProjectInfo;
   months: MonthPlan[];
   apps: WebAppItem[];
+}
+
+export type IdeaStatus = 'approved_queue' | 'proposed' | 'researching' | 'promoted' | 'user_submitted';
+
+export interface IdeaScores {
+  impact: number;
+  demand: number;
+  feasibility: number;
+  total: number;
+}
+
+export interface IdeaItem {
+  id: string;
+  title: string;
+  shortTitle: string;
+  category: string;
+  targetQuarter: string;
+  status: IdeaStatus;
+  scores: IdeaScores;
+  complexity: string;
+  painPoint: string;
+  solutionSummary: string;
+  targetUsers: string;
+  proposedSheets: string[];
+  proposedSettingsKeys: string[];
+  keyFeatures: string[];
+  suggestedBy: string;
+  promotedToAppId?: string;
+  isUserSubmitted?: boolean;
+  submittedAt?: string;
+}
+
+export interface IdeaBankMeta {
+  strategistAgent: string;
+  cadenceTarget: string;
+  lastBrainstormedAt: string;
+  scoringCriteria: string;
+  totalIdeas: number;
+}
+
+export interface IdeaBankData {
+  meta: IdeaBankMeta;
+  ideas: IdeaItem[];
 }
 
 export interface SettingsField {

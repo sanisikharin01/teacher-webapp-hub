@@ -6,14 +6,19 @@
     "developer": "ว่าที่ร้อยตรีศนิศิขรินทร์ ประหารภาพ",
     "copyright": "สงวนลิขสิทธิ์ © ว่าที่ร้อยตรีศนิศิขรินทร์ ประหารภาพ — แจกฟรีเพื่อการศึกษา ห้ามนำไปซื้อ-ขาย หรือจำหน่ายเชิงพาณิชย์โดยเด็ดขาด",
     "licenseNotice": "แจกฟรีเพื่อการศึกษา • ห้ามนำไปซื้อ-ขาย",
-    "cadence": "สัปดาห์ละ 1 เว็บแอพ",
+    "cadence": "สัปดาห์ละ 2 เว็บแอพ (จันทร์ & พฤหัสบดี)",
+    "appsPerWeek": 2,
+    "releaseDays": [
+      "จันทร์",
+      "พฤหัสบดี"
+    ],
     "driveRootFolderId": "1bfm-3Av_DmQmlX58plwtCOU5iahgk5mq",
     "driveRootUrl": "https://drive.google.com/drive/folders/1bfm-3Av_DmQmlX58plwtCOU5iahgk5mq",
     "masterFolderId": "1Y_bcbs2KC_QrHSUW_QmHGmWcnO4Wb6FG",
     "masterSheetId": "1XGfWUXqMFzMYPm6BY4ZG1ZF0-euzjZ1V40DnxJfVFio",
     "masterCopyUrl": "https://docs.google.com/spreadsheets/d/1XGfWUXqMFzMYPm6BY4ZG1ZF0-euzjZ1V40DnxJfVFio/copy",
     "liveJsonApiUrl": "",
-    "lastUpdated": "2026-12-31T03:52:00Z",
+    "lastUpdated": "2026-12-31T04:45:37Z",
     "templateSheetId": "1BQcvuqCFnWNXgh84N0LtugrSbTVOcKEZ1fcZIbBAVcI"
   },
   "months": [
@@ -24,12 +29,16 @@
       "yearBE": 2570,
       "yearCE": 2027,
       "monthNumber": 1,
-      "theme": "งานทะเบียนชั้นเรียน วัดผล และกิจกรรมห้องเรียน",
+      "theme": "งานทะเบียนชั้นเรียน วัดผล กิจกรรมห้องเรียน และกิจการนักเรียน",
       "appIds": [
         "APP-2027-01",
         "APP-2027-02",
         "APP-2027-03",
-        "APP-2027-04"
+        "APP-2027-04",
+        "APP-2027-05",
+        "APP-2027-06",
+        "APP-2027-07",
+        "APP-2027-08"
       ],
       "driveFolderId": "18ZrcHxh5v9lB6K4qsIH1o8SStYH5s-gM",
       "driveFolderUrl": "https://drive.google.com/drive/folders/18ZrcHxh5v9lB6K4qsIH1o8SStYH5s-gM"
@@ -41,12 +50,16 @@
       "yearBE": 2570,
       "yearCE": 2027,
       "monthNumber": 2,
-      "theme": "ระบบดูแลช่วยเหลือนักเรียน บริหารจัดการโรงเรียน และประเมินผล",
+      "theme": "ระบบดูแลช่วยเหลือนักเรียน บริหารจัดการโรงเรียน และประเมินผลสมรรถนะ",
       "appIds": [
-        "APP-2027-05",
-        "APP-2027-06",
-        "APP-2027-07",
-        "APP-2027-08"
+        "APP-2027-09",
+        "APP-2027-10",
+        "APP-2027-11",
+        "APP-2027-12",
+        "APP-2027-13",
+        "APP-2027-14",
+        "APP-2027-15",
+        "APP-2027-16"
       ],
       "driveFolderId": "",
       "driveFolderUrl": ""
@@ -58,12 +71,16 @@
       "yearBE": 2570,
       "yearCE": 2027,
       "monthNumber": 3,
-      "theme": "กิจกรรมพัฒนาผู้เรียน สื่อการสอน งานบุคคล และรายงานผู้ปกครอง",
+      "theme": "กิจกรรมพัฒนาผู้เรียน สื่อการสอน งานบุคคล และรายงานผลผู้ปกครอง",
       "appIds": [
-        "APP-2027-09",
-        "APP-2027-10",
-        "APP-2027-11",
-        "APP-2027-12"
+        "APP-2027-17",
+        "APP-2027-18",
+        "APP-2027-19",
+        "APP-2027-20",
+        "APP-2027-21",
+        "APP-2027-22",
+        "APP-2027-23",
+        "APP-2027-24"
       ],
       "driveFolderId": "",
       "driveFolderUrl": ""
@@ -72,10 +89,11 @@
   "apps": [
     {
       "id": "APP-2027-01",
-      "week": "W01",
+      "week": "W01A",
       "month": "2027-01",
       "releaseDate": "2027-01-04",
       "releaseDateTh": "4 ม.ค. 2570",
+      "releaseDay": "จันทร์",
       "title": "ระบบเช็คชื่อนักเรียนและสรุปสถิติการมาเรียน",
       "shortTitle": "เช็คชื่อนักเรียน",
       "category": "งานทะเบียน/ชั้นเรียน",
@@ -141,7 +159,7 @@
         "gatesTotal": 6,
         "codeGatesPassed": 5,
         "codeGatesTotal": 5,
-        "lastCheckedAt": "2026-12-31T04:10:58.413Z",
+        "lastCheckedAt": "2026-12-31T04:46:41.045Z",
         "boundScriptInstalled": false,
         "driveSharedPublicly": false,
         "releaseState": "code_verified_pending_script_bind",
@@ -205,17 +223,18 @@
     },
     {
       "id": "APP-2027-02",
-      "week": "W02",
+      "week": "W01B",
       "month": "2027-01",
-      "releaseDate": "2027-01-11",
-      "releaseDateTh": "11 ม.ค. 2570",
+      "releaseDate": "2027-01-07",
+      "releaseDateTh": "7 ม.ค. 2570",
+      "releaseDay": "พฤหัสบดี",
       "title": "ระบบส่งงานออนไลน์และตรวจให้คะแนนเก็บ",
       "shortTitle": "ส่งงานและคะแนนเก็บ",
       "category": "วัดผลและประเมินผล",
-      "status": "in_progress",
-      "progress": 50,
-      "slug": "W02-homework-tracker",
-      "localPath": "apps/2027-01/W02-homework-tracker",
+      "status": "completed",
+      "progress": 100,
+      "slug": "W01B-homework-tracker",
+      "localPath": "apps/2027-01/W01B-homework-tracker",
       "description": "เว็บแอพจัดการภาระงานและตรวจให้คะแนนเก็บรายวิชา นักเรียนตรวจสอบงานค้างและส่งลิงก์งานได้ด้วยตนเอง ส่วนครูสามารถตรวจให้คะแนน ฟีดแบ็ก และสรุปตารางคะแนนเก็บทั้งห้องได้ทันที",
       "features": [
         "สร้างรายการชิ้นงาน/การบ้านพร้อมกำหนดคะแนนเต็ม วันครบกำหนด และคำอธิบายงาน",
@@ -226,41 +245,130 @@
       "sheets": [
         "ตั้งค่า",
         "รายชื่อนักเรียน",
-        "รายการภาระงาน",
-        "บันทึกการส่งงาน"
+        "รายการชิ้นงาน",
+        "บันทึกการส่งงานและคะแนน"
       ],
       "customSettingsKeys": [
         "SUBJECT_NAME",
-        "MAX_SCORE_TOTAL",
+        "MAX_TOTAL_SCORE",
         "ALLOW_LATE_SUBMISSION"
       ],
-      "assignedAgent": "gas-architect + dashboard-ui-builder",
-      "driveFolderId": "",
-      "driveFolderUrl": "",
-      "sheetFileId": "",
-      "copyUrl": "",
+      "assignedAgent": "gas-architect + dashboard-ui-builder + gas-qa-auditor",
+      "driveFolderId": "1tS4bGBwUfMDICa9B_uYM4szWFkHj91BP",
+      "driveFolderUrl": "https://drive.google.com/drive/folders/1tS4bGBwUfMDICa9B_uYM4szWFkHj91BP",
+      "sheetFileId": "18wnkagSxxUGPfkQIq-8fLdYhv2HAOrU0fvw00vBvw8Y",
+      "copyUrl": "https://docs.google.com/spreadsheets/d/18wnkagSxxUGPfkQIq-8fLdYhv2HAOrU0fvw00vBvw8Y/copy",
       "setupSteps": [
         "คัดลอก Google Sheets ต้นฉบับไปยัง Google Drive ของคุณครู แล้วเปิดใช้งานเมนูสร้างชีตอัตโนมัติ",
-        "กำหนดชื่อวิชา คะแนนเก็บรวม และข้อมูลครูในชีต \"ตั้งค่า\" พร้อมเพิ่มรายชื่อนักเรียนและภาระงาน",
+        "กำหนดชื่อวิชา คะแนนเก็บรวม และข้อมูลครูในชีต \"ตั้งค่า\" พร้อมเพิ่มรายชื่อนักเรียนและชิ้นงาน",
         "Deploy เป็น Web App ผ่าน Apps Script แล้วแชร์ลิงก์ให้นักเรียนเข้าตรวจงานและส่งงานออนไลน์"
       ],
-      "previewImage": "",
-      "previewGallery": [],
-      "demoUrl": ""
+      "previewImage": "./previews/APP-2027-02-main.png",
+      "previewGallery": [
+        {
+          "url": "./previews/APP-2027-02-main.png",
+          "label": "ตรวจและให้คะแนน",
+          "caption": "หน้าตรวจและให้คะแนนเก็บ — เลือกชิ้นงาน ตรวจสถานะส่งงาน และกรอกคะแนนเก็บแบบกลุ่ม"
+        },
+        {
+          "url": "./previews/APP-2027-02-assignments.png",
+          "label": "จัดการชิ้นงาน",
+          "caption": "หน้าจัดการชิ้นงานและกำหนดส่ง — สร้างงานใหม่ กำหนดคะแนนเต็ม และสถานะเปิดรับส่ง"
+        },
+        {
+          "url": "./previews/APP-2027-02-scoreboard.png",
+          "label": "สรุปคะแนนเก็บ",
+          "caption": "หน้าสรุปคะแนนเก็บและแจ้งเตือนงานค้าง — คำนวณคะแนนรวมและรายชื่อนักเรียนที่ค้างส่ง"
+        },
+        {
+          "url": "./previews/APP-2027-02-settings.png",
+          "label": "ตั้งค่าระบบ",
+          "caption": "หน้าตั้งค่าระบบ — แก้ชื่อวิชา คะแนนเต็ม สีธีม เชื่อมตรงกับชีต 'ตั้งค่า'"
+        }
+      ],
+      "demoUrl": "./demos/APP-2027-02.html",
+      "qa": {
+        "codeQaStatus": "passed",
+        "gatesPassed": 5,
+        "gatesTotal": 6,
+        "codeGatesPassed": 5,
+        "codeGatesTotal": 5,
+        "lastCheckedAt": "2026-12-31T04:46:41.045Z",
+        "boundScriptInstalled": false,
+        "driveSharedPublicly": false,
+        "releaseState": "code_verified_pending_script_bind",
+        "gates": [
+          {
+            "gate": 1,
+            "id": "gate_1_contract_audit",
+            "name": "Contract Audit (Index.html ↔ Code.gs & onOpen Menu)",
+            "status": "passed",
+            "passed": true,
+            "errorCount": 0,
+            "warningCount": 0
+          },
+          {
+            "gate": 2,
+            "id": "gate_2_serialization_trap",
+            "name": "GAS Serialization Trap Check (Real Date Cells → API Payloads)",
+            "status": "passed",
+            "passed": true,
+            "errorCount": 0,
+            "warningCount": 0
+          },
+          {
+            "gate": 3,
+            "id": "gate_3_v8_runtime_manifest",
+            "name": "V8 Runtime, Zero Node Globals & WebApp Manifest",
+            "status": "passed",
+            "passed": true,
+            "errorCount": 0,
+            "warningCount": 0
+          },
+          {
+            "gate": 4,
+            "id": "gate_4_cold_start_simulation",
+            "name": "Cold-Start Copy Simulation (Blank \"ชีต1\" → Setup → Edit → Re-Setup)",
+            "status": "passed",
+            "passed": true,
+            "errorCount": 0,
+            "warningCount": 0
+          },
+          {
+            "gate": 5,
+            "id": "gate_5_browser_e2e_gas_bridge",
+            "name": "Full Browser E2E GAS Bridge (Playwright Chromium ↔ Live Code.gs VM)",
+            "status": "passed",
+            "passed": true,
+            "errorCount": 0,
+            "warningCount": 0
+          },
+          {
+            "gate": 6,
+            "id": "gate_6_release_readiness",
+            "name": "Drive & Bound-Script Release Readiness Gate",
+            "status": "pending",
+            "passed": false,
+            "errorCount": 0,
+            "warningCount": 2
+          }
+        ]
+      }
     },
     {
       "id": "APP-2027-03",
-      "week": "W03",
+      "week": "W02A",
       "month": "2027-01",
-      "releaseDate": "2027-01-18",
-      "releaseDateTh": "18 ม.ค. 2570",
+      "releaseDate": "2027-01-11",
+      "releaseDateTh": "11 ม.ค. 2570",
+      "releaseDay": "จันทร์",
       "title": "ระบบสุ่มชื่อ แบ่งกลุ่ม และสะสมแต้มความดี",
       "shortTitle": "สุ่มชื่อและแต้มความดี",
       "category": "กิจกรรมในชั้นเรียน",
-      "status": "planned",
-      "progress": 0,
-      "slug": "W03-classroom-gamification",
-      "localPath": "apps/2027-01/W03-classroom-gamification",
+      "status": "in_progress",
+      "progress": 25,
+      "slug": "W02A-classroom-gamification",
+      "localPath": "apps/2027-01/W02A-classroom-gamification",
       "description": "เว็บแอพช่วยสร้างบรรยากาศการเรียนรู้เชิงรุกในห้องเรียน ครบทั้งวงล้อสุ่มชื่อนักเรียน แบ่งกลุ่มอัตโนมัติแบบสมดุล และระบบบวก/ลดแต้มความดีพร้อมกระดานผู้นำ (Leaderboard)",
       "features": [
         "สุ่มชื่อนักเรียนพร้อมแอนิเมชันและโหมดไม่สุ่มซ้ำจนกว่าจะครบทั้งห้อง",
@@ -295,17 +403,18 @@
     },
     {
       "id": "APP-2027-04",
-      "week": "W04",
+      "week": "W02B",
       "month": "2027-01",
-      "releaseDate": "2027-01-25",
-      "releaseDateTh": "25 ม.ค. 2570",
+      "releaseDate": "2027-01-14",
+      "releaseDateTh": "14 ม.ค. 2570",
+      "releaseDay": "พฤหัสบดี",
       "title": "ระบบออกเกียรติบัตรออนไลน์อัตโนมัติ (PDF)",
       "shortTitle": "ออกเกียรติบัตร PDF",
       "category": "งานเอกสาร/กิจกรรม",
       "status": "planned",
       "progress": 0,
-      "slug": "W04-certificate-generator",
-      "localPath": "apps/2027-01/W04-certificate-generator",
+      "slug": "W02B-certificate-generator",
+      "localPath": "apps/2027-01/W02B-certificate-generator",
       "description": "เว็บแอพออกเกียรติบัตรออนไลน์อัตโนมัติจากเทมเพลต Google Slides แปลงเป็นไฟล์ PDF รันเลขที่เกียรติบัตรอัตโนมัติ พร้อมหน้าเว็บให้ผู้เข้าร่วมค้นหาและดาวน์โหลดด้วยตนเอง",
       "features": [
         "สร้างไฟล์เกียรติบัตร PDF จากเทมเพลต Google Slides และเก็บลงโฟลเดอร์ Google Drive อัตโนมัติ",
@@ -341,17 +450,202 @@
     },
     {
       "id": "APP-2027-05",
-      "week": "W05",
+      "week": "W03A",
+      "month": "2027-01",
+      "releaseDate": "2027-01-18",
+      "releaseDateTh": "18 ม.ค. 2570",
+      "releaseDay": "จันทร์",
+      "title": "ระบบบันทึกพฤติกรรมและตัด/เพิ่มคะแนนความประพฤติ",
+      "shortTitle": "คะแนนความประพฤติ",
+      "category": "งานปกครอง/กิจการนักเรียน",
+      "status": "planned",
+      "progress": 0,
+      "slug": "W03A-behavior-score",
+      "localPath": "apps/2027-01/W03A-behavior-score",
+      "description": "เว็บแอพสำหรับครูฝ่ายปกครองและครูที่ปรึกษาในการบันทึกพฤติกรรมเชิงบวกและเชิงลบ คำนวณคะแนนความประพฤติคงเหลืออัตโนมัติ พร้อมแจ้งเตือนนักเรียนที่มีคะแนนต่ำกว่าเกณฑ์เพื่อเข้าสู่กระบวนการดูแลช่วยเหลือ",
+      "features": [
+        "บันทึกการตัดคะแนนหรือเพิ่มคะแนนความประพฤติตามระเบียบโรงเรียน พร้อมระบุวันเวลาและผู้บันทึก",
+        "คำนวณคะแนนความประพฤติคงเหลือแบบเรียลไทม์จากคะแนนตั้งต้น (เช่น 100 คะแนน) รายบุคคล",
+        "แจ้งเตือนนักเรียนที่คะแนนลดลงต่ำกว่าเกณฑ์เตือนภัย พร้อมประวัติการเชิญผู้ปกครองหรือบำเพ็ญประโยชน์",
+        "พิมพ์ใบสรุปพฤติกรรมรายบุคคลและรายงานสถิติพฤติกรรมตามระดับชั้นได้ทันที"
+      ],
+      "sheets": [
+        "ตั้งค่า",
+        "รายชื่อนักเรียน",
+        "เกณฑ์พฤติกรรม",
+        "บันทึกพฤติกรรม"
+      ],
+      "customSettingsKeys": [
+        "INITIAL_BEHAVIOR_SCORE",
+        "WARNING_SCORE_THRESHOLD",
+        "CRITICAL_SCORE_THRESHOLD"
+      ],
+      "assignedAgent": "gas-architect + dashboard-ui-builder",
+      "driveFolderId": "",
+      "driveFolderUrl": "",
+      "sheetFileId": "",
+      "copyUrl": "",
+      "setupSteps": [
+        "คัดลอกไฟล์ Google Sheets ต้นฉบับและเรียกใช้เมนูสร้างชีตและหัวตารางอัตโนมัติ",
+        "กำหนดคะแนนตั้งต้น เกณฑ์แจ้งเตือน และรายการพฤติกรรมมาตรฐานในชีต \"ตั้งค่า\" และ \"เกณฑ์พฤติกรรม\"",
+        "Deploy เป็น Web App เพื่อให้ครูที่ปรึกษาและฝ่ายกิจการนักเรียนบันทึกและตรวจสอบคะแนนได้ทันที"
+      ],
+      "previewImage": "",
+      "previewGallery": [],
+      "demoUrl": ""
+    },
+    {
+      "id": "APP-2027-06",
+      "week": "W03B",
+      "month": "2027-01",
+      "releaseDate": "2027-01-21",
+      "releaseDateTh": "21 ม.ค. 2570",
+      "releaseDay": "พฤหัสบดี",
+      "title": "ระบบจัดตารางเวรทำความสะอาดและประเมินห้องเรียนสีขาว",
+      "shortTitle": "ตารางเวรและห้องเรียนสีขาว",
+      "category": "งานทะเบียน/ชั้นเรียน",
+      "status": "planned",
+      "progress": 0,
+      "slug": "W03B-classroom-duty",
+      "localPath": "apps/2027-01/W03B-classroom-duty",
+      "description": "เว็บแอพจัดการตารางเวรทำความสะอาดประจำวันของนักเรียน เช็คการปฏิบัติหน้าที่ของสมาชิกเวร พร้อมแบบประเมินความสะอาดและความเป็นระเบียบตามเกณฑ์โครงการห้องเรียนสีขาว",
+      "features": [
+        "จัดกลุ่มเวรทำความสะอาดประจำวันจันทร์-ศุกร์อัตโนมัติหรือปรับสลับรายชื่อได้สะดวก",
+        "เช็คชื่อการทำเวรประจำวันและบันทึกคะแนนความสะอาด ความเรียบร้อย และการประหยัดพลังงาน",
+        "แดชบอร์ดจัดอันดับห้องเรียนดีเด่นหรือกลุ่มเวรยอดเยี่ยมประจำสัปดาห์และประจำเดือน",
+        "พิมพ์ตารางเวรทำความสะอาดติดบอร์ดหลังห้องเรียนและรายงานผลโครงการห้องเรียนสีขาว"
+      ],
+      "sheets": [
+        "ตั้งค่า",
+        "ตารางเวรประจำวัน",
+        "เกณฑ์ประเมินห้องเรียน",
+        "บันทึกผลการประเมิน"
+      ],
+      "customSettingsKeys": [
+        "CLASSROOM_NAME",
+        "MAX_CLEANLINESS_SCORE",
+        "DUTY_ROTATION_MODE"
+      ],
+      "assignedAgent": "gas-architect + dashboard-ui-builder",
+      "driveFolderId": "",
+      "driveFolderUrl": "",
+      "sheetFileId": "",
+      "copyUrl": "",
+      "setupSteps": [
+        "คัดลอก Google Sheets ต้นฉบับไปยัง Google Drive และกดสร้างชีตมาตรฐานอัตโนมัติ",
+        "ตั้งชื่อห้องเรียน เกณฑ์คะแนนความสะอาด และรายชื่อสมาชิกเวรในชีต \"ตั้งค่า\" และ \"ตารางเวรประจำวัน\"",
+        "Deploy เป็น Web App ให้ครูเวรหรือสภานักเรียนเข้าตรวจประเมินและสรุปคะแนนได้ทุกวัน"
+      ],
+      "previewImage": "",
+      "previewGallery": [],
+      "demoUrl": ""
+    },
+    {
+      "id": "APP-2027-07",
+      "week": "W04A",
+      "month": "2027-01",
+      "releaseDate": "2027-01-25",
+      "releaseDateTh": "25 ม.ค. 2570",
+      "releaseDay": "จันทร์",
+      "title": "ระบบเช็คชื่อเข้าแถวหน้าเสาธงและสาย-ขาดประจำวัน",
+      "shortTitle": "เช็คชื่อหน้าเสาธง",
+      "category": "งานปกครอง/กิจการนักเรียน",
+      "status": "planned",
+      "progress": 0,
+      "slug": "W04A-morning-assembly",
+      "localPath": "apps/2027-01/W04A-morning-assembly",
+      "description": "เว็บแอพเช็คชื่อร่วมกิจกรรมหน้าเสาธงตอนเช้าและบันทึกการมาโรงเรียนสายแบบรวดเร็ว ครูเวรประตูหรือครูที่ปรึกษาบันทึกได้จากมือถือ พร้อมสรุปยอดนักเรียนมาเรียนทั้งโรงเรียนส่งผู้บริหารได้ทันที",
+      "features": [
+        "โหมดเช็คชื่อเข้าแถวหน้าเสาธงรายห้องและโหมดบันทึกนักเรียนมาสายที่ประตูโรงเรียนด้วยรหัสนักเรียน",
+        "สรุปยอดรวมนักเรียนมาเรียน สาย ลา ขาด ระดับห้อง ระดับชั้น และทั้งโรงเรียนภายในไม่กี่วินาที",
+        "ติดตามรายชื่อนักเรียนที่มาสายสะสมเกินเกณฑ์เพื่อแจ้งครูที่ปรึกษาและผู้ปกครอง",
+        "รายงานสถิติการเข้าร่วมกิจกรรมหน้าเสาธงรายภาคเรียนสำหรับเกณฑ์ผ่านกิจกรรม"
+      ],
+      "sheets": [
+        "ตั้งค่า",
+        "รายชื่อนักเรียน",
+        "บันทึกหน้าเสาธง",
+        "บันทึกมาสายประตู"
+      ],
+      "customSettingsKeys": [
+        "ASSEMBLY_START_TIME",
+        "MAX_LATE_DAYS_ALERT",
+        "PASS_ASSEMBLY_PERCENT"
+      ],
+      "assignedAgent": "gas-architect + dashboard-ui-builder",
+      "driveFolderId": "",
+      "driveFolderUrl": "",
+      "sheetFileId": "",
+      "copyUrl": "",
+      "setupSteps": [
+        "คัดลอกไฟล์ Google Sheets ต้นฉบับและเรียกคำสั่งสร้างชีตและหัวตารางอัตโนมัติ",
+        "กำหนดเวลาตัดรอบมาสายและเกณฑ์แจ้งเตือนในชีต \"ตั้งค่า\" พร้อมวางรายชื่อนักเรียน",
+        "Deploy เป็น Web App แล้วเปิดใช้งานผ่านมือถือสำหรับครูเวรประตูและครูที่ปรึกษาทุกเช้า"
+      ],
+      "previewImage": "",
+      "previewGallery": [],
+      "demoUrl": ""
+    },
+    {
+      "id": "APP-2027-08",
+      "week": "W04B",
+      "month": "2027-01",
+      "releaseDate": "2027-01-28",
+      "releaseDateTh": "28 ม.ค. 2570",
+      "releaseDay": "พฤหัสบดี",
+      "title": "ระบบบันทึกการสอนซ่อมเสริมและติดตามงานค้าง (ติด ร/มส)",
+      "shortTitle": "ติดตามแก้ ร/มส",
+      "category": "วัดผลและประเมินผล",
+      "status": "planned",
+      "progress": 0,
+      "slug": "W04B-remedial-tracker",
+      "localPath": "apps/2027-01/W04B-remedial-tracker",
+      "description": "เว็บแอพช่วยครูประจำวิชาและฝ่ายวิชาการติดตามนักเรียนที่มีผลการเรียนไม่สมบูรณ์ (0, ร, มส) บันทึกนัดหมายสอนซ่อมเสริม ตรวจรับงานแก้ไข และติดตามสถานะการส่งเกรดแก้จนเสร็จสิ้น",
+      "features": [
+        "ทะเบียนนักเรียนติด 0 / ร / มส แยกรายวิชา พร้อมรายละเอียดภาระงานหรือชั่วโมงซ่อมเสริมที่ต้องทำ",
+        "หน้าค้นหาสำหรับนักเรียนและผู้ปกครองตรวจสอบรายการวิชาที่ต้องแก้และกำหนดส่งงาน",
+        "บันทึกความคืบหน้าการเข้าพบครู สอนซ่อมเสริม และการอนุมัติเปลี่ยนผลการเรียนเป็นขั้นตอน",
+        "สรุปจำนวนนักเรียนที่แก้ไขสำเร็จและค้างดำเนินการรายห้องเรียนสำหรับรายงานงานวัดผล"
+      ],
+      "sheets": [
+        "ตั้งค่า",
+        "รายชื่อนักเรียนติดเกรด",
+        "ภาระงานแก้และนัดหมาย",
+        "บันทึกผลการแก้ไข"
+      ],
+      "customSettingsKeys": [
+        "REMEDIAL_DEADLINE",
+        "DEFAULT_PASS_GRADE",
+        "ACADEMIC_OFFICER_NAME"
+      ],
+      "assignedAgent": "gas-architect + dashboard-ui-builder",
+      "driveFolderId": "",
+      "driveFolderUrl": "",
+      "sheetFileId": "",
+      "copyUrl": "",
+      "setupSteps": [
+        "คัดลอก Google Sheets ต้นฉบับและใช้เมนูสร้างโครงสร้างชีตอัตโนมัติ",
+        "กำหนดวันหมดเขตส่งผลแก้ ร/มส และข้อมูลฝ่ายวิชาการในชีต \"ตั้งค่า\"",
+        "Deploy เป็น Web App ให้ครูบันทึกภาระงานซ่อมเสริมและให้นักเรียนเช็คสถานะการแก้เกรดออนไลน์"
+      ],
+      "previewImage": "",
+      "previewGallery": [],
+      "demoUrl": ""
+    },
+    {
+      "id": "APP-2027-09",
+      "week": "W05A",
       "month": "2027-02",
       "releaseDate": "2027-02-01",
       "releaseDateTh": "1 ก.พ. 2570",
+      "releaseDay": "จันทร์",
       "title": "ระบบบันทึกการเยี่ยมบ้านนักเรียนพร้อมพิกัด",
       "shortTitle": "เยี่ยมบ้านนักเรียน",
       "category": "ระบบดูแลช่วยเหลือนักเรียน",
       "status": "planned",
       "progress": 0,
-      "slug": "W05-home-visit",
-      "localPath": "apps/2027-02/W05-home-visit",
+      "slug": "W05A-home-visit",
+      "localPath": "apps/2027-02/W05A-home-visit",
       "description": "เว็บแอพช่วยครูที่ปรึกษาบันทึกข้อมูลการเยี่ยมบ้านนักเรียนผ่านสมาร์ตโฟน ดึงพิกัด GPS อัตโนมัติ แนบรูปถ่ายบ้านพัก บันทึกสภาพครอบครัว และคัดกรองนักเรียนกลุ่มเสี่ยงเพื่อส่งต่อความช่วยเหลือ",
       "features": [
         "แบบฟอร์มบันทึกการเยี่ยมบ้านรองรับมือถือ ดึงพิกัดละติจูด/ลองจิจูดและเปิดนำทางผ่าน Google Maps ได้ทันที",
@@ -385,18 +679,65 @@
       "demoUrl": ""
     },
     {
-      "id": "APP-2027-06",
-      "week": "W06",
+      "id": "APP-2027-10",
+      "week": "W05B",
+      "month": "2027-02",
+      "releaseDate": "2027-02-04",
+      "releaseDateTh": "4 ก.พ. 2570",
+      "releaseDay": "พฤหัสบดี",
+      "title": "ระบบคัดกรองนักเรียนยากจนและติดตามทุนการศึกษา",
+      "shortTitle": "คัดกรองทุนการศึกษา",
+      "category": "ระบบดูแลช่วยเหลือนักเรียน",
+      "status": "planned",
+      "progress": 0,
+      "slug": "W05B-scholarship-screening",
+      "localPath": "apps/2027-02/W05B-scholarship-screening",
+      "description": "เว็บแอพช่วยงานแนะแนวและครูที่ปรึกษารวบรวมข้อมูลรายได้ครัวเรือน คัดกรองนักเรียนยากจน/ยากจนพิเศษ (นร.01) และบริหารจัดการประวัติการรับทุนการศึกษาเพื่อกระจายโอกาสอย่างทั่วถึงไม่ซ้ำซ้อน",
+      "features": [
+        "แบบสำรวจข้อมูลเศรษฐกิจครอบครัว รายได้เฉลี่ยต่อคนต่อเดือน และสถานะความจำเป็นเร่งด่วน",
+        "คำนวณเกณฑ์คัดกรองนักเรียนยากจนอัตโนมัติ พร้อมจัดลำดับความจำเป็นในการรับทุน",
+        "ทะเบียนทุนการศึกษาและประวัติผู้ได้รับทุนแต่ละภาคเรียน ช่วยตรวจสอบไม่ให้รับทุนซ้ำซ้อน",
+        "สรุปยอดงบประมาณทุนการศึกษาและออกรายงานรายชื่อผู้รับทุนส่งฝ่ายบริหารและผู้สนับสนุน"
+      ],
+      "sheets": [
+        "ตั้งค่า",
+        "ข้อมูลนักเรียนและครอบครัว",
+        "กองทุนและแหล่งทุน",
+        "ประวัติการรับทุน"
+      ],
+      "customSettingsKeys": [
+        "POVERTY_INCOME_LIMIT",
+        "ALLOW_DUPLICATE_SCHOLARSHIP",
+        "GUIDANCE_HEAD_NAME"
+      ],
+      "assignedAgent": "gas-architect + dashboard-ui-builder",
+      "driveFolderId": "",
+      "driveFolderUrl": "",
+      "sheetFileId": "",
+      "copyUrl": "",
+      "setupSteps": [
+        "คัดลอก Google Sheets ต้นฉบับและเรียกใช้เมนูสร้างชีตและหัวตารางอัตโนมัติ",
+        "กำหนดเกณฑ์รายได้เฉลี่ยต่อเดือนและข้อมูลหัวหน้างานแนะแนวในชีต \"ตั้งค่า\"",
+        "Deploy เป็น Web App เพื่อให้ครูที่ปรึกษาบันทึกข้อมูลคัดกรองและติดตามการมอบทุนการศึกษา"
+      ],
+      "previewImage": "",
+      "previewGallery": [],
+      "demoUrl": ""
+    },
+    {
+      "id": "APP-2027-11",
+      "week": "W06A",
       "month": "2027-02",
       "releaseDate": "2027-02-08",
       "releaseDateTh": "8 ก.พ. 2570",
+      "releaseDay": "จันทร์",
       "title": "ระบบจองห้องประชุมและห้องปฏิบัติการ",
       "shortTitle": "จองห้องประชุม/แล็บ",
       "category": "บริหารจัดการโรงเรียน",
       "status": "planned",
       "progress": 0,
-      "slug": "W06-room-booking",
-      "localPath": "apps/2027-02/W06-room-booking",
+      "slug": "W06A-room-booking",
+      "localPath": "apps/2027-02/W06A-room-booking",
       "description": "เว็บแอพจองใช้ห้องประชุม ห้องคอมพิวเตอร์ และห้องปฏิบัติการภายในโรงเรียน ตรวจสอบช่วงเวลาว่างอัตโนมัติ ป้องกันการจองซ้อน พร้อมระบบอนุมัติและปฏิทินแสดงตารางการใช้งาน",
       "features": [
         "ปฏิทินและตารางแสดงสถานะห้องว่างแบบเรียลไทม์ กรองดูตามอาคารหรือประเภทห้องได้",
@@ -430,18 +771,19 @@
       "demoUrl": ""
     },
     {
-      "id": "APP-2027-07",
-      "week": "W07",
+      "id": "APP-2027-12",
+      "week": "W06B",
       "month": "2027-02",
-      "releaseDate": "2027-02-15",
-      "releaseDateTh": "15 ก.พ. 2570",
+      "releaseDate": "2027-02-11",
+      "releaseDateTh": "11 ก.พ. 2570",
+      "releaseDay": "พฤหัสบดี",
       "title": "ระบบแจ้งซ่อมครุภัณฑ์และอุปกรณ์คอมพิวเตอร์",
       "shortTitle": "แจ้งซ่อมครุภัณฑ์/ไอที",
       "category": "งานอาคารสถานที่/ไอที",
       "status": "planned",
       "progress": 0,
-      "slug": "W07-maintenance-request",
-      "localPath": "apps/2027-02/W07-maintenance-request",
+      "slug": "W06B-maintenance-request",
+      "localPath": "apps/2027-02/W06B-maintenance-request",
       "description": "เว็บแอพรับแจ้งซ่อมอุปกรณ์ไอที โปรเจกเตอร์ เครื่องปรับอากาศ และครุภัณฑ์โรงเรียน ออกเลขใบแจ้งซ่อมอัตโนมัติ ติดตามสถานะงานซ่อมแบบเรียลไทม์ และสรุปประวัติการซ่อมบำรุง",
       "features": [
         "แบบฟอร์มแจ้งซ่อมออนไลน์ระบุสถานที่ รหัสครุภัณฑ์ อาการเสีย ระดับความเร่งด่วน และแนบภาพประกอบ",
@@ -475,19 +817,20 @@
       "demoUrl": ""
     },
     {
-      "id": "APP-2027-08",
-      "week": "W08",
+      "id": "APP-2027-13",
+      "week": "W07A",
       "month": "2027-02",
-      "releaseDate": "2027-02-22",
-      "releaseDateTh": "22 ก.พ. 2570",
-      "title": "ระบบบันทึกผลการอ่าน คิดวิเคราะห์ และเขียน",
-      "shortTitle": "ประเมินอ่าน คิด เขียน",
+      "releaseDate": "2027-02-15",
+      "releaseDateTh": "15 ก.พ. 2570",
+      "releaseDay": "จันทร์",
+      "title": "ระบบบันทึกผลการอ่าน คิดวิเคราะห์ และเขียน (อคข.)",
+      "shortTitle": "ประเมิน อคข.",
       "category": "วัดผลและประเมินผล",
       "status": "planned",
       "progress": 0,
-      "slug": "W08-reading-eval",
-      "localPath": "apps/2027-02/W08-reading-eval",
-      "description": "เว็บแอพบันทึกและประมวลผลสมรรถนะด้านการอ่าน คิดวิเคราะห์ และเขียนตามเกณฑ์หลักสูตรแกนกลางฯ (ดีเยี่ยม ดี ผ่าน ไม่ผ่าน) ช่วยครูสรุปผลระดับห้องเรียนและระดับโรงเรียนได้อย่างแม่นยำ",
+      "slug": "W07A-reading-eval",
+      "localPath": "apps/2027-02/W07A-reading-eval",
+      "description": "เว็บแอพบันทึกและประมวลผลสมรรถนะด้านการอ่าน คิดวิเคราะห์ และเขียน (อคข.) ตามเกณฑ์หลักสูตรแกนกลางฯ (ดีเยี่ยม ดี ผ่าน ไม่ผ่าน) ช่วยครูสรุปผลระดับห้องเรียนและระดับโรงเรียนได้อย่างแม่นยำ",
       "features": [
         "บันทึกคะแนนการประเมินรายตัวชี้วัด (อ่าน คิดวิเคราะห์ เขียน) แบบตารางรวดเร็วทั้งห้อง",
         "คำนวณระดับคุณภาพอัตโนมัติ (3=ดีเยี่ยม, 2=ดี, 1=ผ่าน, 0=ไม่ผ่าน) ตามเกณฑ์ที่ตั้งค่าไว้",
@@ -520,18 +863,157 @@
       "demoUrl": ""
     },
     {
-      "id": "APP-2027-09",
-      "week": "W09",
+      "id": "APP-2027-14",
+      "week": "W07B",
+      "month": "2027-02",
+      "releaseDate": "2027-02-18",
+      "releaseDateTh": "18 ก.พ. 2570",
+      "releaseDay": "พฤหัสบดี",
+      "title": "ระบบประเมินคุณลักษณะอันพึงประสงค์ 8 ประการ",
+      "shortTitle": "คุณลักษณะฯ 8 ประการ",
+      "category": "วัดผลและประเมินผล",
+      "status": "planned",
+      "progress": 0,
+      "slug": "W07B-desirable-traits",
+      "localPath": "apps/2027-02/W07B-desirable-traits",
+      "description": "เว็บแอพประเมินคุณลักษณะอันพึงประสงค์ 8 ประการของนักเรียนครบทั้ง 8 ด้าน (รักชาติ ซื่อสัตย์ มีวินัย ใฝ่เรียนรู้ อยู่อย่างพอเพียง มุ่งมั่นในการทำงาน รักความเป็นไทย มีจิตสาธารณะ) พร้อมคำนวณฐานนิยมและสรุปผล ปพ.5 อัตโนมัติ",
+      "features": [
+        "หน้ากรอกคะแนนประเมินครบทั้ง 8 คุณลักษณะแบบตารางที่เลือกปรับระดับคุณภาพได้รวดเร็วทั้งห้อง",
+        "คำนวณระดับคุณภาพรวมตามเกณฑ์ สพฐ. (ดีเยี่ยม/ดี/ผ่าน/ไม่ผ่าน) โดยอัตโนมัติลดความผิดพลาด",
+        "แดชบอร์ดสรุปภาพรวมจุดเด่นและด้านที่ควรพัฒนาในแต่ละระดับชั้นพร้อมกราฟเรดาร์/แท่ง",
+        "ส่งออกใบสรุปผลการประเมินคุณลักษณะอันพึงประสงค์รายห้องและรายบุคคลพร้อมพิมพ์"
+      ],
+      "sheets": [
+        "ตั้งค่า",
+        "รายชื่อนักเรียน",
+        "รายการคุณลักษณะ 8 ประการ",
+        "บันทึกผลประเมิน"
+      ],
+      "customSettingsKeys": [
+        "GRADE_LEVEL",
+        "EXCELLENT_MIN_TRAITS",
+        "PASS_TRAIT_LEVEL"
+      ],
+      "assignedAgent": "gas-architect + dashboard-ui-builder",
+      "driveFolderId": "",
+      "driveFolderUrl": "",
+      "sheetFileId": "",
+      "copyUrl": "",
+      "setupSteps": [
+        "คัดลอกไฟล์ Google Sheets ต้นฉบับและเรียกใช้เมนูสร้างชีตมาตรฐานอัตโนมัติ",
+        "กำหนดระดับชั้น ปีการศึกษา และเกณฑ์สรุปผลในชีต \"ตั้งค่า\" พร้อมนำเข้ารายชื่อนักเรียน",
+        "Deploy เป็น Web App เพื่อให้ครูที่ปรึกษาและครูประจำวิชาบันทึกผลประเมินได้ทุกที่"
+      ],
+      "previewImage": "",
+      "previewGallery": [],
+      "demoUrl": ""
+    },
+    {
+      "id": "APP-2027-15",
+      "week": "W08A",
+      "month": "2027-02",
+      "releaseDate": "2027-02-22",
+      "releaseDateTh": "22 ก.พ. 2570",
+      "releaseDay": "จันทร์",
+      "title": "ระบบบันทึกการเข้าใช้ห้องพยาบาลและสถิติสุขภาพนักเรียน",
+      "shortTitle": "ห้องพยาบาลและสุขภาพ",
+      "category": "ระบบดูแลช่วยเหลือนักเรียน",
+      "status": "planned",
+      "progress": 0,
+      "slug": "W08A-school-infirmary",
+      "localPath": "apps/2027-02/W08A-school-infirmary",
+      "description": "เว็บแอพบันทึกการเข้าใช้บริการห้องพยาบาลโรงเรียน อาการเจ็บป่วย การจ่ายยาเบื้องต้น ประวัติแพ้ยาและโรคประจำตัวนักเรียน พร้อมสรุปสถิติสุขภาพและสต็อกยาสามัญประจำโรงเรียน",
+      "features": [
+        "บันทึกการเข้าใช้ห้องพยาบาลรวดเร็ว แสดงคำเตือนประวัติแพ้ยาและโรคประจำตัวของนักเรียนทันทีที่ค้นหา",
+        "บันทึกอาการ การปฐมพยาบาล การจ่ายยา เวลาเข้า-ออก และการส่งต่อโรงพยาบาลหรือแจ้งผู้ปกครอง",
+        "ติดตามคลังยาและเวชภัณฑ์เบื้องต้น พร้อมแจ้งเตือนรายการยาใกล้หมดหรือใกล้หมดอายุ",
+        "แดชบอร์ดสรุปสถิติโรค/อาการที่พบบ่อยรายเดือนเพื่อเฝ้าระวังโรคติดต่อในสถานศึกษา"
+      ],
+      "sheets": [
+        "ตั้งค่า",
+        "ทะเบียนสุขภาพนักเรียน",
+        "บันทึกเข้าใช้ห้องพยาบาล",
+        "คลังยาและเวชภัณฑ์"
+      ],
+      "customSettingsKeys": [
+        "NURSE_NAME",
+        "LOW_STOCK_ALERT_QTY",
+        "EMERGENCY_PHONE"
+      ],
+      "assignedAgent": "gas-architect + dashboard-ui-builder",
+      "driveFolderId": "",
+      "driveFolderUrl": "",
+      "sheetFileId": "",
+      "copyUrl": "",
+      "setupSteps": [
+        "คัดลอก Google Sheets ต้นฉบับและกดสร้างชีตและหัวตารางอัตโนมัติ",
+        "กรอกเบอร์ฉุกเฉิน ชื่อครูอนามัยโรงเรียน และนำเข้าทะเบียนแพ้ยา/คลังยาในชีตที่เกี่ยวข้อง",
+        "Deploy เป็น Web App เปิดใช้งานประจำคอมพิวเตอร์หรือแท็บเล็ตในห้องพยาบาลได้ทันที"
+      ],
+      "previewImage": "",
+      "previewGallery": [],
+      "demoUrl": ""
+    },
+    {
+      "id": "APP-2027-16",
+      "week": "W08B",
+      "month": "2027-02",
+      "releaseDate": "2027-02-25",
+      "releaseDateTh": "25 ก.พ. 2570",
+      "releaseDay": "พฤหัสบดี",
+      "title": "ระบบออกใบขออนุญาตออกนอกบริเวณโรงเรียนและบันทึกผู้มาติดต่อ",
+      "shortTitle": "ใบอนุญาตออกนอก/ผู้ติดต่อ",
+      "category": "บริหารจัดการโรงเรียน",
+      "status": "planned",
+      "progress": 0,
+      "slug": "W08B-gate-pass-visitor",
+      "localPath": "apps/2027-02/W08B-gate-pass-visitor",
+      "description": "เว็บแอพยกระดับความปลอดภัยในสถานศึกษา ครบทั้งการออกใบอนุญาตนักเรียนออกนอกบริเวณโรงเรียนก่อนเวลาเลิกเรียน และการลงทะเบียนผู้มาติดต่อเข้า-ออกโรงเรียนพร้อมบันทึกเวลาจริง",
+      "features": [
+        "ออกใบขออนุญาตออกนอกโรงเรียนดิจิทัล ระบุเหตุผล ผู้รับนักเรียน ครูผู้อนุญาต และออกเลขใบอนุญาตอัตโนมัติ",
+        "ลงทะเบียนผู้มาติดต่อที่ป้อมยาม ระบุชื่อ หน่วยงาน เรื่องที่ติดต่อ บุคคลที่ขอพบ และเวลาเข้า-ออก",
+        "ตรวจสอบรายชื่อผู้มาติดต่อที่ยังอยู่ในโรงเรียนและนักเรียนที่ออกจากโรงเรียนระหว่างวันแบบเรียลไทม์",
+        "สรุปสถิติผู้มาติดต่อและการขออนุญาตออกนอกโรงเรียนรายวัน/รายเดือนเพื่อความปลอดภัย"
+      ],
+      "sheets": [
+        "ตั้งค่า",
+        "ใบขออนุญาตออกนอกโรงเรียน",
+        "บันทึกผู้มาติดต่อ",
+        "รายชื่อผู้อนุมัติ"
+      ],
+      "customSettingsKeys": [
+        "GATE_PASS_PREFIX",
+        "REQUIRE_PARENT_PHONE",
+        "SECURITY_OFFICER_NAME"
+      ],
+      "assignedAgent": "gas-architect + dashboard-ui-builder",
+      "driveFolderId": "",
+      "driveFolderUrl": "",
+      "sheetFileId": "",
+      "copyUrl": "",
+      "setupSteps": [
+        "คัดลอกไฟล์ Google Sheets ต้นฉบับและใช้เมนูสร้างโครงสร้างชีตอัตโนมัติ",
+        "ตั้งค่าคำนำหน้าใบอนุญาตและเพิ่มรายชื่อครูเวร/ผู้อนุมัติในชีต \"ตั้งค่า\" และ \"รายชื่อผู้อนุมัติ\"",
+        "Deploy เป็น Web App สำหรับป้อมยาม ฝ่ายปกครอง และครูเวรประจำวันใช้งานได้ทันที"
+      ],
+      "previewImage": "",
+      "previewGallery": [],
+      "demoUrl": ""
+    },
+    {
+      "id": "APP-2027-17",
+      "week": "W09A",
       "month": "2027-03",
       "releaseDate": "2027-03-01",
       "releaseDateTh": "1 มี.ค. 2570",
-      "title": "ระบบลงทะเบียนชุมนุม/กิจกรรมพัฒนาผู้เรียน",
+      "releaseDay": "จันทร์",
+      "title": "ระบบลงทะเบียนชุมนุมและกิจกรรมพัฒนาผู้เรียน",
       "shortTitle": "ลงทะเบียนชุมนุม",
       "category": "กิจกรรมในชั้นเรียน",
       "status": "planned",
       "progress": 0,
-      "slug": "W09-club-registration",
-      "localPath": "apps/2027-03/W09-club-registration",
+      "slug": "W09A-club-registration",
+      "localPath": "apps/2027-03/W09A-club-registration",
       "description": "เว็บแอพเปิดรับลงทะเบียนเลือกชุมนุมออนไลน์สำหรับนักเรียน จำกัดจำนวนที่นั่งแต่ละชุมนุมอัตโนมัติ ป้องกันการลงทะเบียนเกินโควตา พร้อมออกใบรายชื่อสมาชิกชุมนุมให้ครูที่ปรึกษาทันที",
       "features": [
         "แสดงรายการชุมนุม คำอธิบาย ครูที่ปรึกษา และจำนวนที่นั่งคงเหลือแบบเรียลไทม์",
@@ -565,18 +1047,65 @@
       "demoUrl": ""
     },
     {
-      "id": "APP-2027-10",
-      "week": "W10",
+      "id": "APP-2027-18",
+      "week": "W09B",
+      "month": "2027-03",
+      "releaseDate": "2027-03-04",
+      "releaseDateTh": "4 มี.ค. 2570",
+      "releaseDay": "พฤหัสบดี",
+      "title": "ระบบบันทึกกิจกรรมจิตอาสาและชั่วโมงบำเพ็ญประโยชน์",
+      "shortTitle": "ชั่วโมงจิตอาสา",
+      "category": "กิจกรรมในชั้นเรียน",
+      "status": "planned",
+      "progress": 0,
+      "slug": "W09B-volunteer-hours",
+      "localPath": "apps/2027-03/W09B-volunteer-hours",
+      "description": "เว็บแอพสะสมชั่วโมงจิตอาสาและกิจกรรมเพื่อสังคมและสาธารณประโยชน์ (กยศ./กิจกรรมพัฒนาผู้เรียน) นักเรียนส่งหลักฐานกิจกรรมออนไลน์ ครูตรวจสอบรับรองชั่วโมง และสรุปยอดชั่วโมงสะสมอัตโนมัติ",
+      "features": [
+        "ฟอร์มส่งบันทึกกิจกรรมจิตอาสาสำหรับนักเรียน ระบุวันที่ จำนวนชั่วโมง รายละเอียดงาน และลิงก์ภาพถ่าย",
+        "หน้าครูผู้รับรองตรวจอนุมัติชั่วโมงแบบรวดเร็วพร้อมบันทึกข้อเสนอแนะ",
+        "แถบความคืบหน้าแสดงชั่วโมงจิตอาสาสะสมเทียบกับเกณฑ์เป้าหมาย (เช่น 36 ชั่วโมง/ปีการศึกษา)",
+        "ออกใบรับรองสรุปชั่วโมงจิตอาสารายบุคคลสำหรับยื่นทุน กยศ. หรือประเมินกิจกรรมพัฒนาผู้เรียน"
+      ],
+      "sheets": [
+        "ตั้งค่า",
+        "รายชื่อนักเรียน",
+        "บันทึกกิจกรรมจิตอาสา",
+        "สรุปชั่วโมงสะสม"
+      ],
+      "customSettingsKeys": [
+        "TARGET_VOLUNTEER_HOURS",
+        "REQUIRE_PHOTO_PROOF",
+        "APPROVER_TITLE"
+      ],
+      "assignedAgent": "gas-architect + dashboard-ui-builder",
+      "driveFolderId": "",
+      "driveFolderUrl": "",
+      "sheetFileId": "",
+      "copyUrl": "",
+      "setupSteps": [
+        "คัดลอก Google Sheets ต้นฉบับและเรียกใช้คำสั่งสร้างชีตและหัวตารางอัตโนมัติ",
+        "กำหนดจำนวนชั่วโมงจิตอาสาเป้าหมายและเงื่อนไขการแนบหลักฐานในชีต \"ตั้งค่า\"",
+        "Deploy เป็น Web App แชร์ให้นักเรียนส่งกิจกรรมและให้ครูที่ปรึกษาตรวจรับรองชั่วโมงออนไลน์"
+      ],
+      "previewImage": "",
+      "previewGallery": [],
+      "demoUrl": ""
+    },
+    {
+      "id": "APP-2027-19",
+      "week": "W10A",
       "month": "2027-03",
       "releaseDate": "2027-03-08",
       "releaseDateTh": "8 มี.ค. 2570",
+      "releaseDay": "จันทร์",
       "title": "ระบบยืม-คืนหนังสือและสื่อการสอน",
       "shortTitle": "ยืม-คืนหนังสือ/สื่อ",
       "category": "ห้องสมุด/สื่อการสอน",
       "status": "planned",
       "progress": 0,
-      "slug": "W10-library-lending",
-      "localPath": "apps/2027-03/W10-library-lending",
+      "slug": "W10A-library-lending",
+      "localPath": "apps/2027-03/W10A-library-lending",
       "description": "เว็บแอพจัดการยืม-คืนหนังสือห้องสมุดและสื่อการสอนในโรงเรียน ค้นหารายการสื่อที่ว่างอยู่ บันทึกการยืมคืนรวดเร็วด้วยรหัสหนังสือ/บาร์โค้ด พร้อมคำนวณวันครบกำหนดและรายการเกินกำหนดคืน",
       "features": [
         "สืบค้นรายชื่อหนังสือและสื่อการสอนตามหมวดหมู่ ชื่อเรื่อง หรือรหัส พร้อมแสดงสถานะว่าง/ถูกยืม",
@@ -610,18 +1139,65 @@
       "demoUrl": ""
     },
     {
-      "id": "APP-2027-11",
-      "week": "W11",
+      "id": "APP-2027-20",
+      "week": "W10B",
+      "month": "2027-03",
+      "releaseDate": "2027-03-11",
+      "releaseDateTh": "11 มี.ค. 2570",
+      "releaseDay": "พฤหัสบดี",
+      "title": "ระบบเบิก-จ่ายวัสดุสำนักงานและคลังอุปกรณ์การสอน",
+      "shortTitle": "เบิก-จ่ายวัสดุคลัง",
+      "category": "บริหารจัดการโรงเรียน",
+      "status": "planned",
+      "progress": 0,
+      "slug": "W10B-supply-inventory",
+      "localPath": "apps/2027-03/W10B-supply-inventory",
+      "description": "เว็บแอพควบคุมสต็อกวัสดุสำนักงาน กระดาษ หมึกพิมพ์ ปากกาไวท์บอร์ด และวัสดุการเรียนการสอนในโรงเรียน ครูยื่นใบเบิกออนไลน์ เจ้าหน้าที่พัสดุอนุมัติตัดสต็อกอัตโนมัติ และแจ้งเตือนรายการใกล้หมด",
+      "features": [
+        "ทะเบียนคุมวัสดุคงคลังแสดงยอดคงเหลือแบบเรียลไทม์ พร้อมแจ้งเตือนเมื่อต่ำกว่าจุดสั่งซื้อ (Min Stock)",
+        "แบบฟอร์มขอเบิกวัสดุออนไลน์สำหรับครูและกลุ่มสาระฯ ออกเลขใบเบิกอัตโนมัติ",
+        "ระบบอนุมัติจ่ายพัสดุและบันทึกการรับเข้าสต็อกใหม่ คำนวณยอดคงเหลืออัตโนมัติทุกครั้ง",
+        "รายงานสรุปการเบิกจ่ายวัสดุแยกตามกลุ่มสาระฯ และประเภทวัสดุประจำเดือน/ปีงบประมาณ"
+      ],
+      "sheets": [
+        "ตั้งค่า",
+        "ทะเบียนวัสดุคงคลัง",
+        "รายการเบิกวัสดุ",
+        "ประวัติรับเข้า-จ่ายออก"
+      ],
+      "customSettingsKeys": [
+        "REQUISITION_PREFIX",
+        "LOW_STOCK_THRESHOLD",
+        "PROCUREMENT_OFFICER"
+      ],
+      "assignedAgent": "gas-architect + dashboard-ui-builder",
+      "driveFolderId": "",
+      "driveFolderUrl": "",
+      "sheetFileId": "",
+      "copyUrl": "",
+      "setupSteps": [
+        "คัดลอกไฟล์ Google Sheets ต้นฉบับและเรียกใช้เมนูสร้างชีตและหัวตารางอัตโนมัติ",
+        "กำหนดชื่อเจ้าหน้าที่พัสดุ คำนำหน้าใบเบิก และนำเข้ารายการวัสดุคงคลังตั้งต้น",
+        "Deploy เป็น Web App ให้ครูเบิกวัสดุออนไลน์และให้เจ้าหน้าที่พัสดุคุมสต็อกได้แม่นยำ"
+      ],
+      "previewImage": "",
+      "previewGallery": [],
+      "demoUrl": ""
+    },
+    {
+      "id": "APP-2027-21",
+      "week": "W11A",
       "month": "2027-03",
       "releaseDate": "2027-03-15",
       "releaseDateTh": "15 มี.ค. 2570",
+      "releaseDay": "จันทร์",
       "title": "ระบบบันทึกเวลาปฏิบัติราชการและลางานครู",
       "shortTitle": "ลงเวลาและลางานครู",
       "category": "งานบุคคล",
       "status": "planned",
       "progress": 0,
-      "slug": "W11-teacher-leave",
-      "localPath": "apps/2027-03/W11-teacher-leave",
+      "slug": "W11A-teacher-leave",
+      "localPath": "apps/2027-03/W11A-teacher-leave",
       "description": "เว็บแอพลงเวลาเข้า-ออกปฏิบัติราชการและยื่นใบลาออนไลน์สำหรับข้าราชการครูและบุคลากรทางการศึกษา (ลาป่วย ลากิจ ลาพักผ่อน ไปราชการ) พร้อมสรุปวันลาสะสมรายบุคคลสำหรับงานบุคคล",
       "features": [
         "ลงเวลาเข้า-ออกปฏิบัติราชการออนไลน์พร้อมบันทึกเวลาจากเซิร์ฟเวอร์และสถานะมาสายอัตโนมัติ",
@@ -655,18 +1231,65 @@
       "demoUrl": ""
     },
     {
-      "id": "APP-2027-12",
-      "week": "W12",
+      "id": "APP-2027-22",
+      "week": "W11B",
+      "month": "2027-03",
+      "releaseDate": "2027-03-18",
+      "releaseDateTh": "18 มี.ค. 2570",
+      "releaseDay": "พฤหัสบดี",
+      "title": "ระบบจัดครูสอนแทนและตารางสอนประจำวัน",
+      "shortTitle": "จัดครูสอนแทน",
+      "category": "งานบุคคล",
+      "status": "planned",
+      "progress": 0,
+      "slug": "W11B-substitute-teacher",
+      "localPath": "apps/2027-03/W11B-substitute-teacher",
+      "description": "เว็บแอพช่วยฝ่ายวิชาการจัดหาครูเข้าสอนแทนในคาบที่ครูประจำวิชาลาหรือไปราชการ ค้นหาครูที่มีคาบว่างตรงกันอัตโนมัติ มอบหมายงานสอนแทน และสรุปจำนวนคาบสอนแทนสะสมเพื่อความยุติธรรม",
+      "features": [
+        "แจ้งคาบที่ต้องการครูสอนแทนพร้อมระบุห้องเรียน รายวิชา และแผนการสอนหรือใบงานฝากไว้",
+        "แนะนำรายชื่อครูที่มีคาบว่างในชั่วโมงนั้นอัตโนมัติ พร้อมแสดงจำนวนคาบสอนแทนสะสมของแต่ละคน",
+        "ตารางสอนแทนประจำวันแสดงผลชัดเจนบนหน้าเว็บและรองรับการคัดลอกสรุปส่งในกลุ่มไลน์โรงเรียน",
+        "รายงานสรุปสถิติการสอนแทนรายเดือนและรายภาคเรียนสำหรับบันทึกความดีความชอบ"
+      ],
+      "sheets": [
+        "ตั้งค่า",
+        "ตารางสอนครู",
+        "รายการจัดสอนแทน",
+        "สรุปคาบสอนแทน"
+      ],
+      "customSettingsKeys": [
+        "PERIODS_PER_DAY",
+        "MAX_SUB_PER_WEEK",
+        "ACADEMIC_ADMIN_NAME"
+      ],
+      "assignedAgent": "gas-architect + dashboard-ui-builder",
+      "driveFolderId": "",
+      "driveFolderUrl": "",
+      "sheetFileId": "",
+      "copyUrl": "",
+      "setupSteps": [
+        "คัดลอก Google Sheets ต้นฉบับและรันเมนูสร้างชีตและหัวตารางอัตโนมัติ",
+        "กำหนดจำนวนคาบเรียนต่อวันในชีต \"ตั้งค่า\" และวางข้อมูลตารางสอนหลักของครูในชีต \"ตารางสอนครู\"",
+        "Deploy เป็น Web App ให้ฝ่ายวิชาการจัดคาบสอนแทนและให้ครูตรวจสอบตารางสอนแทนประจำวันได้ทันที"
+      ],
+      "previewImage": "",
+      "previewGallery": [],
+      "demoUrl": ""
+    },
+    {
+      "id": "APP-2027-23",
+      "week": "W12A",
       "month": "2027-03",
       "releaseDate": "2027-03-22",
       "releaseDateTh": "22 มี.ค. 2570",
-      "title": "ระบบรายงานผลการเรียนและแจ้งผู้ปกครอง",
+      "releaseDay": "จันทร์",
+      "title": "ระบบรายงานผลการเรียนและแจ้งผู้ปกครองออนไลน์",
       "shortTitle": "รายงานผลเรียนผู้ปกครอง",
       "category": "วัดผลและประเมินผล",
       "status": "planned",
       "progress": 0,
-      "slug": "W12-grade-report",
-      "localPath": "apps/2027-03/W12-grade-report",
+      "slug": "W12A-grade-report",
+      "localPath": "apps/2027-03/W12A-grade-report",
       "description": "เว็บแอพประกาศผลการเรียนออนไลน์สำหรับนักเรียนและผู้ปกครอง ค้นหาด้วยรหัสนักเรียนและวันเดือนปีเกิดเพื่อความเป็นส่วนตัว แสดงเกรดรายวิชา เกรดเฉลี่ย (GPA) ความคิดเห็นครู และบันทึกการรับทราบผล",
       "features": [
         "หน้าตรวจสอบผลการเรียนแบบส่วนตัว ยืนยันตัวตนด้วยรหัสนักเรียนและวันเกิดหรือรหัสผ่านเฉพาะบุคคล",
@@ -694,6 +1317,52 @@
         "คัดลอก Google Sheets ต้นฉบับเข้า Google Drive และเปิดใช้งานเมนูสร้างชีตอัตโนมัติ",
         "กำหนดภาคเรียน ปีการศึกษา และรูปแบบการยืนยันตัวตนผู้ปกครองในชีต \"ตั้งค่า\" พร้อมวางข้อมูลเกรดนักเรียน",
         "Deploy เป็น Web App และส่งลิงก์ให้ผู้ปกครองเข้าตรวจผลการเรียนออนไลน์อย่างปลอดภัย"
+      ],
+      "previewImage": "",
+      "previewGallery": [],
+      "demoUrl": ""
+    },
+    {
+      "id": "APP-2027-24",
+      "week": "W12B",
+      "month": "2027-03",
+      "releaseDate": "2027-03-25",
+      "releaseDateTh": "25 มี.ค. 2570",
+      "releaseDay": "พฤหัสบดี",
+      "title": "ระบบประเมินความพึงพอใจกิจกรรมและสรุปกราฟอัตโนมัติ",
+      "shortTitle": "ประเมินความพึงพอใจ",
+      "category": "งานเอกสาร/กิจกรรม",
+      "status": "planned",
+      "progress": 0,
+      "slug": "W12B-satisfaction-survey",
+      "localPath": "apps/2027-03/W12B-satisfaction-survey",
+      "description": "เว็บแอพสร้างแบบประเมินความพึงพอใจโครงการ/อบรม/กิจกรรมโรงเรียน รองรับสแกน QR Code ประเมินผ่านมือถือ พร้อมคำนวณค่าเฉลี่ย (Mean) ส่วนเบี่ยงเบนมาตรฐาน (S.D.) แปลผลความพึงพอใจ และสรุปกราฟรายงาน SAR อัตโนมัติ",
+      "features": [
+        "แบบสอบถามความพึงพอใจ 5 ระดับที่ปรับเปลี่ยนหัวข้อคำถามและชื่อโครงการได้เองจาก Google Sheets",
+        "คำนวณสถิติ Mean, S.D., ร้อยละ และแปลระดับความพึงพอใจ (มากที่สุด–น้อยที่สุด) ให้อัตโนมัติทันที",
+        "แดชบอร์ดกราฟแท่งและกราฟวงกลมสรุปผลแยกตามสถานภาพผู้ตอบ พร้อมรวบรวมข้อเสนอแนะทั้งหมด",
+        "รองรับการพิมพ์หน้ารายงานสรุปผลโครงการและดาวน์โหลดตารางสถิติสำหรับแนบรายงาน SAR/ประเมินงาน"
+      ],
+      "sheets": [
+        "ตั้งค่า",
+        "รายการโครงการและข้อคำถาม",
+        "คำตอบแบบประเมิน",
+        "สรุปสถิติโครงการ"
+      ],
+      "customSettingsKeys": [
+        "ACTIVE_PROJECT_CODE",
+        "SCALE_MAX_SCORE",
+        "SHOW_PUBLIC_RESULTS"
+      ],
+      "assignedAgent": "gas-architect + dashboard-ui-builder",
+      "driveFolderId": "",
+      "driveFolderUrl": "",
+      "sheetFileId": "",
+      "copyUrl": "",
+      "setupSteps": [
+        "คัดลอกไฟล์ Google Sheets ต้นฉบับและเรียกใช้เมนูสร้างชีตและหัวตารางอัตโนมัติ",
+        "กรอกชื่อโครงการและข้อคำถามประเมินในชีต \"รายการโครงการและข้อคำถาม\" และตั้งรหัสโครงการที่เปิดรับในชีต \"ตั้งค่า\"",
+        "Deploy เป็น Web App สร้าง QR Code ให้ผู้เข้าร่วมสแกนประเมิน และดูรายงานกราฟสรุปผลได้ทันที"
       ],
       "previewImage": "",
       "previewGallery": [],

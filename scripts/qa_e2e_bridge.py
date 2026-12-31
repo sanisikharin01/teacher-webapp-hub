@@ -208,6 +208,166 @@ def run_w01_e2e(page, base_url: str, steps: list, errors: list):
     )
 
 
+def run_w01b_e2e(page, base_url: str, steps: list, errors: list):
+    def check(condition: bool, ok_msg: str, err_msg: str):
+        if condition:
+            steps.append(ok_msg)
+        else:
+            errors.append(err_msg)
+
+    # Open Index.html served through live GAS bridge
+    page.goto(f"{base_url}/Index.html", wait_until="networkidle", timeout=30000)
+    page.wait_for_selector("#appMain:not(.hidden)", timeout=10000)
+
+    # (a) Confirm window.appState.isGasEnv === true (REAL GAS bridge, NOT demo mode)
+    env_info = page.evaluate(
+        """() => ({
+            hasWindowAppState: typeof window.appState === 'object' && window.appState !== null,
+            isGasEnvStrictTrue: !!(window.appState && window.appState.isGasEnv === true),
+            isGasEnvType: window.appState ? typeof window.appState.isGasEnv : 'undefined',
+            hasGoogleScriptRun: !!(window.google && window.google.script && window.google.script.run)
+        })"""
+    )
+    check(
+        env_info["hasWindowAppState"] and env_info["isGasEnvStrictTrue"],
+        "Step (a): Confirmed window.appState.isGasEnv === true (real GAS RPC bridge active, NOT demo mode)",
+        f"Step (a) FAILED: Expected window.appState.isGasEnv === true, got {env_info}",
+    )
+
+    # (b) Confirm initial 6 students & 3 assignments load via real apiGetBootstrapData()
+    grading_cards = page.locator("#gradingList > div").count()
+    assignment_options = page.locator("#gradingAssignmentSelect option").count()
+    state_init = http_get_json(f"{base_url}/__qa_state")
+    rpc_fns_init = [c["fn"] for c in state_init.get("rpcCalls", [])]
+    meta_text = page.locator("#activeAssignmentMeta").inner_text()
+    check(
+        grading_cards == 6 and assignment_options == 3 and "apiGetBootstrapData" in rpc_fns_init and "2027-01-12" in meta_text,
+        f"Step (b): Loaded {grading_cards} initial students & {assignment_options} assignments via real apiGetBootstrapData() (due_date clean)",
+        f"Step (b) FAILED: Expected 6 cards, 3 assignments, clean due_date, got cards={grading_cards}, opts={assignment_options}, rpcs={rpc_fns_init}, meta='{meta_text}'",
+    )
+
+    # (c) Click bulk "ส่งครบทั้งหมด" and #btnSaveScores -> verify rows persisted in "บันทึกการส่งงานและคะแนน"
+    page.get_by_role("button", name="ส่งครบทั้งหมด").click()
+    page.wait_for_timeout(150)
+    page.locator("#btnSaveScores").click()
+    page.wait_for_function(
+        """() => {
+            const t = document.getElementById('toast');
+            return t && !t.classList.contains('hidden') && t.textContent.includes('บันทึกคะแนนเก็บ');
+        }""",
+        timeout=10000,
+    )
+    toast_text = page.locator("#toast").inner_text()
+    state_after_save = http_get_json(f"{base_url}/__qa_state")
+    sub_rows = state_after_save.get("sheets", {}).get("บันทึกการส่งงานและคะแนน", {}).get("rows", [])
+    hw01_rows = [r for r in sub_rows if len(r) >= 7 and r[1] == "HW01"]
+    row_67003 = next((r for r in hw01_rows if str(r[2]) == "67003"), None)
+    check(
+        len(hw01_rows) == 6 and row_67003 is not None and row_67003[5] == "ส่งแล้ว" and float(row_67003[6]) == 10.0,
+        f"Step (c): Saved score batch via real Code.gs (toast: \"{toast_text}\") -> verified 6 upserted HW01 rows in \"บันทึกการส่งงานและคะแนน\" (67003='ส่งแล้ว', score=10)",
+        f"Step (c) FAILED: Expected 6 HW01 rows with 67003='ส่งแล้ว' score=10, got count={len(hw01_rows)}, row_67003={row_67003}",
+    )
+
+    # (d) Switch to #tabBtn-assignments -> #btnOpenAddAssignment -> create 4th assignment (HW04)
+    page.locator("#tabBtn-assignments").click()
+    page.wait_for_selector("#panel-assignments:not(.hidden)", timeout=5000)
+    page.locator("#btnOpenAddAssignment").click()
+    page.wait_for_selector("#addAssignmentModal:not(.hidden)", timeout=5000)
+
+    page.fill("#newAssignId", "HW04")
+    page.fill("#newAssignClass", "ม.1/1")
+    page.fill("#newAssignTitle", "ใบงานทดสอบ QA อัตโนมัติ")
+    page.fill("#newAssignDue", "2027-02-05")
+    page.fill("#newAssignMax", "15")
+    page.fill("#newAssignDesc", "ทดสอบสร้างชิ้นงานผ่าน live GAS bridge")
+    page.locator("#btnSubmitAssignment").click()
+
+    page.wait_for_selector("#addAssignmentModal.hidden", state="attached", timeout=10000)
+    page.wait_for_function(
+        """() => {
+            const grid = document.getElementById('assignmentsGrid');
+            return grid && grid.textContent.includes('HW04') && grid.textContent.includes('ใบงานทดสอบ QA อัตโนมัติ');
+        }""",
+        timeout=10000,
+    )
+    state_after_assign = http_get_json(f"{base_url}/__qa_state")
+    assign_rows = state_after_assign.get("sheets", {}).get("รายการชิ้นงาน", {}).get("rows", [])
+    row4_ok = (
+        len(assign_rows) == 4
+        and str(assign_rows[3][0]) == "HW04"
+        and str(assign_rows[3][1]) == "ใบงานทดสอบ QA อัตโนมัติ"
+        and float(assign_rows[3][4]) == 15.0
+    )
+    check(
+        row4_ok,
+        "Step (d): Created 4th assignment (HW04) -> verified in DOM and persisted as row 4 in \"รายการชิ้นงาน\"",
+        f"Step (d) FAILED: Expected 4 assignment rows with HW04 at row 4, got {len(assign_rows)} rows: {assign_rows[-1] if assign_rows else []}",
+    )
+
+    # (e) Switch to #tabBtn-scoreboard -> trigger live apiGetScoreboard() & confirm rendering
+    page.locator("#tabBtn-scoreboard").click()
+    page.wait_for_selector("#panel-scoreboard:not(.hidden)", timeout=5000)
+    page.select_option("#scoreboardClassFilter", "")
+    page.wait_for_timeout(300)
+    page.select_option("#scoreboardClassFilter", "ม.1/1")
+    page.wait_for_function(
+        """() => {
+            const el = document.getElementById('kpiSbAssignments');
+            return el && el.textContent.includes('4 งาน');
+        }""",
+        timeout=10000,
+    )
+    sb_students = page.locator("#kpiSbStudents").inner_text().strip()
+    sb_assignments = page.locator("#kpiSbAssignments").inner_text().strip()
+    sb_rows_count = page.locator("#scoreboardTbody tr").count()
+    check(
+        sb_students == "6" and "4 งาน" in sb_assignments and sb_rows_count == 6,
+        f"Step (e): Scoreboard rendered cleanly from real apiGetScoreboard() (students={sb_students}, {sb_assignments}, tableRows={sb_rows_count})",
+        f"Step (e) FAILED: Expected 6 students & 4 assignments in scoreboard, got students='{sb_students}', assign='{sb_assignments}', rows={sb_rows_count}",
+    )
+
+    # (f) Switch to #tabBtn-settings -> change SCHOOL_NAME -> save -> reload -> verify persistence
+    page.locator("#tabBtn-settings").click()
+    page.wait_for_selector("#panel-settings:not(.hidden)", timeout=5000)
+    school_input = page.locator('input[data-setting-key="SCHOOL_NAME"]')
+    school_input.wait_for(state="visible", timeout=5000)
+    new_school_name = "โรงเรียนทดสอบ QA ส่งงาน"
+    school_input.fill(new_school_name)
+    page.locator("#btnSaveSettings").click()
+
+    page.wait_for_function(
+        f"""() => {{
+            const sub = document.getElementById('headerSubtitle');
+            return sub && sub.textContent.includes({json.dumps(new_school_name)});
+        }}""",
+        timeout=10000,
+    )
+
+    page.reload(wait_until="networkidle", timeout=30000)
+    page.wait_for_selector("#appMain:not(.hidden)", timeout=10000)
+    subtitle_after_reload = page.locator("#headerSubtitle").inner_text().strip()
+    state_final = http_get_json(f"{base_url}/__qa_state")
+    settings_rows = state_final.get("sheets", {}).get("ตั้งค่า", {}).get("rows", [])
+    school_row = next((r for r in settings_rows if len(r) >= 3 and r[0] == "SCHOOL_NAME"), None)
+
+    check(
+        new_school_name in subtitle_after_reload and school_row is not None and school_row[2] == new_school_name,
+        f"Step (f): Updated SCHOOL_NAME -> persisted in \"ตั้งค่า\" sheet & verified after full page reload (\"{subtitle_after_reload}\")",
+        f"Step (f) FAILED: After reload headerSubtitle=\"{subtitle_after_reload}\", sheet row={school_row}",
+    )
+
+    # (g) Verify live GAS RPC calls & 0 serialization violations
+    ser_violations = state_final.get("serializationViolations", [])
+    rpc_names = [c["fn"] for c in state_final.get("rpcCalls", [])]
+    expected_rpcs = {"apiGetBootstrapData", "apiSaveScoreBatch", "apiCreateAssignment", "apiGetScoreboard", "apiUpdateSettings"}
+    missing_rpcs = sorted(expected_rpcs - set(rpc_names))
+    check(
+        len(ser_violations) == 0 and len(missing_rpcs) == 0,
+        f"Step (g): Verified {len(rpc_names)} live GAS RPC call(s) ({', '.join(sorted(set(rpc_names)))}) with 0 serialization violations",
+        f"Step (g) FAILED: violations={ser_violations}, missing_rpcs={missing_rpcs}, recorded={rpc_names}",
+    )
+
+
 def run_generic_e2e(page, base_url: str, steps: list, errors: list):
     page.goto(f"{base_url}/Index.html", wait_until="networkidle", timeout=30000)
     page.wait_for_timeout(1200)
@@ -256,6 +416,8 @@ def run_gate5(app_id: str, port: int = 0) -> dict:
 
                 if app_id == "APP-2027-01":
                     run_w01_e2e(page, base_url, steps, errors)
+                elif app_id == "APP-2027-02":
+                    run_w01b_e2e(page, base_url, steps, errors)
                 else:
                     run_generic_e2e(page, base_url, steps, errors)
 

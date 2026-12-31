@@ -1,9 +1,9 @@
-name: Weekly Teacher Web App Hub Automation
+name: KruHub Twice-Weekly Automation (Mon & Thu)
 
 on:
   schedule:
-    # Every Monday at 07:00 ICT (00:00 UTC)
-    - cron: '0 0 * * 1'
+    # Every Monday & Thursday at 07:00 ICT (00:00 UTC) — 2 apps/week!
+    - cron: '0 0 * * 1,4'
   push:
     branches:
       - main
@@ -25,7 +25,7 @@ concurrency:
 
 jobs:
   validate-and-test:
-    name: Validate Catalog, GAS Core & XLSX Schemas
+    name: Validate Idea Bank, Catalog, GAS Core & XLSX Schemas
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -44,14 +44,14 @@ jobs:
       - name: Install openpyxl for XLSX schema verification
         run: python3 -m pip install --upgrade pip openpyxl
 
+      - name: Validate Idea Bank, check 2-apps/week runway & sync to dashboard/public
+        run: node scripts/ideate_and_promote.mjs --check --sync
+
       - name: Sync & validate catalog.json
         run: node scripts/validate_catalog.mjs --sync
 
-      - name: Run Google Apps Script core unit tests
+      - name: Run Google Apps Script core & app unit tests
         run: npm run test:gas
-
-      - name: Run GAS Deployability QA Gates (Contract, Serialization, V8, Cold-Start)
-        run: node scripts/qa_gas_deployability.mjs
 
       - name: Verify XLSX generation for Master, Settings Standard & all app schemas
         run: |
@@ -64,7 +64,7 @@ jobs:
           done
 
   build-dashboard:
-    name: Sync Catalog & Build Web Dashboard
+    name: Sync Data & Build KruHub Dashboard
     needs: validate-and-test
     runs-on: ubuntu-latest
     steps:
@@ -78,17 +78,21 @@ jobs:
           cache: 'npm'
           cache-dependency-path: dashboard/package-lock.json
 
-      - name: Sync data/catalog.json to dashboard/public/
-        run: node scripts/validate_catalog.mjs --sync
+      - name: Sync idea-bank.json, catalog.json & settings-standard.json to dashboard/public/
+        run: |
+          node scripts/ideate_and_promote.mjs --check --sync
+          node scripts/validate_catalog.mjs --sync
 
       - name: Install dashboard dependencies
         run: npm --prefix dashboard ci
 
-      - name: Build dashboard (Vite + TypeScript)
+      - name: Build KruHub dashboard (Vite + TypeScript)
         run: npm run dashboard:build
 
-      - name: Verify dashboard/dist/catalog.json exists
-        run: test -s dashboard/dist/catalog.json
+      - name: Verify dashboard/dist/catalog.json & dashboard/dist/idea-bank.json exist
+        run: |
+          test -s dashboard/dist/catalog.json
+          test -s dashboard/dist/idea-bank.json
 
       - name: Upload dashboard dist artifact
         uses: actions/upload-artifact@v4

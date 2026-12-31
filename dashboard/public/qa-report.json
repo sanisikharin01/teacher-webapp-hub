@@ -1,19 +1,19 @@
 {
   "schemaVersion": "1.0.0",
-  "generatedAt": "2026-12-31T04:10:58.413Z",
+  "generatedAt": "2026-12-31T04:46:41.045Z",
   "summary": {
-    "appsAudited": 1,
-    "codeQaPassedCount": 1,
+    "appsAudited": 2,
+    "codeQaPassedCount": 2,
     "codeQaFailedCount": 0,
     "readyForPublicCount": 0
   },
   "apps": [
     {
       "appId": "APP-2027-01",
-      "week": "W01",
+      "week": "W01A",
       "title": "ระบบเช็คชื่อนักเรียนและสรุปสถิติการมาเรียน",
       "localPath": "apps/2027-01/W01-student-attendance",
-      "checkedAt": "2026-12-31T04:10:58.413Z",
+      "checkedAt": "2026-12-31T04:46:41.045Z",
       "codeQaStatus": "passed",
       "codeQaPassed": true,
       "codeGatesPassed": 5,
@@ -58,26 +58,26 @@
           "name": "GAS Serialization Trap Check (Real Date Cells → API Payloads)",
           "passed": true,
           "checkedApis": [
-            "apiAddStudent",
-            "apiDeleteStudent",
             "apiGetAttendanceByDate",
             "apiGetBootstrapData",
             "apiGetSummaryStats",
             "apiRecalculateMonthlySummary",
             "apiRunSetup",
             "apiSaveAttendanceBatch",
-            "apiUpdateSettings"
+            "apiUpdateSettings",
+            "apiAddStudent",
+            "apiDeleteStudent"
           ],
           "details": [
-            "apiAddStudent(): clean GAS JSON payload (0 Date/type leaks)",
-            "apiDeleteStudent(): clean GAS JSON payload (0 Date/type leaks)",
             "apiGetAttendanceByDate(): clean GAS JSON payload (0 Date/type leaks)",
             "apiGetBootstrapData(): clean GAS JSON payload (0 Date/type leaks)",
             "apiGetSummaryStats(): clean GAS JSON payload (0 Date/type leaks)",
             "apiRecalculateMonthlySummary(): clean GAS JSON payload (0 Date/type leaks)",
             "apiRunSetup(): clean GAS JSON payload (0 Date/type leaks)",
             "apiSaveAttendanceBatch(): clean GAS JSON payload (0 Date/type leaks)",
-            "apiUpdateSettings(): clean GAS JSON payload (0 Date/type leaks)"
+            "apiUpdateSettings(): clean GAS JSON payload (0 Date/type leaks)",
+            "apiAddStudent(): clean GAS JSON payload (0 Date/type leaks)",
+            "apiDeleteStudent(): clean GAS JSON payload (0 Date/type leaks)"
           ],
           "errors": []
         },
@@ -143,6 +143,146 @@
           "driveCheckResult": null,
           "details": [
             "Drive Spreadsheet linked: 1GGfNVYcVYqmcELj8Nd_s6aFi2SQJemh6Mp1Anh5lfMc (/copy URL valid)",
+            "Recorded release flags: boundScriptInstalled=false, driveSharedPublicly=false"
+          ],
+          "warnings": [
+            "Manual step pending: paste Code.gs, Index.html, appsscript.json into Bound Apps Script editor",
+            "Manual step pending: share Google Sheet as \"Anyone with the link → Viewer\" so /copy works for teachers"
+          ],
+          "errors": []
+        }
+      ]
+    },
+    {
+      "appId": "APP-2027-02",
+      "week": "W01B",
+      "title": "ระบบส่งงานออนไลน์และตรวจให้คะแนนเก็บ",
+      "localPath": "apps/2027-01/W01B-homework-tracker",
+      "checkedAt": "2026-12-31T04:46:41.045Z",
+      "codeQaStatus": "passed",
+      "codeQaPassed": true,
+      "codeGatesPassed": 5,
+      "codeGatesTotal": 5,
+      "gatesPassed": 5,
+      "gatesTotal": 6,
+      "boundScriptInstalled": false,
+      "driveSharedPublicly": false,
+      "releaseState": "code_verified_pending_script_bind",
+      "gates": [
+        {
+          "gate": 1,
+          "id": "gate_1_contract_audit",
+          "name": "Contract Audit (Index.html ↔ Code.gs & onOpen Menu)",
+          "passed": true,
+          "rpcMethods": [
+            "apiGetScoresByAssignment",
+            "apiSaveScoreBatch",
+            "apiCreateAssignment",
+            "apiDeleteAssignment",
+            "apiGetScoreboard",
+            "apiUpdateSettings",
+            "apiRunSetup",
+            "apiGetBootstrapData"
+          ],
+          "menuCallbacks": [
+            "setupAllSheets",
+            "syncMissingSettings",
+            "checkDatabaseHealth"
+          ],
+          "details": [
+            "Verified 8 google.script.run call(s) across 8 unique API method(s): apiGetScoresByAssignment, apiSaveScoreBatch, apiCreateAssignment, apiDeleteAssignment, apiGetScoreboard, apiUpdateSettings, apiRunSetup, apiGetBootstrapData",
+            "Verified 3 onOpen() menu callback(s): setupAllSheets, syncMissingSettings, checkDatabaseHealth"
+          ],
+          "errors": []
+        },
+        {
+          "gate": 2,
+          "id": "gate_2_serialization_trap",
+          "name": "GAS Serialization Trap Check (Real Date Cells → API Payloads)",
+          "passed": true,
+          "checkedApis": [
+            "apiGetBootstrapData",
+            "apiGetScoreboard",
+            "apiGetScoresByAssignment",
+            "apiRunSetup",
+            "apiSaveScoreBatch",
+            "apiUpdateSettings",
+            "apiCreateAssignment",
+            "apiDeleteAssignment"
+          ],
+          "details": [
+            "apiGetBootstrapData(): clean GAS JSON payload (0 Date/type leaks)",
+            "apiGetScoreboard(): clean GAS JSON payload (0 Date/type leaks)",
+            "apiGetScoresByAssignment(): clean GAS JSON payload (0 Date/type leaks)",
+            "apiRunSetup(): clean GAS JSON payload (0 Date/type leaks)",
+            "apiSaveScoreBatch(): clean GAS JSON payload (0 Date/type leaks)",
+            "apiUpdateSettings(): clean GAS JSON payload (0 Date/type leaks)",
+            "apiCreateAssignment(): clean GAS JSON payload (0 Date/type leaks)",
+            "apiDeleteAssignment(): clean GAS JSON payload (0 Date/type leaks)"
+          ],
+          "errors": []
+        },
+        {
+          "gate": 3,
+          "id": "gate_3_v8_runtime_manifest",
+          "name": "V8 Runtime, Zero Node Globals & WebApp Manifest",
+          "passed": true,
+          "details": [
+            "appsscript.json valid (V8, Asia/Bangkok, executeAs=USER_DEPLOYING, access=ANYONE_ANONYMOUS)",
+            "Scanned 1 .gs file(s): 0 unguarded Node-only APIs",
+            "doGet({}) -> createTemplateFromFile('Index') maps to existing Index.html with viewport meta",
+            "HtmlOutput verified: title=\"ระบบส่งงานออนไลน์และตรวจให้คะแนนเก็บ\", XFrameOptionsMode=ALLOWALL, viewport metaTag set"
+          ],
+          "errors": []
+        },
+        {
+          "gate": 4,
+          "id": "gate_4_cold_start_simulation",
+          "name": "Cold-Start Copy Simulation (Blank \"ชีต1\" → Setup → Edit → Re-Setup)",
+          "passed": true,
+          "details": [
+            "Cold start onOpen(): created menu \"⚙️ ตั้งค่าระบบเว็บแอพ\" (3 items)",
+            "First setupAllSheets(): created 4 sheet(s): ตั้งค่า, รายชื่อนักเรียน, รายการชิ้นงาน, บันทึกการส่งงานและคะแนน",
+            "Cold start apiGetBootstrapData(): healthy=true, schoolName=\"โรงเรียนตัวอย่างวิทยาคม\"",
+            "Idempotency verified: teacher edit SCHOOL_NAME=\"โรงเรียนวัดทดสอบ QA\" preserved after re-running setupAllSheets()"
+          ],
+          "errors": []
+        },
+        {
+          "gate": 5,
+          "id": "gate_5_browser_e2e_gas_bridge",
+          "name": "Full Browser E2E GAS Bridge (Playwright Chromium ↔ Live Code.gs VM)",
+          "appId": "APP-2027-02",
+          "passed": true,
+          "details": [
+            "Step (a): Confirmed window.appState.isGasEnv === true (real GAS RPC bridge active, NOT demo mode)",
+            "Step (b): Loaded 6 initial students & 3 assignments via real apiGetBootstrapData() (due_date clean)",
+            "Step (c): Saved score batch via real Code.gs (toast: \"บันทึกคะแนนเก็บ 6 คนเรียบร้อยแล้ว!\") -> verified 6 upserted HW01 rows in \"บันทึกการส่งงานและคะแนน\" (67003='ส่งแล้ว', score=10)",
+            "Step (d): Created 4th assignment (HW04) -> verified in DOM and persisted as row 4 in \"รายการชิ้นงาน\"",
+            "Step (e): Scoreboard rendered cleanly from real apiGetScoreboard() (students=6, ชิ้นงานทั้งหมด 4 งาน, tableRows=6)",
+            "Step (f): Updated SCHOOL_NAME -> persisted in \"ตั้งค่า\" sheet & verified after full page reload (\"โรงเรียนทดสอบ QA ส่งงาน • วิทยาการคำนวณ ม.1 • ภาคเรียนที่ 1/2570\")",
+            "Step (g): Verified 7 live GAS RPC call(s) (apiCreateAssignment, apiGetBootstrapData, apiGetScoreboard, apiSaveScoreBatch, apiUpdateSettings) with 0 serialization violations",
+            "Step (b1): Zero browser console errors across entire E2E flow",
+            "Step (b2): Zero uncaught page errors across entire E2E flow"
+          ],
+          "errors": [],
+          "consoleErrors": [],
+          "pageErrors": []
+        },
+        {
+          "gate": 6,
+          "id": "gate_6_release_readiness",
+          "name": "Drive & Bound-Script Release Readiness Gate",
+          "passed": false,
+          "codeQaPassed": true,
+          "hasSheetFileId": true,
+          "copyUrlValid": true,
+          "boundScriptInstalled": false,
+          "driveSharedPublicly": false,
+          "releaseState": "code_verified_pending_script_bind",
+          "driveCheckResult": null,
+          "details": [
+            "Drive Spreadsheet linked: 18wnkagSxxUGPfkQIq-8fLdYhv2HAOrU0fvw00vBvw8Y (/copy URL valid)",
             "Recorded release flags: boundScriptInstalled=false, driveSharedPublicly=false"
           ],
           "warnings": [

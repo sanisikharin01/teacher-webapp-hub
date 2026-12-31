@@ -9,7 +9,7 @@ import {
   Info,
   Sparkles,
 } from 'lucide-react';
-import type { MonthPlan, WebAppItem } from '../types/catalog';
+import type { MonthPlan, ProjectInfo, WebAppItem } from '../types/catalog';
 import {
   STATUS_META,
   THAI_WEEKDAYS,
@@ -19,11 +19,48 @@ import {
 interface MonthlyCalendarProps {
   months: MonthPlan[];
   apps: WebAppItem[];
+  project?: ProjectInfo;
   onSelectApp: (app: WebAppItem) => void;
 }
 
-export function MonthlyCalendar({ months, apps, onSelectApp }: MonthlyCalendarProps) {
+function getReleaseDayMeta(app: WebAppItem, dayOfWeek?: number): {
+  label: string;
+  isThursday: boolean;
+  dotClass: string;
+  pillClass: string;
+} {
+  const isThu =
+    app.releaseDay?.includes('พฤหัส') ||
+    app.week.toUpperCase().endsWith('B') ||
+    dayOfWeek === 4;
+  if (isThu) {
+    return {
+      label: app.releaseDay || 'พฤหัสบดี',
+      isThursday: true,
+      dotClass: 'bg-violet-500',
+      pillClass: 'bg-violet-50 text-violet-700 ring-1 ring-violet-200/80',
+    };
+  }
+  return {
+    label: app.releaseDay || 'จันทร์',
+    isThursday: false,
+    dotClass: 'bg-indigo-600',
+    pillClass: 'bg-indigo-50 text-indigo-700 ring-1 ring-indigo-200/80',
+  };
+}
+
+export function MonthlyCalendar({
+  months,
+  apps,
+  project,
+  onSelectApp,
+}: MonthlyCalendarProps) {
   const [selectedMonthIdx, setSelectedMonthIdx] = useState(0);
+  const appsPerWeek = project?.appsPerWeek || 2;
+  const releaseDaysText =
+    project?.releaseDays && project.releaseDays.length > 0
+      ? project.releaseDays.join(' & ')
+      : 'จันทร์ & พฤหัสบดี';
 
   const safeIdx = Math.min(selectedMonthIdx, Math.max(months.length - 1, 0));
   const currentMonth = months[safeIdx];
@@ -69,7 +106,7 @@ export function MonthlyCalendar({ months, apps, onSelectApp }: MonthlyCalendarPr
         <div>
           <div className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700 ring-1 ring-blue-200/80">
             <CalendarDays className="h-3.5 w-3.5" />
-            ตารางปล่อยเว็บแอพรายสัปดาห์ (ทุกวันจันทร์)
+            ตารางปล่อยเว็บแอพสัปดาห์ละ {appsPerWeek} แอพ (ทุกวัน{releaseDaysText})
           </div>
           <h2 className="font-display mt-2 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
             ปฏิทินแผนการพัฒนาเว็บแอพรายเดือน
@@ -152,19 +189,31 @@ export function MonthlyCalendar({ months, apps, onSelectApp }: MonthlyCalendarPr
         <div className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-sm lg:col-span-8">
           {/* Calendar Top Bar */}
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/80 bg-slate-50/70 px-5 py-3.5">
-            <div className="flex items-center gap-2.5">
+            <div className="flex flex-wrap items-center gap-2">
               <h3 className="font-display text-lg font-bold text-slate-900">
                 {currentMonth.label}
               </h3>
               <span className="rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-semibold text-blue-700 ring-1 ring-blue-200/70">
                 ค.ศ. {currentMonth.yearCE}
               </span>
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-800 ring-1 ring-indigo-200/80">
+                เดือนนี้ {monthApps.length} แอพ (สัปดาห์ละ {appsPerWeek} แอพ • {releaseDaysText})
+              </span>
             </div>
 
             <div className="flex flex-wrap items-center gap-3 text-xs font-medium text-slate-600">
               <span className="inline-flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-full bg-indigo-600" />
+                จันทร์
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-full bg-violet-500" />
+                พฤหัสบดี
+              </span>
+              <span className="hidden text-slate-300 sm:inline">|</span>
+              <span className="inline-flex items-center gap-1.5">
                 <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" />
-                สร้างเสร็จแล้ว
+                เสร็จแล้ว
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <span className="h-2.5 w-2.5 rounded-full bg-amber-500" />
@@ -218,7 +267,9 @@ export function MonthlyCalendar({ months, apps, onSelectApp }: MonthlyCalendarPr
                         <span
                           className={`inline-flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold ${
                             hasApps
-                              ? 'bg-[#1E3A8A] text-white shadow-xs'
+                              ? cell.dayOfWeek === 4
+                                ? 'bg-violet-600 text-white shadow-xs'
+                                : 'bg-[#1E3A8A] text-white shadow-xs'
                               : cell.dayOfWeek === 0
                                 ? 'text-rose-500'
                                 : cell.dayOfWeek === 6
@@ -229,8 +280,19 @@ export function MonthlyCalendar({ months, apps, onSelectApp }: MonthlyCalendarPr
                           {cell.dayNumber}
                         </span>
                         {hasApps && (
-                          <span className="hidden rounded bg-blue-100 px-1 py-0.5 text-[10px] font-bold text-blue-800 sm:inline">
-                            ปล่อยแอพ
+                          <span
+                            className={`hidden items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-bold sm:inline-flex ${
+                              cell.dayOfWeek === 4
+                                ? 'bg-violet-100 text-violet-800'
+                                : 'bg-indigo-100 text-indigo-800'
+                            }`}
+                          >
+                            <span
+                              className={`h-1.5 w-1.5 rounded-full ${
+                                cell.dayOfWeek === 4 ? 'bg-violet-500' : 'bg-indigo-600'
+                              }`}
+                            />
+                            {cell.dayOfWeek === 4 ? 'พฤหัสฯ' : 'จันทร์'}
                           </span>
                         )}
                       </div>
@@ -238,21 +300,28 @@ export function MonthlyCalendar({ months, apps, onSelectApp }: MonthlyCalendarPr
                       <div className="mt-1.5 flex flex-col gap-1">
                         {cell.apps.map((app) => {
                           const meta = STATUS_META[app.status];
+                          const dayMeta = getReleaseDayMeta(app, cell.dayOfWeek);
                           return (
                             <button
                               key={app.id}
                               type="button"
                               onClick={() => onSelectApp(app)}
-                              title={`${app.week}: ${app.title} (${meta.label})`}
+                              title={`${app.week} (${dayMeta.label}): ${app.title} (${meta.label})`}
                               className={`group w-full rounded-lg border px-1.5 py-1 text-left transition-all cursor-pointer ${meta.eventBgClass}`}
                             >
-                              <div className="flex items-center gap-1">
+                              <div className="flex items-center justify-between gap-1">
+                                <div className="flex items-center gap-1">
+                                  <span
+                                    className={`h-2 w-2 shrink-0 rounded-full ${meta.dotClass}`}
+                                  />
+                                  <span className="text-[10px] font-bold tracking-tight">
+                                    {app.week}
+                                  </span>
+                                </div>
                                 <span
-                                  className={`h-2 w-2 shrink-0 rounded-full ${meta.dotClass}`}
+                                  className={`h-1.5 w-1.5 shrink-0 rounded-full ${dayMeta.dotClass}`}
+                                  title={`รอบวัน${dayMeta.label}`}
                                 />
-                                <span className="text-[10px] font-bold tracking-tight">
-                                  {app.week}
-                                </span>
                               </div>
                               <p className="mt-0.5 hidden truncate text-[11px] font-semibold leading-snug sm:block">
                                 {app.shortTitle}
@@ -286,25 +355,32 @@ export function MonthlyCalendar({ months, apps, onSelectApp }: MonthlyCalendarPr
             </p>
           </div>
 
-          <div className="flex-1 divide-y divide-slate-100 p-4">
+          <div className="flex-1 divide-y divide-slate-100 p-4 lg:max-h-[640px] lg:overflow-y-auto">
             {monthApps.map((app) => {
               const meta = STATUS_META[app.status];
+              const dayMeta = getReleaseDayMeta(app);
               return (
                 <div
                   key={app.id}
                   className="group py-3.5 first:pt-0 last:pb-0"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-1.5">
                       <span className="inline-flex items-center rounded-md bg-slate-900 px-2 py-0.5 text-xs font-bold text-white">
                         {app.week}
+                      </span>
+                      <span
+                        className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${dayMeta.pillClass}`}
+                      >
+                        <span className={`h-1.5 w-1.5 rounded-full ${dayMeta.dotClass}`} />
+                        {dayMeta.label}
                       </span>
                       <span className="text-xs font-medium text-slate-500">
                         {app.releaseDateTh}
                       </span>
                     </div>
                     <span
-                      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${meta.badgeClass}`}
+                      className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${meta.badgeClass}`}
                     >
                       <span className={`h-1.5 w-1.5 rounded-full ${meta.dotClass}`} />
                       {meta.shortLabel}

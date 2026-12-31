@@ -1,0 +1,1145 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ระบบส่งงานออนไลน์และตรวจให้คะแนนเก็บ</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --primary-color: #0F766E;
+    }
+    body {
+      font-family: 'Sarabun', sans-serif;
+      background-color: #F1F5F9;
+      color: #0F172A;
+    }
+    h1, h2, h3, h4, .font-heading {
+      font-family: 'Prompt', sans-serif;
+    }
+    .bg-theme {
+      background-color: var(--primary-color);
+    }
+    .text-theme {
+      color: var(--primary-color);
+    }
+    .border-theme {
+      border-color: var(--primary-color);
+    }
+    .btn-theme {
+      background-color: var(--primary-color);
+      color: #FFFFFF;
+      transition: filter 0.15s ease, transform 0.1s ease;
+    }
+    .btn-theme:hover {
+      filter: brightness(0.92);
+    }
+    .btn-theme:active {
+      transform: scale(0.98);
+    }
+    .tab-btn.active {
+      background-color: var(--primary-color);
+      color: #FFFFFF;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.14);
+    }
+    .status-pill {
+      transition: all 0.12s ease;
+    }
+    .status-pill:active {
+      transform: scale(0.96);
+    }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #FFFFFF !important; }
+      header { color: #0F172A !important; background: #FFFFFF !important; border-bottom: 2px solid #0F172A; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <!-- Header -->
+  <header class="bg-theme text-white shadow-md sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-4 py-3.5 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div id="logoBox" class="w-11 h-11 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0 overflow-hidden">
+          <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11.35 3.836c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 00.75-.75 2.25 2.25 0 00-.1-.664m-5.8 0A2.251 2.251 0 0113.5 2.25H15c1.012 0 1.867.668 2.15 1.586m-5.8 0c-.376.023-.75.05-1.124.08C9.095 4.01 8.25 4.973 8.25 6.108V8.25m8.9-4.414c.376.023.75.05 1.124.08 1.131.094 1.976 1.057 1.976 2.192V16.5A2.25 2.25 0 0118 18.75h-2.25m-7.5-10.5H4.875c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V18.75m-7.5-10.5h6.375c.621 0 1.125.504 1.125 1.125v9.375m-8.25-3l1.5 1.5 3-3.75" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 id="headerTitle" class="text-base sm:text-xl font-semibold truncate leading-tight">
+            ระบบส่งงานออนไลน์และตรวจให้คะแนนเก็บ
+          </h1>
+          <p id="headerSubtitle" class="text-xs sm:text-sm text-white/90 truncate">
+            โรงเรียนตัวอย่างวิทยาคม • วิทยาการคำนวณ ม.1 • ภาคเรียนที่ 1/2570
+          </p>
+        </div>
+      </div>
+      <div class="hidden md:flex items-center gap-2 shrink-0 no-print">
+        <span id="headerSubjectBadge" class="px-3 py-1 rounded-full bg-white/15 border border-white/25 text-xs font-medium">
+          📘 วิทยาการคำนวณ ม.1
+        </span>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="bg-white/95 backdrop-blur border-b border-slate-200 text-slate-700 no-print">
+      <div class="max-w-6xl mx-auto px-3 py-2 flex items-center gap-1.5 overflow-x-auto">
+        <button id="tabBtn-grading" onclick="switchTab('grading')" class="tab-btn active flex items-center gap-1.5 px-3.5 py-2 rounded-xl font-heading text-xs sm:text-sm font-medium whitespace-nowrap">
+          <span>📝</span><span>ตรวจและให้คะแนน</span>
+        </button>
+        <button id="tabBtn-assignments" onclick="switchTab('assignments')" class="tab-btn flex items-center gap-1.5 px-3.5 py-2 rounded-xl font-heading text-xs sm:text-sm font-medium whitespace-nowrap hover:bg-slate-100">
+          <span>📚</span><span>จัดการชิ้นงาน</span>
+        </button>
+        <button id="tabBtn-scoreboard" onclick="switchTab('scoreboard')" class="tab-btn flex items-center gap-1.5 px-3.5 py-2 rounded-xl font-heading text-xs sm:text-sm font-medium whitespace-nowrap hover:bg-slate-100">
+          <span>🏆</span><span>สรุปคะแนนเก็บ</span>
+        </button>
+        <button id="tabBtn-settings" onclick="switchTab('settings')" class="tab-btn flex items-center gap-1.5 px-3.5 py-2 rounded-xl font-heading text-xs sm:text-sm font-medium whitespace-nowrap hover:bg-slate-100">
+          <span>⚙️</span><span>ตั้งค่าระบบ</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Public Mode Notice -->
+  <div id="publicNotice" class="hidden bg-amber-50 border-b border-amber-200 text-amber-900 no-print">
+    <div class="max-w-6xl mx-auto px-4 py-2.5 text-xs sm:text-sm flex items-center gap-2">
+      <span>🔒</span>
+      <span>ขณะนี้ <strong>ALLOW_PUBLIC = FALSE</strong> (ปิดการเข้าถึงสาธารณะชั่วคราว) สามารถปรับได้ที่แท็บตั้งค่าระบบ</span>
+    </div>
+  </div>
+
+  <!-- Loading Banner -->
+  <div id="loadingBanner" class="max-w-6xl w-full mx-auto px-4 pt-6">
+    <div class="bg-white rounded-2xl border border-slate-200 p-8 text-center shadow-sm">
+      <div class="inline-block w-8 h-8 border-4 border-slate-200 border-t-teal-600 rounded-full animate-spin"></div>
+      <p class="font-heading text-sm text-slate-600 mt-3">กำลังโหลดรายการชิ้นงานและคะแนนจาก Google Sheets...</p>
+    </div>
+  </div>
+
+  <!-- Main Workspace -->
+  <main id="appMain" class="hidden flex-1 max-w-6xl w-full mx-auto px-4 py-5 space-y-5">
+
+    <!-- ==================== TAB 1: GRADING ==================== -->
+    <section id="panel-grading" class="space-y-4">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5">
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+          <div class="sm:col-span-5">
+            <label class="block text-xs font-semibold text-slate-600 mb-1">📌 เลือกชิ้นงาน / ภาระงาน</label>
+            <select id="gradingAssignmentSelect" onchange="loadGradingForSelection()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-500"></select>
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-semibold text-slate-600 mb-1">🏫 ห้องเรียน</label>
+            <select id="gradingClassroomSelect" onchange="loadGradingForSelection()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-500"></select>
+          </div>
+          <div class="sm:col-span-3">
+            <label class="block text-xs font-semibold text-slate-600 mb-1">🔍 ค้นหานักเรียน</label>
+            <input type="text" id="gradingSearch" oninput="renderGradingList()" placeholder="ชื่อ หรือรหัสนักเรียน..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500" />
+          </div>
+          <div class="sm:col-span-2">
+            <button type="button" onclick="markAllSubmitted()" class="w-full px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 font-heading text-xs sm:text-sm font-medium transition">
+              ✅ ส่งครบทั้งหมด
+            </button>
+          </div>
+        </div>
+
+        <!-- Assignment Meta Bar -->
+        <div id="activeAssignmentMeta" class="mt-3.5 px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 flex flex-wrap items-center justify-between gap-2"></div>
+
+        <!-- Live Summary + Save -->
+        <div class="flex flex-wrap items-center justify-between gap-2 mt-4 pt-4 border-t border-slate-100">
+          <div id="gradingSummaryPills" class="flex flex-wrap items-center gap-2 text-xs font-medium"></div>
+          <button id="btnSaveScores" type="button" onclick="saveScoreBatch()" class="btn-theme px-4 py-2 rounded-xl font-heading text-sm font-medium shadow-sm flex items-center gap-1.5">
+            <span>💾</span><span>บันทึกคะแนนทั้งหมด</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Grading Student Cards -->
+      <div id="gradingList" class="space-y-2.5"></div>
+    </section>
+
+    <!-- ==================== TAB 2: ASSIGNMENTS ==================== -->
+    <section id="panel-assignments" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="font-heading text-lg font-semibold text-slate-900">📚 รายการชิ้นงานและการบ้านทั้งหมด</h2>
+          <p class="text-xs text-slate-500 mt-0.5">สร้างชิ้นงานใหม่ กำหนดคะแนนเต็ม วันครบกำหนด และสลับไปตรวจคะแนนได้ทันที</p>
+        </div>
+        <button id="btnOpenAddAssignment" type="button" onclick="openAddAssignmentModal()" class="btn-theme px-4 py-2 rounded-xl font-heading text-sm font-medium shadow-sm shrink-0">
+          ➕ สร้างชิ้นงานใหม่
+        </button>
+      </div>
+
+      <div id="assignmentsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+
+    <!-- ==================== TAB 3: SCOREBOARD ==================== -->
+    <section id="panel-scoreboard" class="hidden space-y-5">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 no-print">
+        <div class="flex items-center gap-3">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-0.5">ห้องเรียน</label>
+            <select id="scoreboardClassFilter" onchange="refreshScoreboard()" class="rounded-xl border border-slate-300 px-3 py-1.5 text-sm bg-white"></select>
+          </div>
+        </div>
+        <button type="button" onclick="window.print()" class="btn-theme px-4 py-2 rounded-xl font-heading text-xs sm:text-sm font-medium">
+          🖨️ พิมพ์ตารางคะแนนเก็บ
+        </button>
+      </div>
+
+      <!-- KPI Cards -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <div class="text-xs text-slate-500">นักเรียนทั้งหมด</div>
+          <div id="kpiSbStudents" class="font-heading text-2xl sm:text-3xl font-bold text-slate-900 mt-1">0</div>
+          <div id="kpiSbAssignments" class="text-xs text-slate-400 mt-1">ชิ้นงานทั้งหมด 0 งาน</div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <div class="text-xs text-slate-500">คะแนนเฉลี่ยของห้อง</div>
+          <div id="kpiSbAvg" class="font-heading text-2xl sm:text-3xl font-bold text-teal-600 mt-1">0</div>
+          <div id="kpiSbMax" class="text-xs text-slate-500 mt-1">เต็ม 0 คะแนน (0%)</div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <div class="text-xs text-slate-500">อัตราการส่งงานรวม</div>
+          <div id="kpiSbSubmitRate" class="font-heading text-2xl sm:text-3xl font-bold text-emerald-600 mt-1">0%</div>
+          <div class="text-xs text-slate-400 mt-1">นับรวมส่งตรงเวลาและส่งช้า</div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-rose-200 bg-rose-50/40 shadow-sm">
+          <div class="text-xs text-rose-700 font-medium">นักเรียนที่มีงานค้างส่ง</div>
+          <div id="kpiSbMissing" class="font-heading text-2xl sm:text-3xl font-bold text-rose-600 mt-1">0</div>
+          <div class="text-xs text-rose-600/80 mt-1">ต้องติดตามส่งงาน / แก้ไข</div>
+        </div>
+      </div>
+
+      <!-- Missing Work Alert Panel -->
+      <div id="missingAlertPanel" class="hidden bg-amber-50 border border-amber-200 rounded-2xl p-4 sm:p-5">
+        <div class="flex items-center gap-2 text-amber-900 font-heading font-semibold text-sm sm:text-base">
+          <span>🔔</span>
+          <span>แจ้งเตือนรายชื่อนักเรียนที่ยังมีงานค้างส่ง / ต้องแก้ไข</span>
+        </div>
+        <div id="missingAlertList" class="grid grid-cols-1 md:grid-cols-2 gap-2.5 mt-3"></div>
+      </div>
+
+      <!-- Scoreboard Table -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="p-4 sm:p-5 border-b border-slate-100 flex items-center justify-between">
+          <h3 class="font-heading font-semibold text-slate-900 text-base">🏆 ตารางสรุปคะแนนเก็บรายบุคคล</h3>
+          <span id="sbSubjectTag" class="text-xs text-slate-500"></span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-slate-50 text-slate-600 text-xs uppercase border-b border-slate-200">
+              <tr>
+                <th class="px-4 py-3">เลขที่</th>
+                <th class="px-4 py-3">ชื่อ-นามสกุล</th>
+                <th class="px-3 py-3 text-center">ส่งแล้ว</th>
+                <th class="px-3 py-3 text-center">ค้างส่ง</th>
+                <th class="px-3 py-3 text-center">คะแนนรวม</th>
+                <th class="px-4 py-3 w-52">ความคืบหน้าคะแนน (%)</th>
+              </tr>
+            </thead>
+            <tbody id="scoreboardTbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: SYSTEM SETTINGS ==================== -->
+    <section id="panel-settings" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
+          <div>
+            <h2 class="font-heading text-lg font-semibold text-slate-900">⚙️ ตั้งค่าระบบ (เชื่อมตรงกับชีต "ตั้งค่า")</h2>
+            <p class="text-xs text-slate-500 mt-0.5">แก้ชื่อโรงเรียน ชื่อวิชา คะแนนเต็ม สีธีม และเปิด-ปิดรับส่งช้าได้ทันทีโดยไม่ต้องแก้โค้ด</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="runAutoSetupFromUI()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-heading text-xs sm:text-sm font-medium">
+              🚀 ตรวจสอบ/สร้างชีตอัตโนมัติ
+            </button>
+            <button id="btnSaveSettings" type="button" onclick="saveSettingsForm()" class="btn-theme px-4 py-2 rounded-xl font-heading text-xs sm:text-sm font-medium shadow-sm">
+              💾 บันทึกการตั้งค่า
+            </button>
+          </div>
+        </div>
+        <form id="settingsForm" onsubmit="event.preventDefault(); saveSettingsForm();" class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-5"></form>
+      </div>
+    </section>
+  </main>
+
+  <!-- Add Assignment Modal -->
+  <div id="addAssignmentModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="px-5 py-4 bg-theme text-white flex items-center justify-between">
+        <h3 class="font-heading font-semibold text-base">➕ สร้างชิ้นงาน / การบ้านใหม่</h3>
+        <button type="button" onclick="closeAddAssignmentModal()" class="text-white/80 hover:text-white text-xl leading-none">&times;</button>
+      </div>
+      <form id="addAssignmentForm" onsubmit="submitCreateAssignment(event)" class="p-5 space-y-3.5">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">รหัสชิ้นงาน (เว้นว่างเพื่อรันอัตโนมัติ)</label>
+            <input type="text" id="newAssignId" placeholder="เช่น HW04" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">ห้องเรียน *</label>
+            <input type="text" id="newAssignClass" required placeholder="เช่น ม.1/1" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">ชื่อชิ้นงาน / หัวข้อการบ้าน *</label>
+          <input type="text" id="newAssignTitle" required placeholder="เช่น ใบงานที่ 4 การออกแบบอัลกอริทึม" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+        </div>
+        <div class="grid grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">กำหนดส่ง *</label>
+            <input type="date" id="newAssignDue" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">คะแนนเต็ม *</label>
+            <input type="number" id="newAssignMax" required min="1" max="100" value="10" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">หมวดหมู่</label>
+            <select id="newAssignCategory" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+              <option value="ใบงาน">ใบงาน</option>
+              <option value="ปฏิบัติ">ปฏิบัติ</option>
+              <option value="ชิ้นงาน/โครงงาน">ชิ้นงาน/โครงงาน</option>
+              <option value="แบบทดสอบย่อย">แบบทดสอบย่อย</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">คำอธิบาย / เงื่อนไขการส่งงาน</label>
+          <textarea id="newAssignDesc" rows="2" placeholder="รายละเอียดสิ่งที่นักเรียนต้องทำและรูปแบบการส่ง..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"></textarea>
+        </div>
+        <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+          <button type="button" onclick="closeAddAssignmentModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium">ยกเลิก</button>
+          <button type="submit" id="btnSubmitAssignment" class="btn-theme px-4 py-2 rounded-xl font-heading text-sm font-medium">บันทึกชิ้นงาน</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="border-t border-slate-200 bg-white mt-auto no-print">
+    <div class="max-w-6xl mx-auto px-4 py-3.5 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <span id="footerText">KruHub • พัฒนาโดย ว่าที่ร้อยตรีศนิศิขรินทร์ ประหารภาพ | แจกฟรีเพื่อการศึกษา ห้ามนำไปซื้อ-ขาย</span>
+      <span id="footerMeta"></span>
+    </div>
+  </footer>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden max-w-sm px-4 py-3 rounded-xl shadow-lg text-sm font-medium text-white"></div>
+
+  <script>
+    const SUBMISSION_STATUS_DEFS = [
+      { key: 'ส่งแล้ว', label: 'ส่งแล้ว', activeCls: 'bg-emerald-600 text-white border-emerald-600 shadow-xs', idleCls: 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100' },
+      { key: 'ส่งช้า', label: 'ส่งช้า', activeCls: 'bg-amber-500 text-white border-amber-500 shadow-xs', idleCls: 'bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100' },
+      { key: 'ต้องแก้ไข', label: 'ต้องแก้ไข', activeCls: 'bg-sky-600 text-white border-sky-600 shadow-xs', idleCls: 'bg-sky-50 text-sky-700 border-sky-200 hover:bg-sky-100' },
+      { key: 'ยังไม่ส่ง', label: 'ยังไม่ส่ง', activeCls: 'bg-rose-600 text-white border-rose-600 shadow-xs', idleCls: 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100' }
+    ];
+
+    const appState = {
+      config: null,
+      settingsList: [],
+      classrooms: [],
+      students: [],
+      assignments: [],
+      activeAssignmentId: '',
+      activeClassroom: '',
+      gradingAssignment: null,
+      gradingItems: [],
+      scoreboard: null,
+      isGasEnv: Boolean(typeof google !== 'undefined' && google.script && google.script.run)
+    };
+    window.appState = appState;
+
+    function escapeHtml(str) {
+      return String(str === null || str === undefined ? '' : str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showToast(msg, isError) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.className = 'fixed bottom-5 right-5 z-50 max-w-sm px-4 py-3 rounded-xl shadow-lg text-sm font-medium text-white ' +
+        (isError ? 'bg-rose-600' : 'bg-emerald-600');
+      el.classList.remove('hidden');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(function () {
+        el.classList.add('hidden');
+      }, 3500);
+    }
+
+    function switchTab(tabName) {
+      ['grading', 'assignments', 'scoreboard', 'settings'].forEach(function (t) {
+        const panel = document.getElementById('panel-' + t);
+        const btn = document.getElementById('tabBtn-' + t);
+        if (t === tabName) {
+          panel.classList.remove('hidden');
+          btn.classList.add('active');
+          btn.classList.remove('hover:bg-slate-100');
+        } else {
+          panel.classList.add('hidden');
+          btn.classList.remove('active');
+          btn.classList.add('hover:bg-slate-100');
+        }
+      });
+      if (tabName === 'assignments') renderAssignmentsGrid();
+      else if (tabName === 'scoreboard') renderScoreboardView();
+      else if (tabName === 'settings') renderSettingsForm();
+    }
+
+    function applyConfigToUI(cfg) {
+      if (!cfg) return;
+      appState.config = cfg;
+      const color = cfg.primaryColor || '#0F766E';
+      document.documentElement.style.setProperty('--primary-color', color);
+      document.title = cfg.appTitle || 'ระบบส่งงานออนไลน์และตรวจให้คะแนนเก็บ';
+      document.getElementById('headerTitle').textContent = cfg.appTitle || 'ระบบส่งงานออนไลน์และตรวจให้คะแนนเก็บ';
+      document.getElementById('headerSubtitle').textContent =
+        (cfg.schoolName || 'โรงเรียนตัวอย่างวิทยาคม') +
+        ' • ' + (cfg.subjectName || 'วิทยาการคำนวณ ม.1') +
+        ' • ภาคเรียนที่ ' + (cfg.semester || '1') + '/' + (cfg.academicYear || '2570');
+      document.getElementById('headerSubjectBadge').textContent = '📘 ' + (cfg.subjectName || 'วิทยาการคำนวณ ม.1');
+      document.getElementById('footerText').textContent =
+        cfg.footerText || 'KruHub • พัฒนาโดย ว่าที่ร้อยตรีศนิศิขรินทร์ ประหารภาพ | แจกฟรีเพื่อการศึกษา ห้ามนำไปซื้อ-ขาย';
+      document.getElementById('footerMeta').textContent =
+        'ครูผู้สอน: ' + (cfg.teacherName || '-') + ' • คะแนนเก็บรวมเป้าหมาย ' + (cfg.maxTotalScore || 100) + ' คะแนน';
+
+      const logoBox = document.getElementById('logoBox');
+      if (cfg.logoUrl) {
+        logoBox.innerHTML = '<img src="' + escapeHtml(cfg.logoUrl) + '" alt="โลโก้โรงเรียน" class="w-full h-full object-contain bg-white p-1" />';
+      }
+
+      const publicNotice = document.getElementById('publicNotice');
+      if (cfg.allowPublic === false) publicNotice.classList.remove('hidden');
+      else publicNotice.classList.add('hidden');
+    }
+
+    function populateSelectors() {
+      const classes = appState.classrooms.length > 0 ? appState.classrooms : ['ม.1/1'];
+      const gClassSel = document.getElementById('gradingClassroomSelect');
+      const sbClassSel = document.getElementById('scoreboardClassFilter');
+
+      gClassSel.innerHTML = classes.map(function (c) {
+        return '<option value="' + escapeHtml(c) + '">' + escapeHtml(c) + '</option>';
+      }).join('');
+      if (appState.activeClassroom && classes.indexOf(appState.activeClassroom) !== -1) {
+        gClassSel.value = appState.activeClassroom;
+      }
+
+      sbClassSel.innerHTML =
+        '<option value="">ทุกห้องเรียน</option>' +
+        classes.map(function (c) {
+          return '<option value="' + escapeHtml(c) + '">' + escapeHtml(c) + '</option>';
+        }).join('');
+      if (appState.activeClassroom) sbClassSel.value = appState.activeClassroom;
+
+      const assignSel = document.getElementById('gradingAssignmentSelect');
+      if (appState.assignments.length === 0) {
+        assignSel.innerHTML = '<option value="">-- ยังไม่มีชิ้นงาน --</option>';
+      } else {
+        assignSel.innerHTML = appState.assignments.map(function (a) {
+          return '<option value="' + escapeHtml(a.assignment_id) + '">[' + escapeHtml(a.assignment_id) + '] ' +
+            escapeHtml(a.title) + ' (เต็ม ' + escapeHtml(a.max_score) + ')</option>';
+        }).join('');
+        if (appState.activeAssignmentId) assignSel.value = appState.activeAssignmentId;
+      }
+    }
+
+    /* ======================== TAB 1: GRADING ======================== */
+    function renderGradingSummary() {
+      const counts = { 'ส่งแล้ว': 0, 'ส่งช้า': 0, 'ต้องแก้ไข': 0, 'ยังไม่ส่ง': 0 };
+      appState.gradingItems.forEach(function (i) {
+        if (counts[i.status] !== undefined) counts[i.status]++;
+        else counts['ยังไม่ส่ง']++;
+      });
+
+      const pills = [
+        { label: 'ส่งแล้ว', val: counts['ส่งแล้ว'], cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+        { label: 'ส่งช้า', val: counts['ส่งช้า'], cls: 'bg-amber-50 text-amber-700 border-amber-200' },
+        { label: 'ต้องแก้ไข', val: counts['ต้องแก้ไข'], cls: 'bg-sky-50 text-sky-700 border-sky-200' },
+        { label: 'ยังไม่ส่ง', val: counts['ยังไม่ส่ง'], cls: 'bg-rose-50 text-rose-700 border-rose-200' }
+      ];
+      document.getElementById('gradingSummaryPills').innerHTML = pills.map(function (p) {
+        return '<span class="px-2.5 py-1 rounded-full border ' + p.cls + '">' + p.label + ': <strong>' + p.val + '</strong></span>';
+      }).join('');
+
+      const a = appState.gradingAssignment;
+      const metaEl = document.getElementById('activeAssignmentMeta');
+      if (a) {
+        metaEl.innerHTML =
+          '<div class="flex flex-wrap items-center gap-2">' +
+            '<span class="px-2 py-0.5 rounded-md bg-teal-100 text-teal-800 font-semibold">' + escapeHtml(a.assignment_id) + '</span>' +
+            '<span class="font-medium text-slate-800">' + escapeHtml(a.title) + '</span>' +
+            '<span class="text-slate-400">•</span>' +
+            '<span>กำหนดส่ง: <strong class="text-slate-800">' + escapeHtml(a.due_date) + '</strong></span>' +
+          '</div>' +
+          '<div class="font-heading font-semibold text-teal-700">คะแนนเต็ม ' + escapeHtml(a.max_score) + ' คะแนน</div>';
+      } else {
+        metaEl.textContent = 'กรุณาสร้างชิ้นงานในแท็บ "จัดการชิ้นงาน" ก่อนตรวจให้คะแนน';
+      }
+    }
+
+    function renderGradingList() {
+      const q = String(document.getElementById('gradingSearch').value || '').trim().toLowerCase();
+      const maxScore = appState.gradingAssignment ? Number(appState.gradingAssignment.max_score) || 10 : 10;
+      const filtered = appState.gradingItems.filter(function (i) {
+        if (!q) return true;
+        return (
+          String(i.display_name || '').toLowerCase().indexOf(q) !== -1 ||
+          String(i.student_id || '').toLowerCase().indexOf(q) !== -1
+        );
+      });
+
+      const container = document.getElementById('gradingList');
+      if (filtered.length === 0) {
+        container.innerHTML =
+          '<div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-slate-500 text-sm">ไม่พบรายชื่อนักเรียนสำหรับชิ้นงานนี้</div>';
+        renderGradingSummary();
+        return;
+      }
+
+      container.innerHTML = filtered.map(function (item) {
+        const statusBtns = SUBMISSION_STATUS_DEFS.map(function (st) {
+          const active = item.status === st.key;
+          return (
+            '<button type="button" onclick="setItemStatus(\'' + escapeHtml(item.student_id) + '\', \'' + st.key + '\')" ' +
+            'class="status-pill px-2.5 py-1 rounded-xl border text-xs font-heading font-medium ' +
+            (active ? st.activeCls : st.idleCls) + '">' + st.label + '</button>'
+          );
+        }).join('');
+
+        return (
+          '<div class="bg-white rounded-2xl border border-slate-200 p-3.5 sm:p-4 shadow-xs space-y-2.5">' +
+            '<div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">' +
+              '<div class="flex items-center gap-3 min-w-0">' +
+                '<div class="w-9 h-9 rounded-xl bg-slate-100 text-slate-700 font-heading font-bold text-sm flex items-center justify-center shrink-0">' +
+                  escapeHtml(item.number) +
+                '</div>' +
+                '<div class="min-w-0">' +
+                  '<div class="font-heading font-semibold text-slate-900 text-sm sm:text-base truncate">' + escapeHtml(item.display_name) + '</div>' +
+                  '<div class="text-xs text-slate-500">รหัส ' + escapeHtml(item.student_id) + ' • ห้อง ' + escapeHtml(item.classroom) + '</div>' +
+                '</div>' +
+              '</div>' +
+              '<div class="flex flex-wrap items-center gap-2">' +
+                '<div class="flex flex-wrap gap-1.5">' + statusBtns + '</div>' +
+                '<div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1">' +
+                  '<span class="text-xs text-slate-500">คะแนน</span>' +
+                  '<input type="number" step="0.5" min="0" max="' + maxScore + '" value="' + escapeHtml(item.score) + '" ' +
+                  'oninput="setItemScore(\'' + escapeHtml(item.student_id) + '\', this.value)" ' +
+                  'class="w-16 text-center font-heading font-bold text-sm text-slate-900 bg-white border border-slate-300 rounded-lg px-1.5 py-0.5 focus:outline-none focus:ring-2 focus:ring-teal-500" />' +
+                  '<span class="text-xs text-slate-500">/ ' + maxScore + '</span>' +
+                '</div>' +
+              '</div>' +
+            '</div>' +
+            '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t border-slate-100">' +
+              '<input type="url" value="' + escapeHtml(item.work_link || '') + '" ' +
+              'oninput="setItemField(\'' + escapeHtml(item.student_id) + '\', \'work_link\', this.value)" ' +
+              'placeholder="🔗 ลิงก์ไฟล์งาน (Google Drive / Canva / Colab)..." ' +
+              'class="rounded-xl border border-slate-200 px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-teal-400" />' +
+              '<input type="text" value="' + escapeHtml(item.feedback || '') + '" ' +
+              'oninput="setItemField(\'' + escapeHtml(item.student_id) + '\', \'feedback\', this.value)" ' +
+              'placeholder="💬 ความเห็น / ฟีดแบ็กจากคุณครู..." ' +
+              'class="rounded-xl border border-slate-200 px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-teal-400" />' +
+            '</div>' +
+          '</div>'
+        );
+      }).join('');
+
+      renderGradingSummary();
+    }
+
+    function setItemStatus(studentId, status) {
+      const target = appState.gradingItems.find(function (i) { return i.student_id === studentId; });
+      if (!target) return;
+      target.status = status;
+      if (status === 'ยังไม่ส่ง') target.score = 0;
+      renderGradingList();
+    }
+
+    function setItemScore(studentId, val) {
+      const target = appState.gradingItems.find(function (i) { return i.student_id === studentId; });
+      if (!target) return;
+      const num = val === '' ? 0 : Number(val);
+      target.score = isNaN(num) ? 0 : num;
+      if (target.score > 0 && target.status === 'ยังไม่ส่ง') {
+        target.status = 'ส่งแล้ว';
+        renderGradingList();
+      }
+    }
+
+    function setItemField(studentId, field, value) {
+      const target = appState.gradingItems.find(function (i) { return i.student_id === studentId; });
+      if (target) target[field] = value;
+    }
+
+    function markAllSubmitted() {
+      const maxScore = appState.gradingAssignment ? Number(appState.gradingAssignment.max_score) || 10 : 10;
+      appState.gradingItems.forEach(function (item) {
+        if (item.status === 'ยังไม่ส่ง') {
+          item.status = 'ส่งแล้ว';
+          if (!item.score) item.score = maxScore;
+        }
+      });
+      renderGradingList();
+      showToast('อัปเดตสถานะเป็น "ส่งแล้ว" ครบทุกคน กรุณากดบันทึกคะแนน', false);
+    }
+
+    function loadGradingForSelection() {
+      const aid = document.getElementById('gradingAssignmentSelect').value;
+      const classroom = document.getElementById('gradingClassroomSelect').value;
+      appState.activeAssignmentId = aid;
+      appState.activeClassroom = classroom;
+      if (!aid) return;
+
+      if (appState.isGasEnv) {
+        google.script.run
+          .withSuccessHandler(function (res) {
+            if (!res || !res.ok) return;
+            appState.gradingAssignment = res.assignment;
+            appState.gradingItems = res.items || [];
+            renderGradingList();
+          })
+          .withFailureHandler(function (err) {
+            showToast('โหลดข้อมูลชิ้นงานไม่สำเร็จ: ' + err.message, true);
+          })
+          .apiGetScoresByAssignment(aid, classroom);
+      } else {
+        appState.gradingAssignment = appState.assignments.find(function (a) { return a.assignment_id === aid; }) || null;
+        renderGradingList();
+      }
+    }
+
+    function saveScoreBatch() {
+      if (!appState.activeAssignmentId) {
+        showToast('กรุณาเลือกชิ้นงานก่อนบันทึก', true);
+        return;
+      }
+      const maxScore = appState.gradingAssignment ? Number(appState.gradingAssignment.max_score) || 10 : 10;
+      for (let i = 0; i < appState.gradingItems.length; i++) {
+        const it = appState.gradingItems[i];
+        const sc = Number(it.score);
+        if (isNaN(sc) || sc < 0 || sc > maxScore) {
+          showToast('คะแนนของ ' + it.display_name + ' ต้องอยู่ระหว่าง 0 ถึง ' + maxScore, true);
+          return;
+        }
+      }
+
+      const btn = document.getElementById('btnSaveScores');
+      btn.disabled = true;
+      btn.innerHTML = '<span>⏳</span><span>กำลังบันทึก...</span>';
+
+      const payload = {
+        assignment_id: appState.activeAssignmentId,
+        classroom: appState.activeClassroom,
+        records: appState.gradingItems.map(function (it) {
+          return {
+            student_id: it.student_id,
+            full_name: it.display_name,
+            status: it.status,
+            score: Number(it.score) || 0,
+            work_link: it.work_link || '',
+            feedback: it.feedback || ''
+          };
+        })
+      };
+
+      if (appState.isGasEnv) {
+        google.script.run
+          .withSuccessHandler(function (res) {
+            btn.disabled = false;
+            btn.innerHTML = '<span>💾</span><span>บันทึกคะแนนทั้งหมด</span>';
+            if (res && res.gradingData) {
+              appState.gradingAssignment = res.gradingData.assignment;
+              appState.gradingItems = res.gradingData.items || [];
+            }
+            if (res && res.scoreboard) appState.scoreboard = res.scoreboard;
+            renderGradingList();
+            showToast('บันทึกคะแนนเก็บ ' + (res ? res.savedCount : 0) + ' คนเรียบร้อยแล้ว!', false);
+          })
+          .withFailureHandler(function (err) {
+            btn.disabled = false;
+            btn.innerHTML = '<span>💾</span><span>บันทึกคะแนนทั้งหมด</span>';
+            showToast('บันทึกไม่สำเร็จ: ' + err.message, true);
+          })
+          .apiSaveScoreBatch(payload);
+      } else {
+        setTimeout(function () {
+          btn.disabled = false;
+          btn.innerHTML = '<span>💾</span><span>บันทึกคะแนนทั้งหมด</span>';
+          showToast('โหมดตัวอย่าง: บันทึกคะแนน ' + payload.records.length + ' คนเรียบร้อย', false);
+        }, 300);
+      }
+    }
+
+    /* ======================== TAB 2: ASSIGNMENTS ======================== */
+    function renderAssignmentsGrid() {
+      const grid = document.getElementById('assignmentsGrid');
+      if (!appState.assignments || appState.assignments.length === 0) {
+        grid.innerHTML =
+          '<div class="col-span-full bg-white rounded-2xl border border-slate-200 p-8 text-center text-slate-400 text-sm">ยังไม่มีชิ้นงาน กดปุ่ม "สร้างชิ้นงานใหม่" ด้านบนเพื่อเริ่มต้น</div>';
+        return;
+      }
+
+      grid.innerHTML = appState.assignments.map(function (a) {
+        const statusCls =
+          a.status === 'เปิดรับส่ง'
+            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+            : 'bg-slate-100 text-slate-600 border-slate-200';
+        return (
+          '<div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs flex flex-col justify-between gap-3">' +
+            '<div>' +
+              '<div class="flex items-center justify-between gap-2">' +
+                '<span class="font-mono text-xs font-bold px-2 py-0.5 rounded-lg bg-teal-50 text-teal-700 border border-teal-200">' + escapeHtml(a.assignment_id) + '</span>' +
+                '<span class="text-[11px] px-2 py-0.5 rounded-full border ' + statusCls + '">' + escapeHtml(a.status) + '</span>' +
+              '</div>' +
+              '<h3 class="font-heading font-semibold text-slate-900 text-base mt-2.5">' + escapeHtml(a.title) + '</h3>' +
+              '<p class="text-xs text-slate-500 mt-1 line-clamp-2">' + escapeHtml(a.description || 'ไม่มีคำอธิบายเพิ่มเติม') + '</p>' +
+              '<div class="flex flex-wrap items-center gap-2 mt-3 text-xs text-slate-600">' +
+                '<span class="px-2 py-0.5 rounded bg-slate-100">🏫 ' + escapeHtml(a.classroom) + '</span>' +
+                '<span class="px-2 py-0.5 rounded bg-slate-100">📅 ส่ง ' + escapeHtml(a.due_date) + '</span>' +
+                '<span class="px-2 py-0.5 rounded bg-amber-50 text-amber-800 font-semibold">⭐ เต็ม ' + escapeHtml(a.max_score) + '</span>' +
+              '</div>' +
+            '</div>' +
+            '<div class="flex items-center justify-between gap-2 pt-3 border-t border-slate-100">' +
+              '<button type="button" onclick="jumpToGradeAssignment(\'' + escapeHtml(a.assignment_id) + '\')" class="text-xs font-heading font-semibold text-theme hover:underline">📝 ไปตรวจให้คะแนน →</button>' +
+              '<button type="button" onclick="confirmDeleteAssignment(\'' + escapeHtml(a.assignment_id) + '\', \'' + escapeHtml(a.title) + '\')" class="text-xs text-rose-600 hover:bg-rose-50 px-2 py-1 rounded-lg">ลบ</button>' +
+            '</div>' +
+          '</div>'
+        );
+      }).join('');
+    }
+
+    function jumpToGradeAssignment(assignmentId) {
+      appState.activeAssignmentId = assignmentId;
+      document.getElementById('gradingAssignmentSelect').value = assignmentId;
+      switchTab('grading');
+      loadGradingForSelection();
+    }
+
+    function openAddAssignmentModal() {
+      document.getElementById('newAssignClass').value = appState.activeClassroom || 'ม.1/1';
+      document.getElementById('newAssignDue').value = new Date().toISOString().slice(0, 10);
+      document.getElementById('addAssignmentModal').classList.remove('hidden');
+    }
+
+    function closeAddAssignmentModal() {
+      document.getElementById('addAssignmentModal').classList.add('hidden');
+      document.getElementById('addAssignmentForm').reset();
+    }
+
+    function submitCreateAssignment(e) {
+      e.preventDefault();
+      const payload = {
+        assignment_id: document.getElementById('newAssignId').value.trim(),
+        classroom: document.getElementById('newAssignClass').value.trim(),
+        title: document.getElementById('newAssignTitle').value.trim(),
+        due_date: document.getElementById('newAssignDue').value,
+        max_score: Number(document.getElementById('newAssignMax').value) || 10,
+        category: document.getElementById('newAssignCategory').value,
+        status: 'เปิดรับส่ง',
+        description: document.getElementById('newAssignDesc').value.trim()
+      };
+
+      const btn = document.getElementById('btnSubmitAssignment');
+      btn.disabled = true;
+      btn.textContent = 'กำลังบันทึก...';
+
+      if (appState.isGasEnv) {
+        google.script.run
+          .withSuccessHandler(function (res) {
+            btn.disabled = false;
+            btn.textContent = 'บันทึกชิ้นงาน';
+            if (res && res.assignments) appState.assignments = res.assignments;
+            if (res && res.scoreboard) appState.scoreboard = res.scoreboard;
+            populateSelectors();
+            closeAddAssignmentModal();
+            renderAssignmentsGrid();
+            showToast('สร้างชิ้นงาน "' + payload.title + '" สำเร็จ!', false);
+          })
+          .withFailureHandler(function (err) {
+            btn.disabled = false;
+            btn.textContent = 'บันทึกชิ้นงาน';
+            showToast('สร้างชิ้นงานไม่สำเร็จ: ' + err.message, true);
+          })
+          .apiCreateAssignment(payload);
+      } else {
+        btn.disabled = false;
+        btn.textContent = 'บันทึกชิ้นงาน';
+        payload.assignment_id = payload.assignment_id || 'HW' + String(appState.assignments.length + 1).padStart(2, '0');
+        appState.assignments.push(payload);
+        populateSelectors();
+        closeAddAssignmentModal();
+        renderAssignmentsGrid();
+        showToast('โหมดตัวอย่าง: เพิ่มชิ้นงานแล้ว', false);
+      }
+    }
+
+    function confirmDeleteAssignment(assignmentId, title) {
+      if (!confirm('ยืนยันการลบชิ้นงาน "' + title + '" (' + assignmentId + ')?')) return;
+      if (appState.isGasEnv) {
+        google.script.run
+          .withSuccessHandler(function (res) {
+            if (res && res.assignments) appState.assignments = res.assignments;
+            if (res && res.scoreboard) appState.scoreboard = res.scoreboard;
+            populateSelectors();
+            renderAssignmentsGrid();
+            showToast('ลบชิ้นงานเรียบร้อยแล้ว', false);
+          })
+          .withFailureHandler(function (err) {
+            showToast('ลบชิ้นงานไม่สำเร็จ: ' + err.message, true);
+          })
+          .apiDeleteAssignment(assignmentId);
+      } else {
+        appState.assignments = appState.assignments.filter(function (a) { return a.assignment_id !== assignmentId; });
+        populateSelectors();
+        renderAssignmentsGrid();
+        showToast('โหมดตัวอย่าง: ลบชิ้นงานแล้ว', false);
+      }
+    }
+
+    /* ======================== TAB 3: SCOREBOARD ======================== */
+    function refreshScoreboard() {
+      const classroom = document.getElementById('scoreboardClassFilter').value;
+      if (appState.isGasEnv) {
+        google.script.run
+          .withSuccessHandler(function (res) {
+            if (res && res.ok) {
+              appState.scoreboard = res;
+              renderScoreboardView();
+            }
+          })
+          .withFailureHandler(function (err) {
+            showToast('โหลดตารางคะแนนไม่สำเร็จ: ' + err.message, true);
+          })
+          .apiGetScoreboard(classroom);
+      } else {
+        renderScoreboardView();
+      }
+    }
+
+    function renderScoreboardView() {
+      const sb = appState.scoreboard;
+      if (!sb) return;
+
+      document.getElementById('kpiSbStudents').textContent = sb.totalStudents || 0;
+      document.getElementById('kpiSbAssignments').textContent = 'ชิ้นงานทั้งหมด ' + (sb.totalAssignments || 0) + ' งาน';
+      document.getElementById('kpiSbAvg').textContent = sb.averageScore || 0;
+      document.getElementById('kpiSbMax').textContent = 'เต็ม ' + (sb.totalMaxScore || 0) + ' คะแนน (' + (sb.averagePercent || 0) + '%)';
+      document.getElementById('kpiSbSubmitRate').textContent = (sb.submissionRate || 0) + '%';
+      document.getElementById('kpiSbMissing').textContent = sb.studentsWithMissingCount || 0;
+      document.getElementById('sbSubjectTag').textContent = 'รายวิชา: ' + (sb.subjectName || '-');
+
+      // Missing work alerts
+      const alertPanel = document.getElementById('missingAlertPanel');
+      if (Array.isArray(sb.missingWorkAlerts) && sb.missingWorkAlerts.length > 0) {
+        alertPanel.classList.remove('hidden');
+        document.getElementById('missingAlertList').innerHTML = sb.missingWorkAlerts.map(function (st) {
+          const tags = (st.missingAssignments || []).map(function (m) {
+            return '<span class="px-2 py-0.5 rounded bg-rose-100 text-rose-700 text-[11px] font-medium">' + escapeHtml(m.assignment_id) + '</span>';
+          }).join(' ');
+          return (
+            '<div class="bg-white rounded-xl border border-amber-200 p-3 flex items-center justify-between gap-2">' +
+              '<div class="min-w-0">' +
+                '<div class="font-heading font-semibold text-sm text-slate-900 truncate">' + escapeHtml(st.display_name) + '</div>' +
+                '<div class="flex flex-wrap gap-1 mt-1">' + tags + '</div>' +
+              '</div>' +
+              '<span class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800 font-heading font-bold text-xs shrink-0">' +
+                'ค้าง ' + (st.missingAssignments ? st.missingAssignments.length : st.missingCount) + ' งาน' +
+              '</span>' +
+            '</div>'
+          );
+        }).join('');
+      } else {
+        alertPanel.classList.add('hidden');
+      }
+
+      // Scoreboard table
+      const tbody = document.getElementById('scoreboardTbody');
+      if (!sb.studentRows || sb.studentRows.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" class="px-4 py-6 text-center text-slate-400">ยังไม่มีข้อมูลคะแนน</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = sb.studentRows.map(function (st) {
+        const barCls = st.percentage >= 70 ? 'bg-emerald-500' : st.percentage >= 50 ? 'bg-amber-500' : 'bg-rose-500';
+        const rowBg = st.hasMissingWork ? 'bg-amber-50/35' : '';
+        return (
+          '<tr class="' + rowBg + '">' +
+            '<td class="px-4 py-3 font-medium text-slate-600">' + escapeHtml(st.number) + '</td>' +
+            '<td class="px-4 py-3 font-medium text-slate-900">' +
+              escapeHtml(st.display_name) +
+              (st.hasMissingWork ? ' <span class="ml-1 text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-semibold">มีงานค้าง</span>' : '') +
+            '</td>' +
+            '<td class="px-3 py-3 text-center font-semibold text-emerald-700">' + st.submittedCount + ' / ' + st.totalAssignments + '</td>' +
+            '<td class="px-3 py-3 text-center font-semibold ' + (st.missingCount > 0 ? 'text-rose-600' : 'text-slate-400') + '">' + st.missingCount + '</td>' +
+            '<td class="px-3 py-3 text-center font-heading font-bold text-slate-900">' + st.totalScore + ' / ' + st.totalMaxScore + '</td>' +
+            '<td class="px-4 py-3">' +
+              '<div class="flex items-center gap-2">' +
+                '<div class="flex-1 bg-slate-100 rounded-full h-2.5 overflow-hidden">' +
+                  '<div class="h-full ' + barCls + '" style="width:' + Math.min(100, st.percentage) + '%"></div>' +
+                '</div>' +
+                '<span class="text-xs font-semibold w-12 text-right text-slate-700">' + st.percentage + '%</span>' +
+              '</div>' +
+            '</td>' +
+          '</tr>'
+        );
+      }).join('');
+    }
+
+    /* ======================== TAB 4: SETTINGS ======================== */
+    function renderSettingsForm() {
+      const form = document.getElementById('settingsForm');
+      if (!appState.settingsList || appState.settingsList.length === 0) {
+        form.innerHTML = '<div class="text-sm text-slate-400">ไม่พบข้อมูลการตั้งค่า</div>';
+        return;
+      }
+
+      form.innerHTML = appState.settingsList.map(function (item) {
+        let inputHtml = '';
+        if (item.key === 'PRIMARY_COLOR') {
+          inputHtml =
+            '<div class="flex items-center gap-2">' +
+              '<input type="color" id="colorPickerPreview" value="' + escapeHtml(item.value || '#0F766E') + '" ' +
+              'oninput="previewPrimaryColor(this.value)" class="w-11 h-10 rounded-xl border border-slate-300 cursor-pointer p-0.5 bg-white" />' +
+              '<input type="text" data-setting-key="PRIMARY_COLOR" id="settingInput-PRIMARY_COLOR" value="' + escapeHtml(item.value) + '" ' +
+              'oninput="previewPrimaryColor(this.value)" class="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono" />' +
+            '</div>';
+        } else if (item.key === 'SEMESTER') {
+          inputHtml =
+            '<select data-setting-key="SEMESTER" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">' +
+              ['1', '2', 'ฤดูร้อน'].map(function (opt) {
+                return '<option value="' + opt + '"' + (item.value === opt ? ' selected' : '') + '>' + opt + '</option>';
+              }).join('') +
+            '</select>';
+        } else if (item.key === 'ALLOW_PUBLIC' || item.key === 'ALLOW_LATE_SUBMISSION') {
+          inputHtml =
+            '<select data-setting-key="' + escapeHtml(item.key) + '" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">' +
+              '<option value="TRUE"' + (String(item.value).toUpperCase() !== 'FALSE' ? ' selected' : '') + '>TRUE (เปิดใช้งาน)</option>' +
+              '<option value="FALSE"' + (String(item.value).toUpperCase() === 'FALSE' ? ' selected' : '') + '>FALSE (ปิดใช้งาน)</option>' +
+            '</select>';
+        } else if (item.key === 'MAX_TOTAL_SCORE') {
+          inputHtml =
+            '<input type="number" min="1" max="1000" data-setting-key="MAX_TOTAL_SCORE" value="' + escapeHtml(item.value || '100') + '" ' +
+            'class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />';
+        } else {
+          inputHtml =
+            '<input type="text" data-setting-key="' + escapeHtml(item.key) + '" value="' + escapeHtml(item.value) + '" ' +
+            'class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />';
+        }
+
+        return (
+          '<div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">' +
+            '<div class="flex items-center justify-between gap-2 mb-1">' +
+              '<label class="font-heading text-xs sm:text-sm font-semibold text-slate-800">' + escapeHtml(item.label) + '</label>' +
+              '<span class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-slate-200 text-slate-600">' + escapeHtml(item.key) + '</span>' +
+            '</div>' +
+            inputHtml +
+            '<p class="text-[11px] text-slate-500 mt-1.5">' + escapeHtml(item.description) + '</p>' +
+          '</div>'
+        );
+      }).join('');
+    }
+
+    function previewPrimaryColor(val) {
+      if (/^#[0-9A-Fa-f]{6}$/.test(val)) {
+        document.documentElement.style.setProperty('--primary-color', val);
+        const picker = document.getElementById('colorPickerPreview');
+        const input = document.getElementById('settingInput-PRIMARY_COLOR');
+        if (picker && picker.value.toLowerCase() !== val.toLowerCase()) picker.value = val;
+        if (input && input.value !== val) input.value = val;
+      }
+    }
+
+    function saveSettingsForm() {
+      const inputs = document.querySelectorAll('[data-setting-key]');
+      const updates = {};
+      inputs.forEach(function (el) {
+        updates[el.getAttribute('data-setting-key')] = el.value;
+      });
+
+      const btn = document.getElementById('btnSaveSettings');
+      btn.disabled = true;
+      btn.textContent = '⏳ กำลังบันทึก...';
+
+      if (appState.isGasEnv) {
+        google.script.run
+          .withSuccessHandler(function (res) {
+            btn.disabled = false;
+            btn.textContent = '💾 บันทึกการตั้งค่า';
+            if (res && res.settingsList) appState.settingsList = res.settingsList;
+            if (res && res.config) applyConfigToUI(res.config);
+            showToast('บันทึกการตั้งค่าลงชีต "ตั้งค่า" เรียบร้อยแล้ว!', false);
+          })
+          .withFailureHandler(function (err) {
+            btn.disabled = false;
+            btn.textContent = '💾 บันทึกการตั้งค่า';
+            showToast('บันทึกการตั้งค่าไม่สำเร็จ: ' + err.message, true);
+          })
+          .apiUpdateSettings(updates);
+      } else {
+        btn.disabled = false;
+        btn.textContent = '💾 บันทึกการตั้งค่า';
+        appState.settingsList.forEach(function (item) {
+          if (updates[item.key] !== undefined) item.value = updates[item.key];
+        });
+        applyConfigToUI({
+          appTitle: updates.APP_TITLE,
+          schoolName: updates.SCHOOL_NAME,
+          logoUrl: updates.LOGO_URL,
+          primaryColor: updates.PRIMARY_COLOR,
+          academicYear: updates.ACADEMIC_YEAR,
+          semester: updates.SEMESTER,
+          teacherName: updates.TEACHER_NAME,
+          footerText: updates.FOOTER_TEXT,
+          allowPublic: String(updates.ALLOW_PUBLIC).toUpperCase() !== 'FALSE',
+          subjectName: updates.SUBJECT_NAME,
+          maxTotalScore: Number(updates.MAX_TOTAL_SCORE) || 100
+        });
+        showToast('โหมดตัวอย่าง: บันทึกการตั้งค่าเรียบร้อย', false);
+      }
+    }
+
+    function runAutoSetupFromUI() {
+      if (!appState.isGasEnv) {
+        showToast('โหมดตัวอย่าง: ตรวจสอบโครงสร้าง 4 ชีตเรียบร้อย', false);
+        return;
+      }
+      google.script.run
+        .withSuccessHandler(function (res) {
+          if (res && res.bootstrap) handleBootstrapData(res.bootstrap);
+          showToast('ตรวจสอบและสร้างชีตอัตโนมัติเรียบร้อยแล้ว!', false);
+        })
+        .withFailureHandler(function (err) {
+          showToast('เกิดข้อผิดพลาด: ' + err.message, true);
+        })
+        .apiRunSetup();
+    }
+
+    /* ======================== BOOTSTRAP ======================== */
+    function handleBootstrapData(res) {
+      if (!res || !res.ok) {
+        document.getElementById('loadingBanner').innerHTML =
+          '<div class="bg-rose-50 border border-rose-200 rounded-2xl p-6 text-center text-rose-700 text-sm">' +
+          '❌ ไม่ได้รับข้อมูลตอบกลับจากเซิร์ฟเวอร์ Google Apps Script กรุณารีเฟรชหน้าใหม่อีกครั้ง</div>';
+        return;
+      }
+
+      document.getElementById('loadingBanner').classList.add('hidden');
+      document.getElementById('appMain').classList.remove('hidden');
+
+      appState.settingsList = res.settingsList || [];
+      appState.classrooms = res.classrooms || ['ม.1/1'];
+      appState.students = res.students || [];
+      appState.assignments = res.assignments || [];
+      appState.activeClassroom = res.activeClassroom || appState.classrooms[0];
+      appState.activeAssignmentId = res.activeAssignmentId || (appState.assignments[0] ? appState.assignments[0].assignment_id : '');
+      appState.gradingAssignment = (res.gradingData && res.gradingData.assignment) || appState.assignments[0] || null;
+      appState.gradingItems = (res.gradingData && res.gradingData.items) || [];
+      appState.scoreboard = res.scoreboard || null;
+
+      applyConfigToUI(res.config);
+      populateSelectors();
+      renderGradingList();
+    }
+
+    function initApp() {
+      if (appState.isGasEnv) {
+        google.script.run
+          .withSuccessHandler(handleBootstrapData)
+          .withFailureHandler(function (err) {
+            document.getElementById('loadingBanner').innerHTML =
+              '<div class="bg-rose-50 border border-rose-200 rounded-2xl p-6 text-center text-rose-700 text-sm">' +
+              '❌ ไม่สามารถโหลดข้อมูลจาก Google Sheets ได้: ' + escapeHtml(err && err.message ? err.message : err) +
+              '</div>';
+          })
+          .apiGetBootstrapData();
+      } else {
+        // โหมดตัวอย่างสำหรับทดสอบและแสดงตัวอย่างสดบน KruHub
+        const demoAssignments = [
+          { assignment_id: 'HW01', title: 'ใบงานที่ 1 ผังงานอัลกอริทึมเบื้องต้น', classroom: 'ม.1/1', due_date: '2027-01-12', max_score: 10, category: 'ใบงาน', status: 'เปิดรับส่ง', description: 'วาดผังงาน Flowchart แสดงลำดับขั้นตอนการแก้ปัญหาในชีวิตประจำวัน 1 สถานการณ์' },
+          { assignment_id: 'HW02', title: 'แบบฝึกหัดการเขียนโค้ด Python พื้นฐาน', classroom: 'ม.1/1', due_date: '2027-01-19', max_score: 20, category: 'ปฏิบัติ', status: 'เปิดรับส่ง', description: 'เขียนโปรแกรมรับค่าตัวเลขและคำนวณเกรดอย่างง่าย พร้อมแนบลิงก์ Colab' },
+          { assignment_id: 'HW03', title: 'โครงงานย่อย: ออกแบบสื่ออินโฟกราฟิกปลอดภัยไซเบอร์', classroom: 'ม.1/1', due_date: '2027-01-28', max_score: 20, category: 'ชิ้นงาน/โครงงาน', status: 'เปิดรับส่ง', description: 'ออกแบบอินโฟกราฟิก 1 หน้า เกี่ยวกับการป้องกันภัยคุกคามออนไลน์' }
+        ];
+        const demoGradingItems = [
+          { student_id: '67001', number: 1, display_name: 'ด.ช.ธนกฤต ใจดี', classroom: 'ม.1/1', status: 'ส่งแล้ว', score: 9, work_link: 'https://drive.google.com/file/d/sample-hw01-1', feedback: 'เขียนผังงานชัดเจน สัญลักษณ์ถูกต้อง' },
+          { student_id: '67002', number: 2, display_name: 'ด.ช.ปวริศร์ รักเรียน', classroom: 'ม.1/1', status: 'ส่งแล้ว', score: 10, work_link: 'https://drive.google.com/file/d/sample-hw01-2', feedback: 'ยอดเยี่ยม ครบถ้วนทุกเงื่อนไข' },
+          { student_id: '67003', number: 3, display_name: 'ด.ช.ภูมิพัฒน์ สุขสันต์', classroom: 'ม.1/1', status: 'ยังไม่ส่ง', score: 0, work_link: '', feedback: 'แจ้งติดตามส่งงานในคาบถัดไป' },
+          { student_id: '67004', number: 4, display_name: 'ด.ญ.ณัฐธิดา ศรีสวัสดิ์', classroom: 'ม.1/1', status: 'ส่งแล้ว', score: 9.5, work_link: 'https://drive.google.com/file/d/sample-hw01-4', feedback: 'จัดรูปแบบสวยงาม อ่านง่าย' },
+          { student_id: '67005', number: 5, display_name: 'ด.ญ.พิมพ์ชนก มั่นคง', classroom: 'ม.1/1', status: 'ส่งช้า', score: 8, work_link: 'https://drive.google.com/file/d/sample-hw01-5', feedback: 'ส่งหลังกำหนด 1 วัน เนื้อหาครบดี' },
+          { student_id: '67006', number: 6, display_name: 'ด.ญ.อริสรา แก้วใส', classroom: 'ม.1/1', status: 'ต้องแก้ไข', score: 6, work_link: 'https://drive.google.com/file/d/sample-hw01-6', feedback: 'เพิ่มลูกศรทิศทางการตัดสินใจ (Decision)' }
+        ];
+        handleBootstrapData({
+          ok: true,
+          config: {
+            appTitle: 'ระบบส่งงานออนไลน์และตรวจให้คะแนนเก็บ',
+            schoolName: 'โรงเรียนตัวอย่างวิทยาคม',
+            logoUrl: '',
+            primaryColor: '#0F766E',
+            academicYear: '2570',
+            semester: '1',
+            teacherName: 'คุณครูประจำวิชาวิทยาการคำนวณ',
+            footerText: 'KruHub • พัฒนาโดย ว่าที่ร้อยตรีศนิศิขรินทร์ ประหารภาพ | แจกฟรีเพื่อการศึกษา ห้ามนำไปซื้อ-ขาย',
+            allowPublic: true,
+            subjectName: 'วิทยาการคำนวณ ม.1',
+            maxTotalScore: 100,
+            allowLateSubmission: true
+          },
+          settingsList: [
+            { key: 'APP_TITLE', label: 'ชื่อเว็บแอพ', value: 'ระบบส่งงานออนไลน์และตรวจให้คะแนนเก็บ', description: 'ชื่อที่แสดงบนหัวเว็บและเอกสารรายงาน' },
+            { key: 'SCHOOL_NAME', label: 'ชื่อโรงเรียน/สถานศึกษา', value: 'โรงเรียนตัวอย่างวิทยาคม', description: 'ชื่อโรงเรียนที่แสดงในหน้าหลัก' },
+            { key: 'LOGO_URL', label: 'ลิงก์รูปภาพโลโก้โรงเรียน', value: '', description: 'URL รูปโลโก้ PNG/JPG' },
+            { key: 'PRIMARY_COLOR', label: 'สีหลักของธีม (Hex)', value: '#0F766E', description: 'ปรับสีธีมได้ทันทีแบบเรียลไทม์' },
+            { key: 'ACADEMIC_YEAR', label: 'ปีการศึกษา', value: '2570', description: 'ปีการศึกษา พ.ศ.' },
+            { key: 'SEMESTER', label: 'ภาคเรียน', value: '1', description: 'ภาคเรียนปัจจุบัน' },
+            { key: 'TEACHER_NAME', label: 'ชื่อครูผู้รับผิดชอบ', value: 'คุณครูประจำวิชาวิทยาการคำนวณ', description: 'ชื่อครูผู้สอน' },
+            { key: 'FOOTER_TEXT', label: 'ข้อความส่วนท้ายเว็บ', value: 'KruHub • พัฒนาโดย ว่าที่ร้อยตรีศนิศิขรินทร์ ประหารภาพ | แจกฟรีเพื่อการศึกษา ห้ามนำไปซื้อ-ขาย', description: 'ข้อความส่วนท้าย' },
+            { key: 'ALLOW_PUBLIC', label: 'เปิดใช้งานแบบสาธารณะ', value: 'TRUE', description: 'TRUE = เปิด, FALSE = ปิด' },
+            { key: 'SUBJECT_NAME', label: 'ชื่อรายวิชา', value: 'วิทยาการคำนวณ ม.1', description: 'ชื่อรายวิชาบนหัวเว็บและรายงานคะแนนเก็บ' },
+            { key: 'MAX_TOTAL_SCORE', label: 'คะแนนเก็บรวมสูงสุด', value: '100', description: 'คะแนนเก็บเต็มรวมตลอดภาคเรียน' },
+            { key: 'ALLOW_LATE_SUBMISSION', label: 'อนุญาตให้ส่งงานล่าช้า', value: 'TRUE', description: 'รองรับการให้คะแนนงานที่ส่งหลังกำหนด' }
+          ],
+          classrooms: ['ม.1/1'],
+          activeClassroom: 'ม.1/1',
+          activeAssignmentId: 'HW01',
+          assignments: demoAssignments,
+          gradingData: { ok: true, assignment: demoAssignments[0], items: demoGradingItems },
+          scoreboard: {
+            ok: true,
+            subjectName: 'วิทยาการคำนวณ ม.1',
+            totalStudents: 6,
+            totalAssignments: 3,
+            totalMaxScore: 50,
+            averageScore: 37.8,
+            averagePercent: 75.6,
+            submissionRate: 77.8,
+            studentsWithMissingCount: 2,
+            missingWorkAlerts: [
+              { display_name: 'ด.ช.ภูมิพัฒน์ สุขสันต์', missingCount: 2, missingAssignments: [{ assignment_id: 'HW01' }, { assignment_id: 'HW02' }] },
+              { display_name: 'ด.ญ.อริสรา แก้วใส', missingCount: 1, missingAssignments: [{ assignment_id: 'HW01 (ต้องแก้ไข)' }] }
+            ],
+            studentRows: [
+              { number: 1, display_name: 'ด.ช.ธนกฤต ใจดี', submittedCount: 3, totalAssignments: 3, missingCount: 0, totalScore: 45, totalMaxScore: 50, percentage: 90, hasMissingWork: false },
+              { number: 2, display_name: 'ด.ช.ปวริศร์ รักเรียน', submittedCount: 3, totalAssignments: 3, missingCount: 0, totalScore: 48, totalMaxScore: 50, percentage: 96, hasMissingWork: false },
+              { number: 3, display_name: 'ด.ช.ภูมิพัฒน์ สุขสันต์', submittedCount: 1, totalAssignments: 3, missingCount: 2, totalScore: 16, totalMaxScore: 50, percentage: 32, hasMissingWork: true },
+              { number: 4, display_name: 'ด.ญ.ณัฐธิดา ศรีสวัสดิ์', submittedCount: 3, totalAssignments: 3, missingCount: 0, totalScore: 46.5, totalMaxScore: 50, percentage: 93, hasMissingWork: false },
+              { number: 5, display_name: 'ด.ญ.พิมพ์ชนก มั่นคง', submittedCount: 3, totalAssignments: 3, missingCount: 0, totalScore: 40, totalMaxScore: 50, percentage: 80, hasMissingWork: false },
+              { number: 6, display_name: 'ด.ญ.อริสรา แก้วใส', submittedCount: 2, totalAssignments: 3, missingCount: 1, totalScore: 31, totalMaxScore: 50, percentage: 62, hasMissingWork: true }
+            ]
+          }
+        });
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>

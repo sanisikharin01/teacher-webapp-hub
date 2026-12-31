@@ -14,16 +14,22 @@ import {
   Play,
   Sparkles,
 } from 'lucide-react';
-import type { WebAppItem } from '../types/catalog';
+import type { ProjectInfo, WebAppItem } from '../types/catalog';
 import { STATUS_META } from '../utils/catalogHelpers';
 
 interface KpiSummaryProps {
   apps: WebAppItem[];
   totalMonths: number;
+  project?: ProjectInfo;
   onSelectApp: (app: WebAppItem) => void;
 }
 
-export function KpiSummary({ apps, totalMonths, onSelectApp }: KpiSummaryProps) {
+export function KpiSummary({ apps, totalMonths, project, onSelectApp }: KpiSummaryProps) {
+  const appsPerWeek = project?.appsPerWeek || 2;
+  const releaseDaysText =
+    project?.releaseDays && project.releaseDays.length > 0
+      ? project.releaseDays.join(' & ')
+      : 'จันทร์ & พฤหัสบดี';
   const total = apps.length;
   const completedList = apps.filter((a) => a.status === 'completed');
   const inProgressList = apps.filter((a) => a.status === 'in_progress');
@@ -70,7 +76,7 @@ export function KpiSummary({ apps, totalMonths, onSelectApp }: KpiSummaryProps) 
             </div>
           </div>
           <p className="mt-3 text-xs text-slate-500">
-            ครอบคลุมแผนการพัฒนา {totalMonths} เดือน (สัปดาห์ละ 1 เว็บแอพ)
+            ครอบคลุมแผนการพัฒนา {totalMonths} เดือน (สัปดาห์ละ {appsPerWeek} เว็บแอพ • {releaseDaysText})
           </p>
         </div>
 

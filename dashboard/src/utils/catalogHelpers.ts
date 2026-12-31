@@ -1,6 +1,13 @@
-import type { AppStatus, CatalogData, SettingsStandard, WebAppItem } from '../types/catalog';
+import type {
+  AppStatus,
+  CatalogData,
+  IdeaBankData,
+  SettingsStandard,
+  WebAppItem,
+} from '../types/catalog';
 
 export const LIVE_API_STORAGE_KEY = 'teacher_webapp_hub_live_json_url';
+export const USER_IDEAS_STORAGE_KEY = 'kruhub_user_ideas';
 
 export interface StatusMeta {
   key: AppStatus;
@@ -168,6 +175,7 @@ export function validateCatalogPayload(raw: unknown): CatalogData {
       sheets: Array.isArray(app.sheets) ? app.sheets : ['ตั้งค่า'],
       customSettingsKeys: Array.isArray(app.customSettingsKeys) ? app.customSettingsKeys : [],
       setupSteps: Array.isArray(app.setupSteps) ? app.setupSteps : [],
+      releaseDay: typeof app.releaseDay === 'string' ? app.releaseDay : undefined,
       previewImage: typeof app.previewImage === 'string' ? app.previewImage : '',
       previewGallery: Array.isArray(app.previewGallery) ? app.previewGallery : [],
       demoUrl: typeof app.demoUrl === 'string' ? app.demoUrl : '',
@@ -185,6 +193,36 @@ export function validateCatalogPayload(raw: unknown): CatalogData {
     project: candidate.project,
     months: candidate.months,
     apps: normalizedApps,
+  };
+}
+
+export const FALLBACK_IDEA_BANK: IdeaBankData = {
+  meta: {
+    strategistAgent: 'idea-strategist',
+    cadenceTarget: 'สัปดาห์ละ 2 เว็บแอพ (จันทร์ & พฤหัสบดี)',
+    lastBrainstormedAt: '2026-12-31T04:33:00Z',
+    scoringCriteria:
+      'คำนวณจาก ผลกระทบต่อครู (40%) + ความต้องการใช้งานจริง (35%) + ความเหมาะสมกับ Google Sheets & Apps Script (25%)',
+    totalIdeas: 0,
+  },
+  ideas: [],
+};
+
+export function validateIdeaBankPayload(raw: unknown): IdeaBankData {
+  if (!raw || typeof raw !== 'object') {
+    return FALLBACK_IDEA_BANK;
+  }
+  const candidate = raw as Partial<IdeaBankData>;
+  if (!Array.isArray(candidate.ideas)) {
+    return FALLBACK_IDEA_BANK;
+  }
+  return {
+    meta: {
+      ...FALLBACK_IDEA_BANK.meta,
+      ...(candidate.meta ?? {}),
+      totalIdeas: candidate.ideas.length,
+    },
+    ideas: candidate.ideas,
   };
 }
 

@@ -1,34 +1,46 @@
-# คลังเว็บแอพแจกครู (Teacher Web App Factory & Hub)
+# KruHub — คลังเว็บแอพแจกครูฟรี (Teacher Web App Factory & Hub)
 
-โครงการพัฒนาเว็บแอพพลิเคชันทางการศึกษาแจกฟรีสำหรับคุณครู **สัปดาห์ละ 1 เว็บแอพ** โดยใช้โครงสร้างมาตรฐาน **Google Sheets + Google Apps Script** (มีฟังก์ชันสร้างชีตและหัวตารางอัตโนมัติ + ชีต `ตั้งค่า` กลาง) พร้อมปฏิทินแผนการพัฒนารายเดือน ระบบแบ่งงาน SubAgent และหน้าแดชบอร์ดหลัก
+> **ผู้พัฒนาระบบ:** ว่าที่ร้อยตรีศนิศิขรินทร์ ประหารภาพ  
+> **ลิขสิทธิ์:** สงวนลิขสิทธิ์ © ว่าที่ร้อยตรีศนิศิขรินทร์ ประหารภาพ — **แจกฟรีเพื่อการศึกษา ห้ามนำไปซื้อ-ขาย หรือจำหน่ายเชิงพาณิชย์โดยเด็ดขาด**
 
-## โครงสร้างโปรเจกต์
+โรงงานผลิตเว็บแอพทางการศึกษาอัตโนมัติแจกฟรีสำหรับคุณครู **สัปดาห์ละ 2 เว็บแอพ (ทุกวันจันทร์ & วันพฤหัสบดี — 24 แอพ/ไตรมาส)** ด้วยโครงสร้างมาตรฐาน **Google Sheets + Google Apps Script** (สร้างชีตและหัวตารางอัตโนมัติ + ชีต `ตั้งค่า` กลาง 9 คีย์) ขับเคลื่อนด้วย **6 SubAgents อัตโนมัติ** พร้อมระบบตรวจรับความพร้อม Deploy 6 ด่าน (`qa:gas`), ห้องคิดค้นไอเดีย (`Idea Lab`), และเว็บแดชบอร์ดหลักบน Cloudflare Pages
 
-- `data/` — ไฟล์ข้อมูลกลาง `catalog.json` (ปฏิทิน 12 สัปดาห์ Q1 2570) และ `settings-standard.json` (สเปกชีต `ตั้งค่า` มาตรฐาน 9 คีย์)
-- `templates/gas-core/` — Core Apps Script Engine (`CoreSetup.gs`, `SettingsService.gs`, `Code.gs`, `Index.html`) สำหรับสร้างชีต/หัวตารางอัตโนมัติและอ่านค่าจากชีต `ตั้งค่า`
-- `templates/master-control/` — สคริปต์ `MasterAutomation.gs` สำหรับ Google Sheet หลักบน Google Drive (Time-driven Trigger ทุกวันจันทร์ + JSON API Feed)
-- `apps/` — ซอร์สโค้ดและสเปกของเว็บแอพแจกครูรายสัปดาห์ (เริ่มต้นด้วย `2027-01/W01-student-attendance` ระบบเช็คชื่อนักเรียนและสรุปสถิติการมาเรียน)
-- `dashboard/` — เว็บแดชบอร์ดหลัก (Vite + React + TypeScript + Tailwind CSS) แสดงสถิติ KPI, ปฏิทินแผนรายเดือน, คลังเว็บแอพ และปุ่มลิงก์ `/copy` ไปทำสำเนา Google Sheet
-- `scripts/` — ระบบ CLI Automation (`generate_xlsx.py`, `scaffold_weekly_app.mjs`, `sync_to_gdrive.mjs`, `validate_catalog.mjs`)
-- `tests/` — ชุดทดสอบอัตโนมัติ (`test_gas_core.mjs`)
-- `.github/workflows/weekly-automation.yml` — GitHub Actions อัตโนมัติทุกวันจันทร์ 07:00 น. (ICT)
+## ทีม SubAgent อัตโนมัติ 6 บทบาท
 
-## คำสั่งใช้งานหลัก
+1. **`curriculum-planner`** — วางแผนปฏิทินรายเดือน 2 แอพ/สัปดาห์ (จันทร์ & พฤหัสบดี) และจัดการ `data/catalog.json`
+2. **`gas-architect`** — พัฒนา Core Apps Script (`CoreSetup.gs`, `SettingsService.gs`, `MasterAutomation.gs`) และเว็บแอพแจกครูรายสัปดาห์
+3. **`dashboard-ui-builder`** — พัฒนาเว็บแดชบอร์ดหลัก **KruHub** (KPI, ปฏิทิน 2 แอพ/สัปดาห์, แกลเลอรีภาพจริง, Idea Lab, ป้าย QA)
+4. **`automation-drive-ops`** — พัฒนา Master Pipeline (`auto:run`), Smart Incremental Google Drive Sync (Hash Cache), และ CI/CD จันทร์–พฤหัสบดี
+5. **`gas-qa-auditor`** — ทีม QA ตรวจสอบความพร้อมก่อนครู Deploy จริง 6 ด่าน (Contract Audit, Date Serialization Trap, V8 Manifest, Cold-Start, Playwright E2E GAS Bridge, Drive Readiness)
+6. **`idea-strategist`** — AI นักคิดออกแบบเว็บแอพใหม่ คิด วิเคราะห์ ให้คะแนน Impact/Demand/Feasibility และเติมคิวใน `data/idea-bank.json` อัตโนมัติ
+
+## คำสั่ง Automation หลัก
 
 ```bash
-# ตรวจสอบความสมบูรณ์ของ Catalog และรัน Unit Tests ของ Google Apps Script Core
-npm test
+# รัน Master Automation Pipeline ครบทั้ง 8 ขั้นตอนอัตโนมัติ (เพิ่ม --deploy เพื่อขึ้น Cloudflare Pages)
+npm run auto:run -- --deploy
+
+# ตรวจคลังไอเดีย / โปรโมตไอเดียคะแนนสูงสุดเข้าปฏิทินจันทร์-พฤหัสบดีถัดไปอัตโนมัติ
+npm run ideate:next -- --check --sync
+npm run ideate:next -- --promote 2
 
 # สร้างโครงสร้างเว็บแอพสัปดาห์ใหม่จาก Template อัตโนมัติ
-npm run scaffold -- APP-2027-02
+npm run scaffold -- APP-2027-03
 
-# ซิงค์โฟลเดอร์ Google Drive "คลังเว็บแอพ" + สร้าง Google Sheet จริง + อัปเดตลิงก์ /copy
+# รันชุดทดสอบ Catalog + GAS Core Unit Tests (6/6)
+npm test
+
+# รันทีม QA ตรวจสอบความพร้อม Deploy 6 ด่าน + Browser E2E Bridge
+npm run qa:gas
+
+# จับภาพหน้าจอจริง (PNG 16:10) + คัดลอกหน้า Demo โต้ตอบได้อัตโนมัติ
+npm run capture:previews
+
+# ซิงค์โฟลเดอร์ Google Drive "คลังเว็บแอพ" แบบ Incremental Hash Cache
 npm run sync:drive
-
-# บิลด์เว็บแดชบอร์ดหลักสำหรับ Deploy
-npm run dashboard:build
 ```
 
-## Google Drive หลักของโครงการ
+## ลิงก์หลักของโครงการ
 
-- โฟลเดอร์ **คลังเว็บแอพ**: `https://drive.google.com/drive/folders/1bfm-3Av_DmQmlX58plwtCOU5iahgk5mq`
+- **เว็บแดชบอร์ดหลัก KruHub (Live)**: https://teacher-webapp-hub.pages.dev
+- **Google Drive หลัก (`คลังเว็บแอพ`)**: https://drive.google.com/drive/folders/1bfm-3Av_DmQmlX58plwtCOU5iahgk5mq

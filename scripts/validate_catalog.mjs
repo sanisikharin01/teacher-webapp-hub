@@ -175,15 +175,15 @@ function main() {
         seenIds.add(app.id);
       }
 
-      if (!app.week || !/^W\d{2}$/.test(app.week)) {
-        fail(`App "${tag}": invalid week format (expected WNN), got "${app.week}"`);
+      if (!app.week || !/^W\d{2}[AB]?$/.test(app.week)) {
+        fail(`App "${tag}": invalid week format (expected WNN or WNNA/WNNB), got "${app.week}"`);
       } else if (seenWeeks.has(app.week)) {
         fail(`Duplicate app week: "${app.week}"`);
       } else {
         seenWeeks.add(app.week);
       }
 
-      if (!app.slug || !/^W\d{2}-[a-z0-9-]+$/.test(app.slug)) {
+      if (!app.slug || !/^W\d{2}[AB]?-[a-z0-9-]+$/.test(app.slug)) {
         fail(`App "${tag}": invalid slug format, got "${app.slug}"`);
       } else if (seenSlugs.has(app.slug)) {
         fail(`Duplicate app slug: "${app.slug}"`);

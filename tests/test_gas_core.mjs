@@ -389,7 +389,7 @@ function createMockEnv(options = {}) {
   };
 
   const ScriptApp = {
-    WeekDay: { MONDAY: 'MONDAY' },
+    WeekDay: { MONDAY: 'MONDAY', THURSDAY: 'THURSDAY' },
     getProjectTriggers: () => triggers.slice(),
     deleteTrigger: (trig) => {
       const idx = triggers.indexOf(trig);
@@ -615,13 +615,19 @@ test('SettingsService: getAppConfig(), getPublicConfig(), caching, fallback & up
 
 /* ---------- SUITE 2: MASTER CONTROL AUTOMATION ---------- */
 
-test('MasterAutomation: setupMasterSheets(), createWeeklyAppWorkspace(), installWeeklyTrigger() & doGet() JSON feed', () => {
+test('MasterAutomation: setupMasterSheets(5 sheets), Bi-Weekly triggers (Mon & Thu), doGet() with ideas & doPost() idea submission', () => {
   const env = createMockEnv({ spreadsheetId: 'MASTER_SHEET_ID_123' });
   loadGsFiles(env.context, ['templates/master-control/MasterAutomation.gs']);
 
   const setup = env.context.setupMasterSheets();
   assert.equal(setup.ok, true);
-  assert.deepEqual(Array.from(setup.createdSheets), ['ตั้งค่า', 'ปฏิทินพัฒนา', 'คลังเว็บแอพ', 'บันทึกการทำงาน']);
+  assert.deepEqual(Array.from(setup.createdSheets), [
+    'ตั้งค่า',
+    'ปฏิทินพัฒนา',
+    'คลังเว็บแอพ',
+    'บันทึกการทำงาน',
+    'คลังไอเดียแอพ'
+  ]);
 
   // Configure TEMPLATE_SHEET_ID in master settings
   const settingsSheet = env.activeSpreadsheet.getSheetByName('ตั้งค่า');
@@ -630,42 +636,66 @@ test('MasterAutomation: setupMasterSheets(), createWeeklyAppWorkspace(), install
   assert.ok(tplIdx !== -1);
   settingsSheet.getRange(tplIdx + 2, 3, 1, 1).setValue('TEMPLATE_SHEET_999');
 
-  // Run weeklyAutomationTrigger -> should pick APP-2027-03 (first planned app)
-  const autoRes = env.context.weeklyAutomationTrigger(new Date('2027-01-15T00:00:00Z'));
+  // Run biWeeklyAutomationTrigger -> should pick APP-2027-03 (first planned app)
+  const autoRes = env.context.biWeeklyAutomationTrigger(new Date('2027-01-09T00:00:00Z'));
   assert.equal(autoRes.ok, true);
   assert.equal(autoRes.appCode, 'APP-2027-03');
   assert.equal(autoRes.copiedFromTemplate, true);
   assert.equal(autoRes.status, 'in_progress');
   assert.match(autoRes.copyUrl, /^https:\/\/docs\.google\.com\/spreadsheets\/d\/COPIED_SHEET_\d+\/copy$/);
 
-  // Verify nested Drive folder structure: root -> 01_Monthly_Apps -> 2027-01 -> W03-classroom-gamification
+  // Verify nested Drive folder structure: root -> 01_Monthly_Apps -> 2027-01 -> W02A-classroom-gamification
   const monthlyFolder = env.rootFolder.subFolders.find((f) => f.name === '01_Monthly_Apps');
   assert.ok(monthlyFolder, '01_Monthly_Apps folder must be created');
   const janFolder = monthlyFolder.subFolders.find((f) => f.name === '2027-01');
   assert.ok(janFolder, '2027-01 month folder must be created');
-  const appFolder = janFolder.subFolders.find((f) => f.name === 'W03-classroom-gamification');
-  assert.ok(appFolder, 'W03-classroom-gamification folder must be created');
+  const appFolder = janFolder.subFolders.find((f) => f.name === 'W02A-classroom-gamification');
+  assert.ok(appFolder, 'W02A-classroom-gamification folder must be created');
   assert.equal(appFolder.files.length, 1);
 
-  // Verify installWeeklyTrigger deduplicates and schedules Monday 07:00
-  const t1 = env.context.installWeeklyTrigger();
+  // Verify installBiWeeklyTriggers creates 2 triggers (Monday 07:00 & Thursday 07:00)
+  const t1 = env.context.installBiWeeklyTriggers();
   assert.equal(t1.ok, true);
-  assert.equal(env.triggers.length, 1);
-  assert.equal(env.triggers[0].weekDay, 'MONDAY');
-  assert.equal(env.triggers[0].hour, 7);
+  assert.equal(t1.triggerCount, 2);
+  assert.equal(env.triggers.length, 2);
+  assert.deepEqual(
+    env.triggers.map((t) => `${t.weekDay}@${t.hour}:${t.handlerFn}`),
+    ['MONDAY@7:biWeeklyAutomationTrigger', 'THURSDAY@7:biWeeklyAutomationTrigger']
+  );
 
+  // Verify installWeeklyTrigger alias deduplicates both old triggers cleanly
   const t2 = env.context.installWeeklyTrigger();
-  assert.equal(t2.removedOldCount, 1);
-  assert.equal(env.triggers.length, 1);
+  assert.equal(t2.removedOldCount, 2);
+  assert.equal(env.triggers.length, 2);
 
-  // Verify doGet() JSON feed matches catalog.json structure
+  // Verify doPost() appends a teacher idea proposal to "คลังไอเดียแอพ"
+  const postOut = env.context.doPost({
+    postData: {
+      contents: JSON.stringify({
+        title: 'ระบบสุ่มเลขที่ตอบคำถามพร้อมจับเวลา',
+        category: 'กิจกรรมในชั้นเรียน',
+        painPoint: 'อยากได้เครื่องมือสุ่มนักเรียนตอบคำถามพร้อมเก็บคะแนนการมีส่วนร่วม',
+        suggestedBy: 'ครูสมชาย ใจดี'
+      })
+    }
+  });
+  assert.equal(postOut.getMimeType(), 'application/json');
+  const postRes = JSON.parse(postOut.getContent());
+  assert.equal(postRes.ok, true);
+  assert.equal(postRes.idea.id, 'IDEA-2027-03');
+  assert.equal(postRes.idea.title, 'ระบบสุ่มเลขที่ตอบคำถามพร้อมจับเวลา');
+
+  // Verify doGet() JSON feed includes { project, months, apps, ideas } with KruHub bi-weekly metadata
   const feedOut = env.context.doGet({ parameter: {} });
   assert.equal(feedOut.getMimeType(), 'application/json');
   const parsed = JSON.parse(feedOut.getContent());
-  assert.equal(parsed.project.name, 'คลังเว็บแอพแจกครู');
+  assert.equal(parsed.project.name, 'KruHub');
+  assert.equal(parsed.project.appsPerWeek, 2);
+  assert.deepEqual(parsed.project.releaseDays, ['จันทร์', 'พฤหัสบดี']);
   assert.equal(parsed.project.masterSheetId, 'MASTER_SHEET_ID_123');
   assert.equal(parsed.months.length, 3);
   assert.equal(parsed.apps.length, 3);
+  assert.equal(parsed.ideas.length, 3);
   const w03 = parsed.apps.find((a) => a.id === 'APP-2027-03');
   assert.equal(w03.status, 'in_progress');
   assert.equal(w03.copyUrl, autoRes.copyUrl);
@@ -784,6 +814,136 @@ test('W01 Attendance: full end-to-end flow (auto-setup, students CRUD, batch ups
   assert.equal(setRes.config.attendanceAlertThreshold, 60);
 });
 
+/* ---------- SUITE 4: WEEK 1B HOMEWORK TRACKER (APP-2027-02) ---------- */
+
+function assertNoDateObjects(value, pathStr = 'root') {
+  if (value === null || value === undefined) return;
+  if (value instanceof Date || Object.prototype.toString.call(value) === '[object Date]') {
+    assert.fail(`Raw Date object leaked into GAS payload at ${pathStr}`);
+  }
+  if (Array.isArray(value)) {
+    value.forEach((item, idx) => assertNoDateObjects(item, `${pathStr}[${idx}]`));
+  } else if (typeof value === 'object') {
+    for (const [k, v] of Object.entries(value)) {
+      assertNoDateObjects(v, `${pathStr}.${k}`);
+    }
+  }
+}
+
+test('W01B Homework Tracker: end-to-end CRUD, score upsert, scoreboard missing-work detection & zero Date leaks', () => {
+  const env = createMockEnv();
+  loadGsFiles(env.context, ['apps/2027-01/W01B-homework-tracker/Code.gs']);
+
+  // 1. Auto-setup creates all 4 sheets
+  const setupRes = env.context.setupAllSheets();
+  assert.equal(setupRes.ok, true);
+  assert.deepEqual(Array.from(setupRes.createdSheets), [
+    'ตั้งค่า',
+    'รายชื่อนักเรียน',
+    'รายการชิ้นงาน',
+    'บันทึกการส่งงานและคะแนน'
+  ]);
+
+  // Inject real Date objects into sheets (simulating Google Sheets auto-parsing date/time cells)
+  const assignSheet = env.activeSpreadsheet.getSheetByName('รายการชิ้นงาน');
+  assignSheet.getRange(2, 4, 1, 1).setValue(new Date('2027-01-12T00:00:00Z'));
+  const subSheet = env.activeSpreadsheet.getSheetByName('บันทึกการส่งงานและคะแนน');
+  subSheet.getRange(2, 10, 1, 1).setValue(new Date('2027-01-10T09:15:00Z'));
+
+  // 2. Bootstrap must succeed with ZERO leaked Date objects
+  const boot = env.context.apiGetBootstrapData();
+  assertNoDateObjects(boot, 'bootstrap');
+  assert.equal(boot.ok, true);
+  assert.equal(boot.health.healthy, true);
+  assert.equal(boot.students.length, 6);
+  assert.equal(boot.assignments.length, 3);
+  assert.equal(boot.config.subjectName, 'วิทยาการคำนวณ ม.1');
+  assert.equal(boot.config.maxTotalScore, 100);
+  assert.equal(boot.config.allowLateSubmission, true);
+
+  // 3. Create new assignment & prevent duplicate assignment_id
+  const createRes = env.context.apiCreateAssignment({
+    assignment_id: 'HW04',
+    title: 'แบบทดสอบย่อยเรื่องอัลกอริทึม',
+    classroom: 'ม.1/1',
+    due_date: '2027-02-02',
+    max_score: 15,
+    category: 'แบบทดสอบย่อย'
+  });
+  assertNoDateObjects(createRes, 'createAssignment');
+  assert.equal(createRes.ok, true);
+  assert.equal(createRes.assignments.length, 4);
+
+  assert.throws(() => {
+    env.context.apiCreateAssignment({ assignment_id: 'HW04', title: 'ซ้ำ', max_score: 10 });
+  }, /ซ้ำในระบบ/);
+
+  // Delete HW04 cleanly
+  const delRes = env.context.apiDeleteAssignment('HW04');
+  assert.equal(delRes.ok, true);
+  assert.equal(delRes.assignments.length, 3);
+
+  // 4. Score batch upsert & score range validation (0 <= score <= max_score)
+  assert.throws(() => {
+    env.context.apiSaveScoreBatch({
+      assignment_id: 'HW01',
+      classroom: 'ม.1/1',
+      records: [{ student_id: '67001', status: 'ส่งแล้ว', score: 99 }]
+    });
+  }, /ต้องอยู่ระหว่าง 0 ถึง 10/);
+
+  const beforeSubRows = subSheet.getLastRow();
+  // Upsert HW01 for existing student 67003 (update from ยังไม่ส่ง -> ส่งแล้ว, 8.5)
+  const upsertRes = env.context.apiSaveScoreBatch({
+    assignment_id: 'HW01',
+    classroom: 'ม.1/1',
+    records: [
+      { student_id: '67003', status: 'ส่งแล้ว', score: 8.5, feedback: 'ส่งตามหลังเรียบร้อย' }
+    ]
+  });
+  assertNoDateObjects(upsertRes, 'saveScoreBatch');
+  assert.equal(upsertRes.ok, true);
+  assert.equal(upsertRes.createdCount, 0);
+  assert.equal(upsertRes.updatedCount, 1);
+  assert.equal(subSheet.getLastRow(), beforeSubRows, 'Upsert must not duplicate rows');
+
+  // Save new submissions for HW02 (student 67001 & 67002 only; others remain missing!)
+  const saveHw2 = env.context.apiSaveScoreBatch({
+    assignment_id: 'HW02',
+    classroom: 'ม.1/1',
+    records: [
+      { student_id: '67001', status: 'ส่งแล้ว', score: 18 },
+      { student_id: '67002', status: 'ส่งแล้ว', score: 20 }
+    ]
+  });
+  assert.equal(saveHw2.createdCount, 2);
+
+  // 5. Verify scoreboard totals & missing-work alerts
+  const sb = env.context.apiGetScoreboard('ม.1/1');
+  assertNoDateObjects(sb, 'scoreboard');
+  assert.equal(sb.ok, true);
+  assert.equal(sb.totalStudents, 6);
+  assert.equal(sb.totalAssignments, 3);
+  assert.equal(sb.totalMaxScore, 50); // 10 + 20 + 20
+  const st1 = sb.studentRows.find((r) => r.student_id === '67001');
+  assert.equal(st1.totalScore, 27); // 9 + 18
+  assert.equal(st1.submittedCount, 2);
+  assert.equal(st1.missingCount, 1); // HW03 missing
+  assert.equal(st1.hasMissingWork, true);
+  assert.equal(sb.studentsWithMissingCount, 6); // all still missing HW03
+
+  // 6. Update settings from UI API
+  const updSettings = env.context.apiUpdateSettings({
+    SUBJECT_NAME: 'วิทยาการคำนวณ ม.2',
+    PRIMARY_COLOR: '#1D4ED8',
+    MAX_TOTAL_SCORE: '80'
+  });
+  assertNoDateObjects(updSettings, 'updateSettings');
+  assert.equal(updSettings.config.subjectName, 'วิทยาการคำนวณ ม.2');
+  assert.equal(updSettings.config.primaryColor, '#1D4ED8');
+  assert.equal(updSettings.config.maxTotalScore, 80);
+});
+
 /* ============================================================================
  * EXECUTE ALL TESTS
  * ============================================================================ */
@@ -791,7 +951,7 @@ test('W01 Attendance: full end-to-end flow (auto-setup, students CRUD, batch ups
 let passed = 0;
 let failed = 0;
 
-console.log('🧪 Running Google Apps Script Core & W01 Unit Tests...\n');
+console.log('🧪 Running Google Apps Script Core, Master Automation, W01 & W01B Unit Tests...\n');
 
 for (const t of tests) {
   try {

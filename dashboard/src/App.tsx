@@ -5,6 +5,7 @@ import { HeroBanner } from './components/HeroBanner';
 import { KpiSummary } from './components/KpiSummary';
 import { MonthlyCalendar } from './components/MonthlyCalendar';
 import { AppCatalogGrid } from './components/AppCatalogGrid';
+import { IdeaLabSection } from './components/IdeaLabSection';
 import { ArchitectureSection } from './components/ArchitectureSection';
 import { AppDetailModal } from './components/AppDetailModal';
 import { SyncModal } from './components/SyncModal';
@@ -12,20 +13,24 @@ import { Footer } from './components/Footer';
 import type {
   CatalogData,
   DashboardSection,
+  IdeaBankData,
   SettingsStandard,
   WebAppItem,
 } from './types/catalog';
 import {
+  FALLBACK_IDEA_BANK,
   FALLBACK_SETTINGS_STANDARD,
   LIVE_API_STORAGE_KEY,
   formatThaiDateTime,
   validateCatalogPayload,
+  validateIdeaBankPayload,
 } from './utils/catalogHelpers';
 
 const SECTION_DOM_IDS: Record<DashboardSection, string> = {
   overview: 'section-overview',
   calendar: 'section-calendar',
   catalog: 'section-catalog',
+  ideas: 'section-ideas',
   architecture: 'section-architecture',
 };
 
@@ -51,6 +56,7 @@ function saveLiveUrl(url: string): void {
 
 export function App() {
   const [catalog, setCatalog] = useState<CatalogData | null>(null);
+  const [ideaBank, setIdeaBank] = useState<IdeaBankData>(FALLBACK_IDEA_BANK);
   const [settingsStandard, setSettingsStandard] = useState<SettingsStandard>(
     FALLBACK_SETTINGS_STANDARD,
   );
@@ -80,12 +86,23 @@ export function App() {
     setFatalError(null);
     setFallbackNotice(null);
 
-    // Load settings standard in parallel (non-blocking)
+    // Load settings standard & idea bank in parallel (non-blocking)
     fetch('./settings-standard.json')
       .then((res) => (res.ok ? res.json() : null))
       .then((data: SettingsStandard | null) => {
         if (data && Array.isArray(data.fields)) {
           setSettingsStandard(data);
+        }
+      })
+      .catch(() => {
+        // Fallback constant already set
+      });
+
+    fetch('./idea-bank.json', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: unknown) => {
+        if (data) {
+          setIdeaBank(validateIdeaBankPayload(data));
         }
       })
       .catch(() => {
@@ -134,6 +151,7 @@ export function App() {
       const scrollY = window.scrollY + 140;
       const ordered: DashboardSection[] = [
         'architecture',
+        'ideas',
         'catalog',
         'calendar',
         'overview',
@@ -284,12 +302,14 @@ export function App() {
         <KpiSummary
           apps={catalog.apps}
           totalMonths={catalog.months.length}
+          project={catalog.project}
           onSelectApp={setSelectedApp}
         />
 
         <MonthlyCalendar
           months={catalog.months}
           apps={catalog.apps}
+          project={catalog.project}
           onSelectApp={setSelectedApp}
         />
 
@@ -297,6 +317,12 @@ export function App() {
           apps={catalog.apps}
           months={catalog.months}
           onSelectApp={setSelectedApp}
+        />
+
+        <IdeaLabSection
+          ideaBank={ideaBank}
+          project={catalog.project}
+          liveJsonApiUrl={liveApiUrl || catalog.project.liveJsonApiUrl || ''}
         />
 
         <ArchitectureSection settingsStandard={settingsStandard} />

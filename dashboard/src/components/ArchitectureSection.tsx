@@ -8,6 +8,7 @@ import {
   Database,
   FileSpreadsheet,
   LayoutDashboard,
+  Lightbulb,
   Settings,
   ShieldCheck,
   Sparkles,
@@ -85,32 +86,45 @@ const SUBAGENTS = [
       'ด่าน 6: Drive & Bound-Script Release Readiness Gate ก่อนปล่อยลิงก์ /copy ให้คุณครู',
     ],
   },
+  {
+    id: 'idea-strategist',
+    name: 'SubAgent 6: AI Product Strategist & Ideation Director',
+    role: 'คิดค้น ออกแบบ ให้คะแนน & จัดคิวไอเดียใหม่ต่อเนื่อง',
+    color: 'from-rose-600 to-fuchsia-600',
+    badgeBg: 'bg-rose-50 text-rose-800 ring-rose-200',
+    icon: Lightbulb,
+    responsibilities: [
+      'วิเคราะห์ปัญหาหน้างานจริงของครูไทย (Pain Point) และออกแบบสเปกเว็บแอพใหม่ใน idea-bank.json',
+      'ให้คะแนนจัดลำดับความสำคัญ (ผลกระทบ 40% + ความต้องการ 35% + ความเหมาะสม GAS 25%)',
+      'ดึงไอเดียคะแนนสูงสุดเข้าคิวผลิต (npm run ideate:next) เพื่อให้ปล่อยแอพได้ต่อเนื่องสัปดาห์ละ 2 ระบบ',
+    ],
+  },
 ];
 
 const PIPELINE_STEPS = [
   {
     step: '01',
-    title: 'วางแผน & Scaffold',
-    cmd: 'npm run scaffold',
-    desc: 'สร้างโครงสร้างโฟลเดอร์ประจำสัปดาห์และคีย์ตั้งค่าเริ่มต้นจากเทมเพลตมาตรฐาน',
+    title: 'Ideate & Promote คิวผลิต',
+    cmd: 'npm run ideate:next',
+    desc: 'SubAgent #6 คิดค้น ให้คะแนน และดันไอเดียคะแนนสูงสุดเข้าสู่รอบปล่อยวันจันทร์ & พฤหัสบดี',
   },
   {
     step: '02',
-    title: 'พัฒนา GAS & UI',
+    title: 'Build GAS + UI มาตรฐาน',
     cmd: 'Code.gs + Index.html',
-    desc: 'เขียนฟังก์ชัน Auto-Create Sheets, อ่านค่าจากชีต "ตั้งค่า" และหน้าเว็บสำหรับครู',
+    desc: 'สร้างระบบหลังบ้าน Apps Script, ชีตสร้างอัตโนมัติพร้อมชีต "ตั้งค่า" กลาง และหน้าเว็บครู',
   },
   {
     step: '03',
-    title: 'ตรวจสอบ QA 6 ด่านอัตโนมัติ',
+    title: 'QA 6 ด่าน + Browser E2E',
     cmd: 'npm test && npm run qa:gas',
-    desc: 'ตรวจ Contract, Date Serialization, V8 Manifest, Cold-Start Copy และ Browser E2E ก่อนปล่อย',
+    desc: 'ตรวจ Contract, Date Trap, V8 Manifest, Cold-Start Copy และ Playwright E2E ก่อนปล่อย',
   },
   {
     step: '04',
-    title: 'ซิงค์ Drive & เผยแพร่',
-    cmd: 'npm run sync:drive',
-    desc: 'อัปโหลดเข้าโฟลเดอร์ Google Drive ออกลิงก์ /copy และอัปเดตหน้าเว็บหลักทันที',
+    title: 'Capture + Drive Sync + Deploy',
+    cmd: 'npm run auto:run',
+    desc: 'แคปภาพตัวอย่างจริง 4 หน้าจอ ซิงค์ขึ้น Google Drive ออกลิงก์ /copy และ Deploy อัตโนมัติ',
   },
 ];
 
@@ -125,14 +139,14 @@ export function ArchitectureSection({ settingsStandard }: ArchitectureSectionPro
       <div className="max-w-3xl">
         <div className="inline-flex items-center gap-1.5 rounded-full bg-slate-900 px-3 py-1 text-xs font-semibold text-white">
           <Workflow className="h-3.5 w-3.5 text-sky-400" />
-          สถาปัตยกรรมโรงงานผลิตเว็บแอพแจกครู (Weekly Factory)
+          สถาปัตยกรรมโรงงานผลิตเว็บแอพแจกครู (2 Apps/Week Factory)
         </div>
         <h2 className="font-display mt-2.5 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
           โครงสร้างมาตรฐาน Google Sheets &amp; ระบบ Automation
         </h2>
         <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
-          ทุกเว็บแอพในโครงการถูกสร้างบนโครงสร้างมาตรฐานเดียวกัน เพื่อให้คุณครูคัดลอกไปใช้ได้ทันทีโดยไม่ต้องแก้โค้ด
-          และให้ทีมพัฒนาผลิตเว็บแอพใหม่คุณภาพสูงได้ต่อเนื่องสัปดาห์ละ 1 ระบบ
+          ทุกเว็บแอพในโครงการ KruHub ถูกสร้างบนโครงสร้างมาตรฐานเดียวกัน เพื่อให้คุณครูคัดลอกไปใช้ได้ทันทีโดยไม่ต้องแก้โค้ด
+          และให้ทีม AI 6 SubAgents ผลิตเว็บแอพคุณภาพสูงได้ต่อเนื่องสัปดาห์ละ 2 ระบบ (วันจันทร์ &amp; วันพฤหัสบดี)
         </p>
       </div>
 
@@ -264,16 +278,16 @@ export function ArchitectureSection({ settingsStandard }: ArchitectureSectionPro
         </div>
       </div>
 
-      {/* 5 SubAgents Grid */}
+      {/* 6 SubAgents Grid */}
       <div className="mt-10">
         <div className="flex items-center gap-2">
           <Bot className="h-5 w-5 text-blue-700" />
           <h3 className="font-display text-xl font-bold text-slate-900">
-            ทีม SubAgents อัตโนมัติ 5 บทบาท
+            ทีม SubAgents อัตโนมัติ 6 บทบาท
           </h3>
         </div>
         <p className="mt-1 text-sm text-slate-600">
-          แบ่งหน้าที่ชัดเจนตั้งแต่การวางแผนปฏิทิน การเขียนโค้ด Apps Script การสร้างหน้าเว็บหลัก การตรวจสอบ QA 6 ด่าน ไปจนถึงการซิงค์ขึ้น Google Drive
+          แบ่งหน้าที่ครบวงจรตั้งแต่คิดค้นไอเดีย วางแผนปฏิทิน เขียนโค้ด Apps Script สร้างหน้าเว็บหลัก ตรวจสอบ QA 6 ด่าน ไปจนถึงซิงค์ขึ้น Google Drive
         </p>
 
         <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -326,14 +340,18 @@ export function ArchitectureSection({ settingsStandard }: ArchitectureSectionPro
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 className="font-display text-lg font-bold text-white">
-              สายพานอัตโนมัติรายสัปดาห์ (Weekly Release Pipeline)
+              สายพานอัตโนมัติเต็มรูปแบบ สัปดาห์ละ 2 แอพ (จันทร์ &amp; พฤหัสบดี —{' '}
+              <code className="rounded bg-white/15 px-1.5 py-0.5 font-mono text-sm text-amber-200">
+                npm run auto:run
+              </code>
+              )
             </h3>
             <p className="mt-0.5 text-xs text-blue-100">
-              กระบวนการทำงาน 4 ขั้นตอนที่ทำให้ปล่อยเว็บแอพใหม่แจกครูได้สม่ำเสมอทุกวันจันทร์
+              ลูปผลิตอัตโนมัติ 4 ขั้นตอนครบวงจรตั้งแต่คิดค้นไอเดียจนถึงเผยแพร่ลิงก์ /copy และอัปเดตหน้าเว็บ KruHub
             </p>
           </div>
           <span className="rounded-full bg-white/15 px-3 py-1 text-xs font-semibold text-blue-50 ring-1 ring-white/25">
-            GitHub Actions + Google Drive Sync
+            GitHub Actions • Mon &amp; Thu Cron • Auto Deploy
           </span>
         </div>
 
