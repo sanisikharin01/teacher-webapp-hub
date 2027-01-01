@@ -26,9 +26,23 @@ interface MonthlyCalendarProps {
 function getReleaseDayMeta(app: WebAppItem, dayOfWeek?: number): {
   label: string;
   isThursday: boolean;
+  isSpecialTuesday: boolean;
   dotClass: string;
   pillClass: string;
 } {
+  const isSpecialTue =
+    app.releaseDay?.includes('อังคาร') ||
+    app.week.toUpperCase().endsWith('S') ||
+    dayOfWeek === 2;
+  if (isSpecialTue) {
+    return {
+      label: app.releaseDay ? `${app.releaseDay} (คิวพิเศษ)` : 'อังคาร (คิวพิเศษ)',
+      isThursday: false,
+      isSpecialTuesday: true,
+      dotClass: 'bg-amber-500',
+      pillClass: 'bg-amber-50 text-amber-800 ring-1 ring-amber-300/80',
+    };
+  }
   const isThu =
     app.releaseDay?.includes('พฤหัส') ||
     app.week.toUpperCase().endsWith('B') ||
@@ -37,6 +51,7 @@ function getReleaseDayMeta(app: WebAppItem, dayOfWeek?: number): {
     return {
       label: app.releaseDay || 'พฤหัสบดี',
       isThursday: true,
+      isSpecialTuesday: false,
       dotClass: 'bg-violet-500',
       pillClass: 'bg-violet-50 text-violet-700 ring-1 ring-violet-200/80',
     };
@@ -44,6 +59,7 @@ function getReleaseDayMeta(app: WebAppItem, dayOfWeek?: number): {
   return {
     label: app.releaseDay || 'จันทร์',
     isThursday: false,
+    isSpecialTuesday: false,
     dotClass: 'bg-indigo-600',
     pillClass: 'bg-indigo-50 text-indigo-700 ring-1 ring-indigo-200/80',
   };
@@ -207,6 +223,10 @@ export function MonthlyCalendar({
                 จันทร์
               </span>
               <span className="inline-flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-full bg-amber-500" />
+                อังคาร (พิเศษ)
+              </span>
+              <span className="inline-flex items-center gap-1.5">
                 <span className="h-2.5 w-2.5 rounded-full bg-violet-500" />
                 พฤหัสบดี
               </span>
@@ -248,17 +268,23 @@ export function MonthlyCalendar({
           <div className="grid grid-cols-7 divide-x divide-y divide-slate-100">
             {calendarCells.map((cell, idx) => {
               const hasApps = cell.apps.length > 0;
+              const isSpecialTueCell =
+                hasApps &&
+                (cell.dayOfWeek === 2 ||
+                  cell.apps.some((a) => a.week.toUpperCase().endsWith('S')));
               return (
                 <div
                   key={cell.dateKey ?? `empty-${idx}`}
                   className={`min-h-[82px] p-1.5 transition-colors sm:min-h-[104px] sm:p-2 ${
                     cell.dayNumber === null
                       ? 'bg-slate-50/70'
-                      : hasApps
-                        ? 'bg-blue-50/35'
-                        : cell.isWeekend
-                          ? 'bg-slate-50/40'
-                          : 'bg-white'
+                      : isSpecialTueCell
+                        ? 'bg-amber-50/45'
+                        : hasApps
+                          ? 'bg-blue-50/35'
+                          : cell.isWeekend
+                            ? 'bg-slate-50/40'
+                            : 'bg-white'
                   }`}
                 >
                   {cell.dayNumber !== null && (
@@ -267,9 +293,11 @@ export function MonthlyCalendar({
                         <span
                           className={`inline-flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold ${
                             hasApps
-                              ? cell.dayOfWeek === 4
-                                ? 'bg-violet-600 text-white shadow-xs'
-                                : 'bg-[#1E3A8A] text-white shadow-xs'
+                              ? isSpecialTueCell
+                                ? 'bg-amber-500 text-white shadow-xs'
+                                : cell.dayOfWeek === 4
+                                  ? 'bg-violet-600 text-white shadow-xs'
+                                  : 'bg-[#1E3A8A] text-white shadow-xs'
                               : cell.dayOfWeek === 0
                                 ? 'text-rose-500'
                                 : cell.dayOfWeek === 6
@@ -282,17 +310,27 @@ export function MonthlyCalendar({
                         {hasApps && (
                           <span
                             className={`hidden items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-bold sm:inline-flex ${
-                              cell.dayOfWeek === 4
-                                ? 'bg-violet-100 text-violet-800'
-                                : 'bg-indigo-100 text-indigo-800'
+                              isSpecialTueCell
+                                ? 'bg-amber-100 text-amber-800'
+                                : cell.dayOfWeek === 4
+                                  ? 'bg-violet-100 text-violet-800'
+                                  : 'bg-indigo-100 text-indigo-800'
                             }`}
                           >
                             <span
                               className={`h-1.5 w-1.5 rounded-full ${
-                                cell.dayOfWeek === 4 ? 'bg-violet-500' : 'bg-indigo-600'
+                                isSpecialTueCell
+                                  ? 'bg-amber-500'
+                                  : cell.dayOfWeek === 4
+                                    ? 'bg-violet-500'
+                                    : 'bg-indigo-600'
                               }`}
                             />
-                            {cell.dayOfWeek === 4 ? 'พฤหัสฯ' : 'จันทร์'}
+                            {isSpecialTueCell
+                              ? 'อังคาร ★'
+                              : cell.dayOfWeek === 4
+                                ? 'พฤหัสฯ'
+                                : 'จันทร์'}
                           </span>
                         )}
                       </div>

@@ -18,7 +18,7 @@
     "masterSheetId": "1olPUKufSBtnMIjbAHmmX3AE36WEhL9RDsafXZrRGNHY",
     "masterCopyUrl": "https://docs.google.com/spreadsheets/d/1olPUKufSBtnMIjbAHmmX3AE36WEhL9RDsafXZrRGNHY/copy",
     "liveJsonApiUrl": "",
-    "lastUpdated": "2026-12-31T15:20:36Z",
+    "lastUpdated": "2027-01-01T07:45:00Z",
     "templateSheetId": "1HCL7vmnXUYbey79Hef8DC18GVyRDQJFiT0UQkzA6n0c"
   },
   "months": [
@@ -29,9 +29,10 @@
       "yearBE": 2570,
       "yearCE": 2027,
       "monthNumber": 1,
-      "theme": "งานทะเบียนชั้นเรียน วัดผล กิจกรรมห้องเรียน และกิจการนักเรียน",
+      "theme": "งานทะเบียนชั้นเรียน วัดผล กิจกรรมห้องเรียน และรายงาน SAR ครู (คิวพิเศษ)",
       "appIds": [
         "APP-2027-01",
+        "APP-2027-25",
         "APP-2027-02",
         "APP-2027-03",
         "APP-2027-04",
@@ -221,6 +222,56 @@
         ]
       },
       "scriptProjectId": "1RebVuRXug-1ZKGjr2nOG8YEbC1_CymYt_I13juesGl2YgORx9WvHAYoJ"
+    },
+    {
+      "id": "APP-2027-25",
+      "week": "W01S",
+      "month": "2027-01",
+      "releaseDate": "2027-01-05",
+      "releaseDateTh": "5 ม.ค. 2570",
+      "releaseDay": "อังคาร",
+      "title": "ระบบรายงานผลการปฏิบัติงานประจำปีของครู (SAR)",
+      "shortTitle": "รายงาน SAR ครู",
+      "category": "งานบุคคล/วิทยฐานะ",
+      "status": "planned",
+      "progress": 10,
+      "slug": "W01S-teacher-sar-report",
+      "localPath": "apps/2027-01/W01S-teacher-sar-report",
+      "description": "เว็บแอพรายงานผลการปฏิบัติงานประจำปีของข้าราชการครูและบุคลากรทางการศึกษา (Official Teacher Self-Assessment Report) ธีมกรมท่า-ทองทางการ ครบทั้งโปรไฟล์ครู 4 KPI กราฟผลสัมฤทธิ์ (Bar Chart) และกราฟประเมิน 3 ด้าน (Radar Chart) แยกแท็บ 3 ด้านตามเกณฑ์ วPA คลังหลักฐาน ประมวลภาพผลงาน พร้อมปุ่มพิมพ์รายงาน A4 และล็อกอินแก้ไขข้อมูล",
+      "features": [
+        "หน้าโปรไฟล์ครูธีมกรมท่า-ทองทางการ พร้อมรูปถ่าย วิทยฐานะ คศ. ปรัชญาการสอน และ 4 KPI สรุปภาระงานสอน ผลสัมฤทธิ์ ชม.อบรม/PLC และนวัตกรรม",
+        "กราฟแท่ง (Bar Chart) เปรียบเทียบเป้าหมายกับผลสัมฤทธิ์รายวิชา และกราฟใยแมงมุม (Radar Chart) เทียบคะแนนประเมินตนเอง 3 ด้านกับผลประเมินกรรมการ",
+        "แท็บผลการปฏิบัติงานครบ 3 ด้านตามเกณฑ์ วPA (การจัดการเรียนรู้ / การส่งเสริมและสนับสนุนฯ / การพัฒนาตนเองและวิชาชีพ) พร้อมการ์ดประเมินตัวชี้วัดเต็ม 5",
+        "คลังหลักฐานออนไลน์ (Evidence Vault) เชื่อมลิงก์ Google Drive พร้อมประมวลภาพผลงานและหน้าสรุปแผนพัฒนาตนเองรายปีการศึกษา",
+        "ปุ่มพิมพ์รายงาน A4 (Print-ready A4) จัดหน้าเอกสารราชการสวยงามพร้อมลงนามทันที และเลือกดูรายงานย้อนหลังตามปีการศึกษา",
+        "โหมดเข้าสู่ระบบสำหรับครูเพื่อเพิ่ม-แก้ไขข้อมูลและคะแนนประเมินตนเอง เชื่อมตรงกับ Google Sheets และชีต 'ตั้งค่า'"
+      ],
+      "sheets": [
+        "ตั้งค่า",
+        "ข้อมูลครูและKPI",
+        "ผลสัมฤทธิ์รายวิชา",
+        "งาน3ด้าน_วPA",
+        "คลังหลักฐานและภาพผลงาน",
+        "ผลการประเมินตนเอง"
+      ],
+      "customSettingsKeys": [
+        "TEACHER_RANK",
+        "SUBJECT_GROUP",
+        "EDUCATION_AREA",
+        "TEACHER_PHOTO_URL",
+        "TEACHER_PHILOSOPHY",
+        "ADMIN_PIN"
+      ],
+      "assignedAgent": "ai-auto-builder + gas-qa-auditor",
+      "driveFolderId": "",
+      "driveFolderUrl": "",
+      "sheetFileId": "",
+      "copyUrl": "",
+      "setupSteps": [
+        "คลิกทำสำเนา Google Sheets ระบบรายงาน SAR ครูไปยัง Google Drive ของคุณครู",
+        "กดเมนู '⚙️ ตั้งค่าระบบเว็บแอพ → สร้างชีตและหัวตารางอัตโนมัติ' แล้วกรอกข้อมูลครู วิทยฐานะ รูปถ่าย และรหัส PIN ในชีต 'ตั้งค่า'",
+        "กรอกข้อมูลผลการปฏิบัติงาน 3 ด้าน ลิงก์หลักฐาน และกด Deploy เป็น Web App เพื่อนำเสนอและพิมพ์รายงาน A4 ได้ทันที"
+      ]
     },
     {
       "id": "APP-2027-02",
